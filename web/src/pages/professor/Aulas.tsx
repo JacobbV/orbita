@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Aviso } from '../../components/Aviso'
+import { ApostilasDasUnidades } from './ApostilasDasUnidades'
 import { Carregando } from '../../components/Carregando'
 import { nomeTurno } from '../../lib/api'
 import { mensagemDeErro } from '../../lib/erros'
@@ -160,6 +161,7 @@ export function Aulas() {
             {oferta.turma.nome}: {liberadas} de {total} {total === 1 ? 'aula liberada' : 'aulas liberadas'}.
           </p>
           <EnvioEmLote unidades={unidades} disciplina={oferta.disciplina.nome} sigla={oferta.disciplina.sigla} ocupado={ocupado} executar={executar} />
+          <ApostilasDasUnidades unidades={unidades} sigla={oferta.disciplina.sigla} />
           {unidades.length > 1 && (
             <div className="painel-unidades-barra">
               <p className="campo-dica">Só a unidade atual começa aberta. Toque no nome de uma unidade para abrir ou fechar.</p>
