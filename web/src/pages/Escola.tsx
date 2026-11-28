@@ -492,6 +492,11 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     if (!sala) return
     setTransmitindo((t) => (t && t.aulaId === aulaId && t.sala === sala.id ? null : { aulaId, sala: sala.id }))
   }
+  // Sentou na biblioteca: oferece a apostila da aula liberada mais nova.
+  const apostilaDaVez = useMemo(() => {
+    const novas = disciplinas.map((d) => aulasLiberadas(d)[0]).filter((a): a is NonNullable<typeof a> => Boolean(a))
+    return novas[0] ?? null
+  }, [disciplinas])
   const aulaDoConvite = useMemo(() => {
     if (!aulaAoVivo || !sala || sala.id !== aulaAoVivo.sala) return null
     for (const d of disciplinas) {
@@ -605,7 +610,16 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
           ))}
         </div>
         {quadroAberto && <QuadroDeAvisos disciplinas={disciplinas} provas={provas} aoFechar={() => setQuadroAberto(false)} />}
-        {aulaDoConvite && !professor && (
+        {sentado && sala?.tipo === 'biblioteca' && apostilaDaVez && (
+        <section className="escola-painel cartao escola-aovivo" role="status">
+          <p className="pixel escola-selo">Hora de ler</p>
+          <h2>{apostilaDaVez.titulo}</h2>
+          <Link className="botao botao-primario" to={`/aula/${apostilaDaVez.id}?ver=apostila`}>
+            Abrir a apostila
+          </Link>
+        </section>
+      )}
+      {aulaDoConvite && !professor && (
         <section className="escola-painel cartao escola-aovivo" role="status">
           <p className="pixel escola-selo">Aula ao vivo</p>
           <h2>{aulaDoConvite.titulo}</h2>
@@ -652,7 +666,7 @@ function PainelDaSala({
           {acao.rotulo}
         </Link>
       )}
-      {acao.tipo === 'aulas' && <ListaDeAulas disciplinas={disciplinas} professor={professor && sala.tipo === 'sala'} transmitindoId={transmitindoId} aoTransmitir={aoTransmitir} />}
+      {acao.tipo === 'aulas' && <ListaDeAulas disciplinas={disciplinas} apostila={sala.tipo === 'biblioteca'} professor={professor && sala.tipo === 'sala'} transmitindoId={transmitindoId} aoTransmitir={aoTransmitir} />}
       {acao.tipo === 'exercicios' && <ListaDeExercicios disciplinas={disciplinas} />}
     </section>
   )
@@ -660,11 +674,14 @@ function PainelDaSala({
 
 function ListaDeAulas({
   disciplinas,
+  apostila,
   professor,
   transmitindoId,
   aoTransmitir,
 }: {
   disciplinas: DisciplinaDaPonte[]
+  /** Biblioteca: o link abre direto na apostila. */
+  apostila: boolean
   professor: boolean
   transmitindoId: number | null
   aoTransmitir: (aulaId: number) => void
@@ -679,7 +696,7 @@ function ListaDeAulas({
           <ul>
             {aulas.map((a) => (
               <li key={a.id}>
-                <Link to={`/aula/${a.id}`}>
+                <Link to={apostila ? `/aula/${a.id}?ver=apostila` : `/aula/${a.id}`}>
                   <span className="escola-rotulo">{a.rotulo}</span> {a.titulo}
                 </Link>
                 {professor && (

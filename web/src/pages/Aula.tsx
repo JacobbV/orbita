@@ -55,6 +55,13 @@ export function Aula() {
     }
   }, [aulaId, ehProfessor, ehAluno, comoAluno, ninja, perfilId])
 
+  // Vindo da biblioteca da escola (?ver=apostila): desce direto até a apostila.
+  const verApostila = new URLSearchParams(location.search).get('ver') === 'apostila'
+  useEffect(() => {
+    if (!verApostila || !aula) return
+    document.getElementById('aula-apostila')?.scrollIntoView({ block: 'start' })
+  }, [verApostila, aula])
+
   const marca = comoAluno
     ? 'Nome do aluno · aluno@academico.ifpb.edu.br'
     : ehProfessor
