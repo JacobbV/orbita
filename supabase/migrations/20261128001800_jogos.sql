@@ -1,5 +1,5 @@
 -- =============================================================================
--- Jogos rápidos da escola virtual (memória, forca, caça-palavras)
+-- Jogos da escola virtual (memória, forca, caça-palavras, caça-bugs)
 -- -----------------------------------------------------------------------------
 -- * Guarda só a MELHOR pontuação de cada aluno em cada jogo e nível, mais a
 --   contagem de partidas. Jogo não dá XP nem nota.
@@ -11,7 +11,7 @@
 
 create table public.pontuacoes_jogos (
   aluno_id uuid not null references public.perfis (id) on delete cascade,
-  jogo text not null check (jogo in ('memoria', 'forca', 'caca-palavras')),
+  jogo text not null check (jogo in ('memoria', 'forca', 'caca-palavras', 'caca-bugs')),
   nivel text not null check (nivel in ('facil', 'medio', 'dificil')),
   pontos integer not null check (pontos between 0 and 10000),
   partidas integer not null default 1 check (partidas >= 1),
@@ -50,7 +50,7 @@ begin
   if not exists (select 1 from public.perfis where id = v_id and papel = 'aluno') then
     raise exception 'Só alunos salvam pontuação nos jogos.' using errcode = 'insufficient_privilege';
   end if;
-  if p_jogo is null or p_jogo not in ('memoria', 'forca', 'caca-palavras') then
+  if p_jogo is null or p_jogo not in ('memoria', 'forca', 'caca-palavras', 'caca-bugs') then
     raise exception 'Jogo desconhecido.' using errcode = 'invalid_parameter_value';
   end if;
   if p_nivel is null or p_nivel not in ('facil', 'medio', 'dificil') then
@@ -113,7 +113,7 @@ begin
   if v_id is null then
     raise exception 'Entre na sua conta para ver o ranking.' using errcode = 'insufficient_privilege';
   end if;
-  if p_jogo is null or p_jogo not in ('memoria', 'forca', 'caca-palavras')
+  if p_jogo is null or p_jogo not in ('memoria', 'forca', 'caca-palavras', 'caca-bugs')
      or p_nivel is null or p_nivel not in ('facil', 'medio', 'dificil') then
     raise exception 'Escolha um jogo e um nível.' using errcode = 'invalid_parameter_value';
   end if;

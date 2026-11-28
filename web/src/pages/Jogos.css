@@ -304,3 +304,35 @@
   color: #7dffa8;
   text-decoration: line-through;
 }
+
+/* Caça-bugs */
+.cacabugs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.cacabugs-tela {
+  width: min(100%, 960px);
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+  border: 2px solid var(--borda, #46468c);
+  border-radius: 8px;
+  background: #16103a;
+}
+
+.cacabugs-controles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  touch-action: none;
+}
+
+.cacabugs-botao {
+  min-width: 64px;
+  min-height: 52px;
+  user-select: none;
+  touch-action: none;
+}

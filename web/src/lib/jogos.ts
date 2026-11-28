@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 // As regras e as pontuações são puras (testáveis); o banco guarda só a melhor
 // pontuação de cada aluno. Jogo não dá XP nem nota.
 
-export type JogoId = 'memoria' | 'forca' | 'caca-palavras'
+export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs'
 export type NivelDoJogo = 'facil' | 'medio' | 'dificil'
 
 export const NIVEIS: NivelDoJogo[] = ['facil', 'medio', 'dificil']
@@ -21,6 +21,12 @@ export interface InfoDoJogo {
 }
 
 export const JOGOS: InfoDoJogo[] = [
+  {
+    id: 'caca-bugs',
+    nome: 'Caça-bugs',
+    descricao: 'Atire nos monstros que carregam código com erro e derrote o chefão do planeta.',
+    niveis: { facil: '8 monstros, chefão fraco', medio: '12 monstros, mais rápido', dificil: '16 monstros, bem rápido' },
+  },
   {
     id: 'memoria',
     nome: 'Memória galáctica',
