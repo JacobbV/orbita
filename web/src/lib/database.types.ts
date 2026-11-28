@@ -989,6 +989,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"progresso_das_medalhas":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "atual": number,"medalha": string,"meta": number
+            }[]
+                           },
 "professor_da_nave":
 { Args: Record<PropertyKey, never>; Returns: {
               "apelido": string,"escolhas": Json,"nome": string
