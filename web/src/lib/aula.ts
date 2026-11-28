@@ -1,5 +1,6 @@
 import { numeroRomano } from './ponte'
 import { BUCKET_MATERIAIS } from './professor'
+import { caminhoDaApostila } from './apostilaUnidade'
 import { protegerSlides } from './slides'
 import { supabase } from './supabase'
 
@@ -27,6 +28,8 @@ export interface DadosDaAula {
   slides: string | null
   slidesId: number | null
   apostila: string | null
+  /** Caminho do PDF da apostila da unidade (lido só na tela, quando o aluno abre). */
+  apostilaDaUnidade: string | null
   /** Caminho do áudio no armazenamento (baixado só quando o aluno pede). */
   audio: string | null
 }
@@ -39,6 +42,7 @@ export class AulaIndisponivel extends Error {
 
 interface AulaDoBanco {
   id: number
+  unidade_id: number
   numero: number
   titulo: string
   topicos: string[]
@@ -63,7 +67,7 @@ export async function carregarAula(aulaId: number, ehProfessor: boolean, comoAlu
     supabase()
       .from('aulas')
       .select(
-        'id, numero, titulo, topicos, unidade:unidades!inner(numero, disciplina:disciplinas!inner(sigla)), exercicios(id, titulo, dificuldade, linguagem, ordem), materiais(id, tipo, caminho_storage)',
+        'id, unidade_id, numero, titulo, topicos, unidade:unidades!inner(numero, disciplina:disciplinas!inner(sigla)), exercicios(id, titulo, dificuldade, linguagem, ordem), materiais(id, tipo, caminho_storage)',
       )
       .eq('id', aulaId)
       .maybeSingle(),
@@ -78,9 +82,11 @@ export async function carregarAula(aulaId: number, ehProfessor: boolean, comoAlu
   const material = (tipo: string) => aula.materiais.find((m) => m.tipo === tipo && m.caminho_storage)
   const slides = material('slide')
   const apostila = material('apostila')
-  const [htmlSlides, htmlApostila] = await Promise.all([
+  const [htmlSlides, htmlApostila, apostilaDaUnidade] = await Promise.all([
     slides?.caminho_storage ? baixarTexto(slides.caminho_storage, ehProfessor && !comoAluno) : null,
     apostila?.caminho_storage ? baixarTexto(apostila.caminho_storage, ehProfessor && !comoAluno) : null,
+    // Falha aqui não derruba a aula: só some a apostila da unidade.
+    caminhoDaApostila(aula.unidade_id).catch(() => null),
   ])
 
   return {
@@ -95,6 +101,7 @@ export async function carregarAula(aulaId: number, ehProfessor: boolean, comoAlu
     slides: htmlSlides,
     slidesId: slides?.id ?? null,
     apostila: htmlApostila,
+    apostilaDaUnidade,
     audio: material('audio')?.caminho_storage ?? null,
   }
 }
