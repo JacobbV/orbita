@@ -1,7 +1,7 @@
 -- Testes dos jogos rápidos. Nomes inventados.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 create function pg_temp.criar_conta(p_id uuid, p_email text, p_meta jsonb default '{}')
 returns void language sql as $$
@@ -55,6 +55,7 @@ select is((select melhor from public.registrar_pontuacao_jogo('memoria', 'facil'
 select ok((select recorde from public.registrar_pontuacao_jogo('memoria', 'facil', 300)) = false, 'pontuação menor não é recorde');
 select is((select melhor from public.registrar_pontuacao_jogo('memoria', 'facil', 700)), 700, 'pontuação maior vira a melhor');
 select is((select partidas from public.minhas_pontuacoes_jogos() where jogo = 'memoria'), 3, 'conta as partidas');
+select is((select melhor from public.registrar_pontuacao_jogo('impostor', 'medio', 900)), 900, 'impostor na nave guarda a pontuação');
 select throws_ok($$ select * from public.registrar_pontuacao_jogo('damas', 'facil', 10) $$, '22023', null, 'jogo desconhecido');
 select throws_ok($$ select * from public.registrar_pontuacao_jogo('forca', 'facil', 99999) $$, '22023', null, 'pontuação acima do limite');
 select throws_ok($$ insert into public.pontuacoes_jogos (aluno_id, jogo, nivel, pontos) values ('fc000000-0000-0000-0000-0000000000a1', 'forca', 'facil', 1) $$, '42501', null, 'aluno não grava direto na tabela');
