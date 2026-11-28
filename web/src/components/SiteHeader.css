@@ -1,0 +1,121 @@
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid color-mix(in srgb, var(--borda) 70%, transparent);
+  background: color-mix(in srgb, var(--espaco) 85%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.topo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--altura-topo);
+}
+
+.topo-esquerda {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* No celular os atalhos somem; Créditos continua no rodapé. */
+.topo-nav {
+  display: none;
+}
+
+.topo-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-toque);
+  padding-inline: 8px;
+  color: var(--texto);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.topo-nav a:hover {
+  color: var(--ciano);
+}
+
+.topo-acoes {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.botao-compacto {
+  padding-inline: 12px;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 600px) {
+  .botao-compacto {
+    padding-inline: 16px;
+  }
+}
+
+@media (min-width: 900px) {
+  .topo-nav {
+    display: flex;
+    gap: 4px;
+  }
+}
+
+/* Menu do sistema (depois de entrar): aparece também no celular. */
+.topo-nav.topo-nav-sistema {
+  display: flex;
+  gap: 0;
+  min-width: 0;
+}
+
+.topo-nav-sistema a {
+  padding-inline: 6px;
+  font-size: 0.8125rem;
+  border-bottom: 2px solid transparent;
+}
+
+.topo-nav-sistema a[aria-current='page'] {
+  border-bottom-color: var(--ciano);
+  color: var(--ciano);
+}
+
+@media (min-width: 600px) {
+  .topo-nav-sistema a {
+    padding-inline: 12px;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .topo-esquerda {
+    gap: 6px;
+  }
+}
+
+/* Telas bem estreitas (320px): cabe logo, três menus e a bolinha sem cortar. */
+@media (max-width: 359px) {
+  .topo-nav-sistema a {
+    padding-inline: 4px;
+    font-size: 0.75rem;
+  }
+
+  .topo-linha .logo {
+    font-size: 0.75rem;
+  }
+
+  .topo-linha {
+    gap: 6px;
+  }
+}
+
+/* Com 4 menus, em telas até 420px o item secundário sai do topo (fica no menu da conta). */
+@media (max-width: 419px) {
+  .topo-nav-sistema .topo-nav-secundario {
+    display: none;
+  }
+}
