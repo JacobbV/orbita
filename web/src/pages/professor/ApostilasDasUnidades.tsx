@@ -113,6 +113,7 @@ export function ApostilasDasUnidades({ unidades, sigla }: { unidades: UnidadeDoP
           type="file"
           accept="application/pdf,.pdf"
           multiple
+          className="painel-arquivo"
           disabled={ocupado}
           onChange={(e) => {
             const arquivos = Array.from(e.target.files ?? [])
@@ -130,13 +131,12 @@ export function ApostilasDasUnidades({ unidades, sigla }: { unidades: UnidadeDoP
               <span>
                 Unidade {romano}: {com === null ? 'conferindo…' : tem ? 'com apostila' : 'sem apostila'}
               </span>
-              <label className="botao botao-compacto">
-                {tem ? 'Trocar PDF' : 'Enviar PDF'}
-                <span className="sr-only"> da unidade {romano}</span>
+              <label className="painel-apostila-arquivo">
+                <span className="sr-only">{tem ? 'Trocar PDF' : 'Enviar PDF'} da unidade {romano}</span>
                 <input
                   type="file"
                   accept="application/pdf,.pdf"
-                  className="sr-only"
+                  className="painel-arquivo"
                   disabled={ocupado}
                   onChange={(e) => {
                     const arquivo = e.target.files?.[0]
