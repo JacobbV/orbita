@@ -1042,6 +1042,21 @@ isOneToOne: false
               "aluno_id": string,"apelido": string,"entrou_em": string,"nome": string,"patente": string,"posicao": number,"xp": number
             }[]
                            },
+"minhas_pontuacoes_jogos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "jogo": string,"nivel": string,"partidas": number,"pontos": number
+            }[]
+                           },
+"ranking_do_jogo":
+{ Args: { "p_jogo": string,"p_nivel": string,"p_turma_id": number }; Returns: {
+              "apelido": string,"eh_voce": boolean,"escolhas": Json,"pontos": number,"posicao": number
+            }[]
+                           },
+"registrar_pontuacao_jogo":
+{ Args: { "p_jogo": string,"p_nivel": string,"p_pontos": number }; Returns: {
+              "melhor": number,"recorde": boolean
+            }[]
+                           },
 "refazer_conferencia":
 { Args: { "p_entrega_id": number,"p_secretos_ok": boolean,"p_testes_certos": number }; Returns: Json
                            },
