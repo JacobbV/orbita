@@ -1,0 +1,557 @@
+/* Ponte de comando do aluno */
+
+.ponte {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-block: 24px 48px;
+}
+
+.ponte-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.ponte-topo h1 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  font-weight: 800;
+}
+
+.ponte-selo {
+  margin-bottom: 8px;
+  color: var(--ciano);
+}
+
+.ponte-quem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  color: var(--texto-suave);
+}
+
+.ponte-turma {
+  padding: 2px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--espaco);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ponte-apelido {
+  padding: 2px 10px;
+  border: 1px solid var(--estrela);
+  border-radius: 999px;
+  color: var(--estrela);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ponte-pedidos {
+  align-self: flex-start;
+}
+
+/* Patente e XP */
+.ponte-patente {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--espaco);
+}
+
+.ponte-patente-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.ponte-patente-nome {
+  color: var(--ciano);
+}
+
+.ponte-patente-xp {
+  font-weight: 800;
+}
+
+.ponte-barra-xp {
+  max-width: none;
+  margin-top: 8px;
+}
+
+.ponte-patente-falta {
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 600px) {
+  .ponte-topo {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 28px;
+  }
+
+  .ponte-apelido {
+  padding: 2px 10px;
+  border: 1px solid var(--estrela);
+  border-radius: 999px;
+  color: var(--estrela);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ponte-pedidos {
+    align-self: center;
+    flex-shrink: 0;
+  }
+
+  .ponte-patente {
+    flex: 0 1 18rem;
+  }
+}
+
+/* Disciplina */
+
+.ponte-disciplina {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ponte-sigla {
+  color: var(--nebulosa);
+}
+
+.ponte-disciplina-topo h2 {
+  margin-top: 4px;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  font-weight: 800;
+}
+
+.ponte-progresso-texto {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+}
+
+.ponte-barra {
+  height: 8px;
+  max-width: 28rem;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--espaco);
+}
+
+.ponte-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ciano), var(--nebulosa));
+}
+
+.ponte-destaque {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-color: color-mix(in srgb, var(--ciano) 55%, var(--borda));
+}
+
+.ponte-destaque-selo {
+  color: var(--estrela);
+}
+
+.ponte-destaque-titulo {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ponte-aviso-vazio {
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+}
+
+/* Unidades */
+
+.ponte-unidades {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .ponte-unidades {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.ponte-unidade {
+  overflow: hidden;
+}
+
+.ponte-unidade summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ponte-unidade summary::-webkit-details-marker {
+  display: none;
+}
+
+.ponte-unidade summary::after {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-right: 2px solid var(--texto-suave);
+  border-bottom: 2px solid var(--texto-suave);
+  content: '';
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s;
+}
+
+.ponte-unidade[open] summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.ponte-unidade summary:focus-visible {
+  outline: 2px solid var(--ciano);
+  outline-offset: -2px;
+}
+
+.ponte-unidade-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ponte-unidade-numero {
+  color: var(--ciano);
+}
+
+.ponte-unidade-titulo {
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ponte-unidade-contagem {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--texto-suave);
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+}
+
+.ponte-unidade > .ponte-aviso-vazio {
+  padding: 0 16px 16px;
+}
+
+.ponte-aulas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+}
+
+.ponte-aula {
+  display: flex;
+  gap: 12px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--borda);
+}
+
+.ponte-aula-numero {
+  flex-shrink: 0;
+  min-width: 2.75rem;
+  padding-top: 2px;
+  color: var(--texto-suave);
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+}
+
+.ponte-aula-liberada .ponte-aula-numero {
+  color: var(--ciano);
+}
+
+.ponte-aula-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ponte-aula-titulo {
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ponte-aula-bloqueada .ponte-aula-titulo {
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.ponte-cadeado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+}
+
+.ponte-cadeado-icone {
+  flex-shrink: 0;
+  color: var(--estrela);
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+.ponte-sem-material {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.ponte-materiais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ponte-material {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Exercícios do laboratório dentro da aula */
+.ponte-exercicios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.ponte-exercicio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--alvo-toque);
+  padding: 6px 12px;
+  border: 1px dashed var(--nebulosa);
+  border-radius: var(--raio-pequeno);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.ponte-exercicio:hover {
+  background: rgba(167, 139, 250, 0.12);
+}
+
+.ponte-exercicio-icone {
+  font-family: var(--fonte-codigo);
+  color: var(--nebulosa);
+  font-weight: 700;
+}
+
+.ponte-exercicio-xp {
+  color: var(--estrela);
+}
+
+.ponte-exercicio-entregue { color: var(--ciano-claro); }
+.ponte-exercicio-corrigida { color: var(--sucesso); }
+.ponte-exercicio-devolvida { color: var(--plasma); }
+
+.ponte-topo-nome {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .ponte-topo-nome {
+    flex: 1 1 auto;
+  }
+}
+
+/* "Ver como aluno" do professor */
+.ponte-previa {
+  border-color: var(--estrela);
+}
+
+.ponte-previa .ponte-selo {
+  color: var(--estrela);
+}
+
+/* Últimas medalhas (no cartão da patente) */
+.ponte-medalhas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+
+.ponte-medalhas-lista {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ponte-medalhas-lista li {
+  display: inline-flex;
+}
+
+.ponte-medalhas-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-toque);
+  color: var(--ciano-claro);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* Resumo: continuar aula, atividades abertas e dias seguidos. */
+.ponte-resumo {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ponte-continuar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border-color: color-mix(in srgb, var(--ciano) 55%, var(--borda));
+}
+
+.ponte-continuar-disciplina {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.ponte-resumo-titulo {
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+}
+
+.ponte-abertas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ponte-aberta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: var(--alvo-toque);
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--espaco);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.ponte-aberta:hover {
+  border-color: var(--ciano);
+}
+
+.ponte-aberta-nome {
+  font-weight: 600;
+}
+
+.ponte-aberta-info {
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+}
+
+.ponte-sequencia {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ponte-sequencia-numero {
+  margin: 0;
+  color: var(--estrela);
+  font-family: var(--fonte-pixel, inherit);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.ponte-sequencia-titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ponte-sequencia-dica {
+  margin: 2px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 900px) {
+  .ponte-resumo {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+
+  .ponte-continuar {
+    grid-column: 1 / -1;
+  }
+
+  .ponte-abertas {
+    grid-column: 1;
+  }
+
+  .ponte-sequencia {
+    grid-column: 2;
+  }
+}
+
+.ponte-continuar,
+.ponte-abertas,
+.ponte-sequencia {
+  padding: 16px;
+}
+
+@media (min-width: 600px) {
+  .ponte-continuar,
+  .ponte-abertas,
+  .ponte-sequencia {
+    padding: 20px;
+  }
+}
