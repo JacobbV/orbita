@@ -1,0 +1,83 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { CacaPalavras } from './CacaPalavras'
+import { Forca } from './Forca'
+import { Memoria } from './Memoria'
+import { celulasDaPalavra, criarBaralho, gerarCacaPalavras, normalizar, pontosDaMemoria, sorteioComSemente } from '../../lib/jogos'
+
+describe('Memória', () => {
+  it('acertando todos os pares termina e calcula os pontos', async () => {
+    const aoTerminar = vi.fn()
+    // O componente sorteia o baralho uma vez com a semente; repetimos a semente para saber a ordem.
+    const baralho = criarBaralho('facil', sorteioComSemente(9))
+    render(<Memoria nivel="facil" aoTerminar={aoTerminar} sorteio={sorteioComSemente(9)} />)
+    const usadas = new Set<number>()
+    for (let i = 0; i < baralho.length; i++) {
+      if (usadas.has(i)) continue
+      const j = baralho.findIndex((f, k) => k !== i && f === baralho[i])
+      usadas.add(i)
+      usadas.add(j)
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Carta ${i + 1},`) }))
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Carta ${j + 1},`) }))
+    }
+    await waitFor(() => expect(aoTerminar).toHaveBeenCalledTimes(1))
+    const [pontos, resumo] = aoTerminar.mock.calls[0] as [number, string]
+    expect(pontos).toBeLessThanOrEqual(pontosDaMemoria('facil', 0, 0))
+    expect(pontos).toBeGreaterThan(400)
+    expect(resumo).toMatch(/0 erros/)
+  })
+
+  it('par errado conta erro e desvira sozinho', async () => {
+    const baralho = criarBaralho('facil', sorteioComSemente(9))
+    const j = baralho.findIndex((f) => f !== baralho[0])
+    render(<Memoria nivel="facil" aoTerminar={() => {}} sorteio={sorteioComSemente(9)} esperaDoErro={20} />)
+    await userEvent.click(screen.getByRole('button', { name: /^Carta 1,/ }))
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Carta ${j + 1},`) }))
+    expect(await screen.findByText(/Erros: 1/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /virada para baixo/ })).toHaveLength(16))
+  })
+})
+
+describe('Forca', () => {
+  it('acertar as letras da palavra mostra “Acertou!” e segue até o resultado', async () => {
+    const aoTerminar = vi.fn()
+    render(<Forca nivel="facil" aoTerminar={aoTerminar} sorteio={sorteioComSemente(4)} />)
+    for (let rodada = 0; rodada < 5; rodada++) {
+      // A palavra aparece só como letras escondidas; tenta o alfabeto todo até ganhar.
+      for (const l of 'EAOSRINDMTUCLPVGHQBFZJXKWY') {
+        if (screen.queryByText('Acertou!')) break
+        const tecla = screen.queryByRole('button', { name: l })
+        if (tecla && !(tecla as HTMLButtonElement).disabled) await userEvent.click(tecla)
+        if (screen.queryByText(/Era/)) break
+      }
+      await userEvent.click(await screen.findByRole('button', { name: /Próxima palavra|Ver resultado/ }))
+    }
+    expect(aoTerminar).toHaveBeenCalledTimes(1)
+    expect(aoTerminar.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(0)
+  }, 20000)
+})
+
+describe('Caça-palavras', () => {
+  it('marcar as palavras certas termina o jogo', async () => {
+    const aoTerminar = vi.fn()
+    const jogo = gerarCacaPalavras('facil', sorteioComSemente(6))
+    render(<CacaPalavras nivel="facil" aoTerminar={aoTerminar} sorteio={sorteioComSemente(6)} />)
+    for (const p of jogo.palavras) {
+      const cs = celulasDaPalavra(p)
+      const nome = (c: { linha: number; coluna: number }) => new RegExp(`^Linha ${c.linha + 1}, coluna ${c.coluna + 1},`)
+      await userEvent.click(screen.getByRole('button', { name: nome(cs[0]!) }))
+      await userEvent.click(screen.getByRole('button', { name: nome(cs[cs.length - 1]!) }))
+      expect(screen.getAllByText(normalizar(p.palavra).length ? p.palavra : '').length).toBeGreaterThan(0)
+    }
+    await waitFor(() => expect(aoTerminar).toHaveBeenCalledTimes(1))
+    expect(aoTerminar.mock.calls[0]?.[1]).toMatch(/5 palavras/)
+  })
+
+  it('marcar letras que não formam palavra avisa e não conta', async () => {
+    render(<CacaPalavras nivel="facil" aoTerminar={() => {}} sorteio={sorteioComSemente(6)} />)
+    await userEvent.click(screen.getByRole('button', { name: /^Linha 1, coluna 1,/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Linha 2, coluna 3,/ }))
+    expect(screen.getByText(/não é uma das palavras/)).toBeInTheDocument()
+    expect(screen.getByText('Achadas: 0 de 5')).toBeInTheDocument()
+  })
+})

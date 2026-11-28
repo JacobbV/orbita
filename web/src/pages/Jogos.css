@@ -1,0 +1,306 @@
+/* Pátio de jogos */
+.jogos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: 24px 48px;
+  max-width: 920px;
+}
+
+.jogos-topo,
+.jogos-palco,
+.jogos-resultado,
+.jogos-ranking,
+.jogos-jogo {
+  padding: 20px;
+}
+
+.jogos-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.jogos-topo h1 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  font-weight: 800;
+}
+
+.jogos-selo {
+  margin-bottom: 8px;
+  color: var(--estrela);
+}
+
+.jogos-intro,
+.jogos-nota {
+  color: var(--texto-suave);
+}
+
+.jogos-lista {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.jogos-jogo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jogos-niveis {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jogos-nivel-botao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  text-align: left;
+}
+
+.jogos-melhor {
+  color: var(--estrela);
+}
+
+.jogos-palco-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.jogos-nivel {
+  color: var(--texto-suave);
+  font-weight: 400;
+  font-size: 0.9em;
+}
+
+.jogo-placar {
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.jogos-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jogos-pontos {
+  color: var(--estrela);
+  font-size: 1.1rem;
+}
+
+.jogos-recorde {
+  color: var(--sucesso, #7dffa8);
+  font-weight: 700;
+}
+
+.jogos-acoes,
+.jogos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.jogos-filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jogos-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jogos-ranking-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.jogos-ranking-lista li {
+  display: grid;
+  grid-template-columns: 3rem 40px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.jogos-voce {
+  color: var(--estrela);
+}
+
+/* Memória */
+.memoria-grade {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.memoria-carta {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--borda, #46468c);
+  border-radius: 8px;
+  background: #14123a;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.memoria-carta svg {
+  width: 80%;
+  height: 80%;
+  image-rendering: pixelated;
+}
+
+.memoria-aberta {
+  background: #232060;
+  border-color: var(--estrela);
+}
+
+.memoria-achada {
+  opacity: 0.55;
+}
+
+.memoria-verso {
+  color: var(--estrela);
+  font-size: 1.2rem;
+}
+
+/* Forca */
+.forca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.forca-vidas {
+  display: flex;
+  gap: 8px;
+}
+
+.forca-vida {
+  width: 20px;
+  height: 20px;
+  background: #ff5078;
+  border: 2px solid #0b0e1c;
+}
+
+.forca-vida-perdida {
+  background: #2a2a40;
+}
+
+.forca-palavra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.4rem;
+}
+
+.forca-letra {
+  min-width: 1.4em;
+  text-align: center;
+  border-bottom: 3px solid var(--estrela);
+}
+
+.forca-teclado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 520px;
+}
+
+.forca-tecla {
+  min-width: 42px;
+  min-height: 42px;
+  border: 2px solid var(--borda, #46468c);
+  border-radius: 6px;
+  background: #14123a;
+  color: var(--texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.forca-tecla:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.forca-fim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Caça-palavras */
+.caca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.caca-dica {
+  color: var(--texto-suave);
+  min-height: 1.5em;
+}
+
+.caca-grade {
+  display: grid;
+  gap: 2px;
+  width: min(100%, 480px);
+}
+
+.caca-celula {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--borda, #46468c);
+  background: #14123a;
+  color: var(--texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.caca-achada {
+  background: #1f6e48;
+}
+
+.caca-marcada {
+  background: var(--estrela);
+  color: #14123a;
+}
+
+.caca-lista {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  list-style: none;
+  padding: 0;
+  letter-spacing: 0.1em;
+}
+
+.caca-lista-achada {
+  color: #7dffa8;
+  text-decoration: line-through;
+}

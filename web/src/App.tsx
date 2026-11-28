@@ -12,6 +12,7 @@ import { Hangar } from './pages/Hangar'
 import { Inicio } from './pages/Inicio'
 import { Mapa } from './pages/Mapa'
 import { Escola } from './pages/Escola'
+import { Jogos } from './pages/Jogos'
 import { Medalhas } from './pages/Medalhas'
 import { PonteNinja } from './ninja/PonteNinja'
 import { NaoEncontrada } from './pages/NaoEncontrada'
@@ -79,6 +80,16 @@ export function App() {
               <RotaProtegida>
                 <AlunoOuNinja>
                   <Escola />
+                </AlunoOuNinja>
+              </RotaProtegida>
+            }
+          />
+          <Route
+            path="jogos"
+            element={
+              <RotaProtegida>
+                <AlunoOuNinja>
+                  <Jogos />
                 </AlunoOuNinja>
               </RotaProtegida>
             }
