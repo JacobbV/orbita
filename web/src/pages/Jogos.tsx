@@ -3,6 +3,9 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
 import { Avatar } from '../components/Avatar'
+import type { Escolhas } from '../arte/avatar'
+import { carregarAvatar, carregarAvatarNinja } from '../lib/avatar'
+import { CacaBugs } from '../components/jogos/CacaBugs'
 import { CacaPalavras } from '../components/jogos/CacaPalavras'
 import { Forca } from '../components/jogos/Forca'
 import { Memoria } from '../components/jogos/Memoria'
@@ -55,6 +58,21 @@ export function Jogos() {
   const [fim, setFim] = useState<Fim | null>(null)
   const [melhores, setMelhores] = useState<Pontuacao[]>([])
   const [erro, setErro] = useState<string | null>(null)
+  const [avatar, setAvatar] = useState<Escolhas | null>(null)
+  const perfilId = perfil?.id
+
+  useEffect(() => {
+    if (!perfilId) return
+    let ativo = true
+    const papel = perfil?.papel === 'professor' ? 'professor' : 'aluno'
+    ;(ninja ? carregarAvatarNinja(perfilId) : carregarAvatar(perfilId, papel)).then(
+      (a) => ativo && setAvatar(a),
+      () => {},
+    )
+    return () => {
+      ativo = false
+    }
+  }, [perfilId, perfil?.papel, ninja])
 
   const recarregar = useCallback(() => {
     if (!guarda) return
@@ -116,7 +134,7 @@ export function Jogos() {
               Desistir
             </button>
           </div>
-          <Jogo key={partida.numero} partida={partida} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} />
+          <Jogo key={partida.numero} partida={partida} escolhas={avatar} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} />
         </section>
       ) : (
         <>
@@ -145,7 +163,8 @@ export function Jogos() {
   )
 }
 
-function Jogo({ partida, aoTerminar }: { partida: Partida; aoTerminar: (pontos: number, resumo: string) => void }) {
+function Jogo({ partida, aoTerminar, escolhas }: { partida: Partida; aoTerminar: (pontos: number, resumo: string) => void; escolhas: Escolhas | null }) {
+  if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'memoria') return <Memoria nivel={partida.nivel} aoTerminar={aoTerminar} />
   if (partida.jogo === 'forca') return <Forca nivel={partida.nivel} aoTerminar={aoTerminar} />
   return <CacaPalavras nivel={partida.nivel} aoTerminar={aoTerminar} />

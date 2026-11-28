@@ -66,7 +66,7 @@ describe('Jogos', () => {
     falso.melhores = [{ jogo: 'memoria', nivel: 'facil', pontos: 420, partidas: 3 }]
     abrir('/jogos', ALUNO)
     expect(await screen.findByRole('heading', { name: 'Jogos da escola' })).toBeInTheDocument()
-    for (const nome of ['Memória galáctica', 'Forca do código', 'Caça-palavras']) {
+    for (const nome of ['Memória galáctica', 'Forca do código', 'Caça-palavras', 'Caça-bugs']) {
       expect(screen.getByRole('region', { name: nome })).toBeInTheDocument()
     }
     const memoria = screen.getByRole('region', { name: 'Memória galáctica' })

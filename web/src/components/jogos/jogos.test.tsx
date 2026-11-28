@@ -81,3 +81,14 @@ describe('Caça-palavras', () => {
     expect(screen.getByText('Achadas: 0 de 5')).toBeInTheDocument()
   })
 })
+
+describe('Caça-bugs (tela)', () => {
+  it('mostra a tela, os controles e as instruções, e começa com as vidas cheias', async () => {
+    const { CacaBugs } = await import('./CacaBugs')
+    render(<CacaBugs nivel="facil" aoTerminar={() => {}} />)
+    expect(screen.getByRole('img', { name: /Tela do Caça-bugs/ })).toBeInTheDocument()
+    for (const nome of ['Pular', 'Atirar']) expect(screen.getByRole('button', { name: nome })).toBeInTheDocument()
+    expect(screen.getByText(/Pontos: 0 · Vidas: 3/)).toBeInTheDocument()
+    expect(screen.getByText(/acertar um código certo custa uma vida/)).toBeInTheDocument()
+  })
+})
