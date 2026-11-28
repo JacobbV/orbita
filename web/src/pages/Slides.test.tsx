@@ -151,7 +151,8 @@ describe('Slides: marcador de página', () => {
     const enviadas: unknown[] = []
     vi.spyOn(moldura.contentWindow!, 'postMessage').mockImplementation(((m: unknown) => void enviadas.push(m)) as typeof window.postMessage)
     slideAberto(moldura, 1)
-    expect(await screen.findByText('Você parou no slide 12.')).toBeInTheDocument()
+    // Duas esperas (slides e anotações): sob carga na máquina do GitHub passa de 1 s.
+    expect(await screen.findByText('Você parou no slide 12.', {}, { timeout: 3000 })).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Continuar do slide 12' }))
     expect(enviadas).toEqual([{ orbita: 'ir', n: 12 }])
     expect(screen.queryByText('Você parou no slide 12.')).toBeNull()
@@ -164,7 +165,7 @@ describe('Slides: marcador de página', () => {
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
     slideAberto(moldura, 1)
-    await u.click(await screen.findByRole('button', { name: 'Ficar aqui' }))
+    await u.click(await screen.findByRole('button', { name: 'Ficar aqui' }, { timeout: 3000 }))
     slideAberto(moldura, 2)
     expect(screen.queryByText('Você parou no slide 12.')).toBeNull()
   })
