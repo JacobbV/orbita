@@ -92,3 +92,18 @@ describe('Caça-bugs (tela)', () => {
     expect(screen.getByText(/acertar um código certo custa uma vida/)).toBeInTheDocument()
   })
 })
+
+describe('Xadrez (tela)', () => {
+  it('mostra o tabuleiro, joga um lance e o computador responde', async () => {
+    const { Xadrez } = await import('./Xadrez')
+    render(<Xadrez nivel="facil" aoTerminar={() => {}} apelido="Cometa Veloz" sorteio={sorteioComSemente(2)} />)
+    expect(screen.getAllByRole('gridcell')).toHaveLength(64)
+    expect(screen.getByText('Cometa Veloz')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('gridcell', { name: /^e2, peão Sol/ }))
+    expect(screen.getByRole('gridcell', { name: /^e4, vazia, lance possível/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('gridcell', { name: /^e4, vazia/ }))
+    expect(screen.getByRole('gridcell', { name: /^e4, peão Sol/ })).toBeInTheDocument()
+    expect(screen.getByText(/computador está pensando/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(/Sua vez/)).toBeInTheDocument(), { timeout: 3000 })
+  })
+})
