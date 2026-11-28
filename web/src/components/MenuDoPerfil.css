@@ -1,13 +1,13 @@
-.perfil-menu {
-  position: relative;
-}
-
+/* Bolinha de perfil: mostra a cabeça do boneco (ou a letra, sem rede). */
 .perfil-bolinha {
+  position: relative;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: var(--alvo-toque);
   height: var(--alvo-toque);
+  padding: 0;
   border: 2px solid var(--ciano);
   border-radius: 50%;
   background: var(--casco);
@@ -17,48 +17,266 @@
   cursor: pointer;
 }
 
+.perfil-bolinha-boneco {
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--ciano) 22%, var(--casco)), var(--casco) 70%);
+}
+
+.perfil-bolinha-rosto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.perfil-bolinha-rosto svg {
+  flex-shrink: 0;
+}
+
 .perfil-bolinha:hover,
 .perfil-bolinha[aria-expanded='true'] {
   background: color-mix(in srgb, var(--ciano) 18%, var(--casco));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ciano) 25%, transparent);
 }
 
-.perfil-painel {
+/* Três tracinhos no canto: avisa que a bolinha abre o menu (só nas telas sem o menu no topo). */
+.perfil-bolinha-tracos {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 20;
-  display: flex;
+  right: -5px;
+  bottom: -5px;
+  display: none;
   flex-direction: column;
-  width: min(260px, calc(100vw - 32px));
-  padding: 8px;
-  border: 1px solid var(--borda);
-  border-radius: 12px;
-  background: var(--casco);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  justify-content: center;
+  gap: 2px;
+  width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--espaco);
+  border-radius: 50%;
+  background: var(--ciano);
 }
 
-.perfil-quem {
+.perfil-bolinha-tracos span {
+  display: block;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--espaco);
+}
+
+@media (max-width: 899px) {
+  .perfil-bolinha-tracos {
+    display: flex;
+  }
+}
+
+/* Gaveta lateral */
+.gaveta-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(5 7 18 / 0.6);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: gaveta-fundo-entra 160ms ease-out;
+}
+
+.gaveta {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 8px 10px 10px;
-  border-bottom: 1px solid var(--borda);
+  gap: 16px;
+  width: min(340px, 88vw);
+  height: 100%;
+  height: 100dvh;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--borda);
+  background:
+    radial-gradient(120% 50% at 100% 0%, color-mix(in srgb, var(--nebulosa) 18%, transparent), transparent 70%),
+    radial-gradient(90% 40% at 0% 100%, color-mix(in srgb, var(--ciano) 10%, transparent), transparent 70%),
+    var(--casco);
+  box-shadow: -16px 0 40px rgb(0 0 0 / 0.5);
+  animation: gaveta-entra 200ms ease-out;
+}
+
+@keyframes gaveta-entra {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes gaveta-fundo-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gaveta,
+  .gaveta-fundo {
+    animation: none;
+  }
+}
+
+.gaveta-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gaveta-selo {
+  color: var(--ciano);
+  font-family: var(--fonte-pixel);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gaveta-fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alvo-toque);
+  height: var(--alvo-toque);
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--espaco) 60%, transparent);
+  color: var(--texto);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gaveta-fechar:hover {
+  border-color: var(--ciano);
+  color: var(--ciano);
+}
+
+.gaveta-quem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gaveta-boneco {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 104px;
+  height: 120px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--ciano) 20%, transparent), transparent 65%),
+    var(--espaco);
+}
+
+.gaveta-letra {
+  color: var(--ciano);
+  font-family: var(--fonte-pixel);
+  font-size: 2rem;
+}
+
+.gaveta-nomes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.perfil-quem span {
-  color: var(--texto-suave);
-  font-size: 0.8125rem;
+.gaveta-nomes strong {
+  font-size: 1.0625rem;
+  line-height: 1.25;
 }
 
-.perfil-painel a,
-.perfil-painel button {
+.gaveta-nomes span {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.gaveta-nomes .gaveta-papel {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--nebulosa) 55%, transparent);
+  border-radius: 999px;
+  color: var(--nebulosa);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.gaveta-saldo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gaveta-saldo-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--ciano) 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ciano) 8%, transparent);
+  color: var(--ciano);
+  text-decoration: none;
+}
+
+.gaveta-saldo-moedas {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.08);
+  color: var(--estrela);
+}
+
+.gaveta-saldo-item:hover {
+  filter: brightness(1.15);
+}
+
+.gaveta-saldo-numero {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.gaveta-saldo-rotulo {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.gaveta-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}
+
+.gaveta-titulo {
+  margin: 0 0 4px;
+  padding-inline: 12px;
+  color: var(--texto-suave);
+  font-family: var(--fonte-pixel);
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gaveta-grupo a,
+.gaveta-sair {
   display: flex;
   align-items: center;
   min-height: var(--alvo-toque);
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
+  border-left: 3px solid transparent;
   border-radius: 8px;
   background: none;
   color: var(--texto);
@@ -69,8 +287,27 @@
   cursor: pointer;
 }
 
-.perfil-painel a:hover,
-.perfil-painel button:hover {
+.gaveta-grupo a:hover,
+.gaveta-sair:hover {
   background: color-mix(in srgb, var(--ciano) 14%, transparent);
   color: var(--ciano);
+}
+
+.gaveta-grupo a[aria-current='page'] {
+  border-left-color: var(--ciano);
+  background: color-mix(in srgb, var(--ciano) 10%, transparent);
+  color: var(--ciano);
+  font-weight: 600;
+}
+
+.gaveta-sair {
+  margin-top: auto;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--plasma) 50%, transparent);
+  color: var(--plasma);
+}
+
+.gaveta-sair:hover {
+  background: color-mix(in srgb, var(--plasma) 14%, transparent);
+  color: var(--plasma);
 }
