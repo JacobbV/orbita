@@ -117,3 +117,13 @@ describe('Futebol (tela)', () => {
     expect(screen.getByText(/Sol 0 × 0 Gelo/)).toBeInTheDocument()
   })
 })
+
+describe('Impostor (tela)', () => {
+  it('mostra a nave, o progresso das tarefas e o botão de usar', async () => {
+    const { Impostor } = await import('./Impostor')
+    render(<Impostor nivel="medio" aoTerminar={() => {}} />)
+    expect(screen.getByRole('img', { name: /Nave infectada/ })).toBeInTheDocument()
+    expect(screen.getByText(/Tarefas da nave: 0\/6/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Usar \/ Relatar/ })).toBeInTheDocument()
+  })
+})
