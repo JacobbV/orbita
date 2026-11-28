@@ -1162,3 +1162,9 @@ h3.painel-unidade-nome {
 .painel-apostilas-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .painel-apostila-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .painel-apostila-linha > span { flex: 1 1 12rem; }
+.painel-apostila-arquivo input.painel-arquivo {
+  min-height: var(--alvo-toque, 44px);
+  padding: 8px;
+  cursor: pointer;
+  max-width: 100%;
+}
