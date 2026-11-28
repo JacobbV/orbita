@@ -80,7 +80,7 @@ reset role;
 select pg_temp.entrar('fc000000-0000-0000-0000-00000000000f');
 set local role authenticated;
 select throws_ok($$ select * from public.registrar_pontuacao_jogo('memoria', 'facil', 10) $$, '42501', null, 'professor não salva pontuação');
-select is((select count(*)::int from public.pontuacoes_jogos), 3, 'professor lê todas as pontuações');
+select is((select count(*)::int from public.pontuacoes_jogos), 4, 'professor lê todas as pontuações');
 reset role;
 
 select * from finish();
