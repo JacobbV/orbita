@@ -1,10 +1,11 @@
-import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, type To } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
 import { Carregando } from '../components/Carregando'
 import { AnotacoesDaAula } from '../components/AnotacoesDaAula'
 import { PalcoDeSlides } from '../components/PalcoDeSlides'
+import { baixarApostila } from '../lib/apostilaUnidade'
 import { AulaIndisponivel, carregarAudio, carregarAula, type DadosDaAula } from '../lib/aula'
 import { mensagemDeErro } from '../lib/erros'
 import { XP_POR_DIFICULDADE } from '../lib/laboratorio'
@@ -13,6 +14,9 @@ import { anunciarConquista, registrarAberturaEmSilencio, registrarAudioOuvido } 
 import { useModoNinja } from '../ninja/ModoNinja'
 import { registrarAulaDoNinja } from '../ninja/progressoNinja'
 import './Aula.css'
+
+// O leitor de PDF é pesado: só baixa quando a aula tem apostila da unidade.
+const VisorDePdf = lazy(() => import('../components/VisorDePdf').then((m) => ({ default: m.VisorDePdf })))
 
 function irPara(id: string) {
   const alvo = document.getElementById(id)
@@ -93,6 +97,7 @@ export function Aula() {
   const secoes = [
     { id: 'aula-slides', rotulo: 'Slides' },
     { id: 'aula-apostila', rotulo: 'Apostila' },
+    ...(aula.apostilaDaUnidade ? [{ id: 'aula-apostila-unidade', rotulo: 'Apostila da unidade' }] : []),
     ...(aula.audio ? [{ id: 'aula-audio', rotulo: 'Áudio' }] : []),
   ]
 
@@ -175,10 +180,26 @@ export function Aula() {
             rotuloTelaCheia="Ler em tela cheia"
             proporcao="texto"
           />
+        ) : aula.apostilaDaUnidade ? (
+          <p className="cartao aula-vazio">Esta aula não tem apostila própria. Veja a apostila da unidade logo abaixo.</p>
         ) : (
           <p className="cartao aula-vazio">A apostila desta aula ainda não foi enviada.</p>
         )}
       </section>
+
+      {aula.apostilaDaUnidade ? (
+        <section id="aula-apostila-unidade" className="aula-apostila" aria-labelledby="aula-apostila-unidade-titulo">
+          <h2 id="aula-apostila-unidade-titulo">Apostila da unidade</h2>
+          <p className="campo-dica">O PDF da unidade inteira. Só dá para ler aqui, na tela.</p>
+          <Suspense fallback={<p className="cartao aula-vazio" role="status">Carregando a apostila…</p>}>
+            <VisorDePdf
+              carregar={() => baixarApostila(aula.apostilaDaUnidade!)}
+              titulo={`Apostila da unidade: ${aula.onde}`}
+              marca={marca}
+            />
+          </Suspense>
+        </section>
+      ) : null}
 
       {aula.audio ? <AudioDaAula aulaId={aula.id} caminho={aula.audio} daXp={ehAluno && !comoAluno} ninja={ninja} /> : null}
     </div>
