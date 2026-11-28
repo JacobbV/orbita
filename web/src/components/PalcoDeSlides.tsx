@@ -35,11 +35,39 @@ export function PalcoDeSlides({
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false)
   const palco = useRef<HTMLDivElement>(null)
   const moldura = useRef<HTMLIFrameElement>(null)
+  // Os slides se ajustam ao tamanho da moldura só quando carregam. Se carregaram
+  // com a moldura ainda sem tamanho (aba escondida, página ainda se arrumando),
+  // o conteúdo fica em branco até algo redimensionar (a tela cheia, por exemplo).
+  // Então a moldura é recarregada uma vez quando o tamanho real aparece ou muda.
+  const [rodada, setRodada] = useState(0)
+  const tamanhoNoCarregar = useRef<{ w: number; h: number; em: number } | null>(null)
+  const recargas = useRef(0)
   const anotacoes = useAnotacoes(materialId, perfil?.id ?? null, moldura)
   const tracosDoSlide = anotacoes.slideAtual === null ? [] : (anotacoes.rabiscos[String(anotacoes.slideAtual)] ?? [])
   const ferramentas = anotacoes.ativo ? (
     <FerramentasDosSlides a={anotacoes} tracos={tracosDoSlide} confirmandoLimpar={confirmandoLimpar} aoPedirLimpar={setConfirmandoLimpar} />
   ) : null
+
+  useEffect(() => {
+    const el = moldura.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const obs = new ResizeObserver(() => {
+      const antes = tamanhoNoCarregar.current
+      if (!antes || document.fullscreenElement) return
+      const w = el.clientWidth
+      const h = el.clientHeight
+      if (w < 50 || h < 50) return
+      const estavaVazio = antes.w < 50 || antes.h < 50
+      const mudouLogo = Date.now() - antes.em < 3000 && (Math.abs(w - antes.w) > 8 || Math.abs(h - antes.h) > 8)
+      if ((estavaVazio || mudouLogo) && recargas.current < 3) {
+        recargas.current += 1
+        tamanhoNoCarregar.current = null
+        setRodada((r) => r + 1)
+      }
+    })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [rodada])
 
   useEffect(() => {
     const aoMudar = () => setTelaCheia(document.fullscreenElement === palco.current)
@@ -74,6 +102,7 @@ export function PalcoDeSlides({
       </div>
       <div ref={palco} className="slides-palco" onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
         <iframe
+          key={rodada}
           ref={moldura}
           className={`slides-moldura${proporcao === 'texto' ? ' slides-moldura-texto' : ''}`}
           title={titulo}
@@ -81,7 +110,11 @@ export function PalcoDeSlides({
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           allow="fullscreen"
           referrerPolicy="no-referrer"
-          onLoad={() => moldura.current?.focus()}
+          onLoad={() => {
+            const el = moldura.current
+            if (el) tamanhoNoCarregar.current = { w: el.clientWidth, h: el.clientHeight, em: Date.now() }
+            el?.focus()
+          }}
         />
         {marca ? (
           <div className="slides-marca" aria-hidden="true" data-testid="marca-dagua">
