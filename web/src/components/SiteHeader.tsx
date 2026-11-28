@@ -7,13 +7,17 @@ import { MenuDoPerfil } from './MenuDoPerfil'
 import { ResumoNoTopo } from './ResumoNoTopo'
 import './SiteHeader.css'
 
-/** Topo das páginas: logo, atalhos da página inicial e botões de acesso. */
+/**
+ * Topo das páginas: logo, atalhos da página inicial e botões de acesso.
+ * Abaixo de 900px os menus do sistema saem do topo e ficam na gaveta da bolinha de perfil.
+ */
 export function SiteHeader() {
   const { sessao, perfil, sair } = useAuth()
   const navegar = useNavigate()
   const ninja = useModoNinja()
   const { pathname } = useLocation()
   const noSistema = Boolean(sessao && perfil && ehRotaDoSistema(pathname))
+  const itens = perfil ? itensDoMenu(perfil.papel, ninja.ativo) : []
 
   const sairDaConta = async () => {
     await sair()
@@ -27,8 +31,8 @@ export function SiteHeader() {
           <Logo />
           {noSistema && perfil ? (
             <nav className="topo-nav topo-nav-sistema" aria-label="Menu do sistema">
-              {itensDoMenu(perfil.papel, ninja.ativo).map((i) => (
-                <NavLink key={i.para} to={i.para} end={i.para === '/professor'} {...(i.secundario ? { className: 'topo-nav-secundario' } : {})}>
+              {itens.map((i) => (
+                <NavLink key={i.para} to={i.para} end={i.para === '/professor'}>
                   {i.rotulo}
                 </NavLink>
               ))}
@@ -50,7 +54,7 @@ export function SiteHeader() {
                 </Link>
               )}
               {noSistema && perfil?.papel === 'aluno' && <ResumoNoTopo />}
-              <MenuDoPerfil perfil={perfil} onSair={() => void sairDaConta()} />
+              <MenuDoPerfil perfil={perfil} itens={itens} ninja={ninja.ativo} onSair={() => void sairDaConta()} />
             </>
           ) : (
             <>

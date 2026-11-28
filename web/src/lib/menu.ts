@@ -3,8 +3,6 @@ import type { Perfil } from './api'
 export interface ItemDoMenu {
   para: string
   rotulo: string
-  /** Some do topo em telas bem estreitas (o item continua no menu da conta). */
-  secundario?: boolean
 }
 
 /** Rotas do sistema (depois de entrar). Nelas o topo mostra os menus do sistema. */
@@ -36,28 +34,28 @@ export function itensDoMenu(papel: Perfil['papel'], ninja: boolean): ItemDoMenu[
       // O mesmo menu do aluno, mais a volta ao painel.
       { para: '/ninja', rotulo: 'Ponte' },
       { para: '/mapa', rotulo: 'Mapa' },
-      { para: '/escola', rotulo: 'Escola', secundario: true },
-      { para: '/jogos', rotulo: 'Jogos', secundario: true },
+      { para: '/escola', rotulo: 'Escola' },
+      { para: '/jogos', rotulo: 'Jogos' },
       { para: '/hangar', rotulo: 'Hangar' },
-      { para: '/medalhas', rotulo: 'Medalhas', secundario: true },
-      { para: '/professor', rotulo: 'Painel', secundario: true },
+      { para: '/medalhas', rotulo: 'Medalhas' },
+      { para: '/professor', rotulo: 'Painel' },
     ]
   }
   if (papel === 'professor') {
     return [
       { para: '/professor', rotulo: 'Painel' },
       { para: '/hangar', rotulo: 'Hangar' },
-      { para: '/medalhas', rotulo: 'Medalhas', secundario: true },
+      { para: '/medalhas', rotulo: 'Medalhas' },
     ]
   }
   return [
     { para: '/ponte', rotulo: 'Ponte' },
     { para: '/mapa', rotulo: 'Mapa' },
-    { para: '/escola', rotulo: 'Escola', secundario: true },
-    { para: '/jogos', rotulo: 'Jogos', secundario: true },
+    { para: '/escola', rotulo: 'Escola' },
+    { para: '/jogos', rotulo: 'Jogos' },
     { para: '/hangar', rotulo: 'Hangar' },
-    { para: '/medalhas', rotulo: 'Medalhas', secundario: true },
-    { para: '/ranking', rotulo: 'Ranking', secundario: true },
+    { para: '/medalhas', rotulo: 'Medalhas' },
+    { para: '/ranking', rotulo: 'Ranking' },
   ]
 }
 
