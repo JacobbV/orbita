@@ -107,3 +107,13 @@ describe('Xadrez (tela)', () => {
     await waitFor(() => expect(screen.getByText(/Sua vez/)).toBeInTheDocument(), { timeout: 3000 })
   })
 })
+
+describe('Futebol (tela)', () => {
+  it('mostra o campo, os controles e o placar zerado', async () => {
+    const { Futebol } = await import('./Futebol')
+    render(<Futebol nivel="medio" aoTerminar={() => {}} />)
+    expect(screen.getByRole('img', { name: /Campo de futebol espacial/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chutar' })).toBeInTheDocument()
+    expect(screen.getByText(/Sol 0 × 0 Gelo/)).toBeInTheDocument()
+  })
+})
