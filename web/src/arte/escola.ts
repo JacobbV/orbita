@@ -432,18 +432,18 @@ function moveis(pinta: Pinta, sala: Sala) {
       pinta(px + 46, face + 4, 10, 1, '#cfe8da')
       pinta(px + 60, face + 5, 14, 1, '#cfe8da')
       // mesa do professor
-      pinta(px + 48, py + 6, 28, 10, COR.madeira)
-      pinta(px + 48, py + 6, 28, 3, COR.madeiraClara)
+      pinta(px + 48, py + 16, 28, 10, COR.madeira)
+      pinta(px + 48, py + 16, 28, 3, COR.madeiraClara)
       // computador do professor em cima do birô: de frente para ele, o aluno vê só as costas do monitor
-      pinta(px + 56, py + 6, 12, 8, '#262b40')
-      pinta(px + 61, py + 10, 2, 1, '#8d93a8')
+      pinta(px + 56, py + 16, 12, 8, '#262b40')
+      pinta(px + 61, py + 20, 2, 1, '#8d93a8')
       // cadeira do professor: atrás do birô, entre o birô e o quadro
-      pinta(px + 58, py + 1, 9, 5, '#3c4a6e')
+      pinta(px + 58, py + 8, 9, 5, '#3c4a6e')
       // carteiras
       const cols = Math.floor((pw - 8) / 34)
       for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) {
         const x = px + 10 + c * 34
-        const y = py + 30 + r * 21
+        const y = py + 40 + r * 19
         if (y + 16 > py + ph) continue
         pinta(x, y, 18, 7, '#c99560')
         pinta(x, y + 5, 18, 2, '#9c6e40')
@@ -467,22 +467,22 @@ function moveis(pinta: Pinta, sala: Sala) {
       quadroNaParede(pinta, px + 30, face, 52, '#f4f6fa')
       if (pw > 160) quadroNaParede(pinta, px + pw - 90, face, 52, '#f4f6fa')
       // birô do professor, com computador, e a cadeira atrás dele
-      pinta(px + pw - 40, py + 8, 34, 12, COR.madeira)
-      pinta(px + pw - 40, py + 8, 34, 3, COR.madeiraClara)
-      pinta(px + pw - 30, py + 3, 12, 9, '#262b40')
-      pinta(px + pw - 25, py + 7, 2, 1, '#8d93a8')
-      pinta(px + pw - 27, py + 1, 9, 4, '#3c4a6e')
+      pinta(px + pw - 40, py + 10, 34, 12, COR.madeira)
+      pinta(px + pw - 40, py + 10, 34, 3, COR.madeiraClara)
+      pinta(px + pw - 30, py + 5, 12, 9, '#262b40')
+      pinta(px + pw - 25, py + 9, 2, 1, '#8d93a8')
+      pinta(px + pw - 27, py + 1, 9, 5, '#3c4a6e')
       for (let r = 0; r < 3; r++) {
-        const y = py + 10 + r * 28
+        const y = py + 22 + r * 26
         const larg = larguraDaBancada(pw, r)
-        pinta(px + 6, y + 6, larg, 8, '#dfe3ea')
-        pinta(px + 6, y + 12, larg, 2, '#aab1c0')
+        pinta(px + 16, y + 6, larg, 8, '#dfe3ea')
+        pinta(px + 16, y + 12, larg, 2, '#aab1c0')
         for (let k = 0; k < Math.floor(larg / 24); k++) {
-          const x = px + 12 + k * 24
+          const x = px + 22 + k * 24
           pinta(x, y, 13, 9, '#262b40')
           pinta(x + 1, y + 1, 11, 6, k % 2 ? '#3ad1e6' : '#6fe3f2')
           pinta(x + 5, y + 9, 3, 2, '#262b40')
-          pinta(x + 2, y + 16, 9, 6, '#4c4f63')
+          pinta(x + 2, y + 14, 9, 6, '#4c4f63')
         }
       }
       break
@@ -574,12 +574,12 @@ function moveis(pinta: Pinta, sala: Sala) {
       break
     }
     case 'coordenacao': {
-      pinta(px + 8, py + 8, Math.min(40, pw - 22), 12, COR.madeira)
-      pinta(px + 8, py + 8, Math.min(40, pw - 22), 3, COR.madeiraClara)
-      pinta(px + 14, py + 2, 12, 9, '#262b40')
-      pinta(px + 19, py + 6, 2, 1, '#8d93a8')
+      pinta(px + 8, py + 16, Math.min(40, pw - 22), 12, COR.madeira)
+      pinta(px + 8, py + 16, Math.min(40, pw - 22), 3, COR.madeiraClara)
+      pinta(px + 14, py + 10, 12, 9, '#262b40')
+      pinta(px + 19, py + 14, 2, 1, '#8d93a8')
       // cadeira do professor, atrás da mesa
-      pinta(px + 8 + Math.min(40, pw - 22) - 14, py + 1, 9, 5, '#3c4a6e')
+      pinta(px + 8 + Math.min(40, pw - 22) - 14, py + 9, 9, 5, '#3c4a6e')
       // armário
       pinta(px + pw - 16, py + 2, 14, 24, '#7d8597')
       for (let k = 0; k < 3; k++) {
@@ -651,8 +651,8 @@ function moveis(pinta: Pinta, sala: Sala) {
       circulo(pinta, px + 44, py + 66, 9, '#22d3ee')
       circulo(pinta, px + 42, py + 64, 4, '#a5f3fc')
       // estante baixa
-      pinta(px + 4, py + 2, 36, 10, COR.madeiraEscura)
-      for (let k = 0; k < 32; k += 3) pinta(px + 6 + k, py + 4, 2, 6, ['#e05252', '#3e7bf0', '#fbbf24', '#22a06b'][k % 4] ?? '#e05252')
+      pinta(px + 40, py + 2, 36, 10, COR.madeiraEscura)
+      for (let k = 0; k < 32; k += 3) pinta(px + 42 + k, py + 4, 2, 6, ['#e05252', '#3e7bf0', '#fbbf24', '#22a06b'][k % 4] ?? '#e05252')
       // planta
       pinta(px + pw - 14, py + 4, 10, 10, '#a0522d')
       circulo(pinta, px + pw - 9, py + 2, 7, '#3f8f45')
@@ -892,7 +892,8 @@ export interface LayoutDaSala {
 
 /** Largura da bancada de cada fila do laboratório: a primeira cede lugar ao birô do professor. */
 function larguraDaBancada(pw: number, fila: number): number {
-  return pw - 12 - (fila === 0 ? 40 : 0)
+  // A bancada começa a 16 px da parede (corredor para passar) e a primeira cede lugar ao birô.
+  return pw - 16 - (fila === 0 ? 40 : 0)
 }
 
 export function layoutDaSala(sala: Sala): LayoutDaSala {
@@ -907,27 +908,27 @@ export function layoutDaSala(sala: Sala): LayoutDaSala {
   const lugarDoProfessor = (x: number, y: number) => assentos.push({ id: `${sala.id}-prof`, x, y, direcao: 'baixo', professor: true })
   switch (sala.tipo) {
     case 'sala': {
-      solidos.push([px + 48, py + 6, 28, 10])
+      solidos.push([px + 48, py + 16, 28, 10])
       const cols = Math.floor((pw - 8) / 34)
       for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) {
         const x = px + 10 + c * 34
-        const y = py + 30 + r * 21
+        const y = py + 40 + r * 19
         if (y + 16 > py + ph) continue
         solidos.push([x, y, 18, 7])
         lugar(x + 9, y + 15, 'cima')
       }
-      lugarDoProfessor(px + 62, py + 5)
+      lugarDoProfessor(px + 62, py + 13)
       break
     }
     case 'lab': {
       for (let r = 0; r < 3; r++) {
-        const y = py + 10 + r * 28
+        const y = py + 22 + r * 26
         const larg = larguraDaBancada(pw, r)
-        solidos.push([px + 6, y, larg, 14])
-        for (let k = 0; k < Math.floor(larg / 24); k++) lugar(px + 12 + k * 24 + 6, y + 22, 'cima')
+        solidos.push([px + 16, y, larg, 14])
+        for (let k = 0; k < Math.floor(larg / 24); k++) lugar(px + 28 + k * 24, y + 20, 'cima')
       }
-      solidos.push([px + pw - 40, py + 8, 34, 12])
-      lugarDoProfessor(px + pw - 23, py + 5)
+      solidos.push([px + pw - 40, py + 10, 34, 12])
+      lugarDoProfessor(px + pw - 23, py + 8)
       break
     }
     case 'cad': {
@@ -951,20 +952,20 @@ export function layoutDaSala(sala: Sala): LayoutDaSala {
       break
     }
     case 'leitura': {
-      solidos.push([px + 4, py + 2, 36, 10])
+      solidos.push([px + 40, py + 2, 36, 10])
       lugar(px + 26, py + 44, 'baixo')
       lugar(px + 66, py + 50, 'baixo')
       lugar(px + 44, py + 70, 'baixo')
       break
     }
     case 'coordenacao': {
-      solidos.push([px + 8, py + 8, Math.min(40, pw - 22), 12], [px + pw - 16, py + 2, 14, 26], [px + 4, py + ph - 14, 10, 10])
+      solidos.push([px + 8, py + 16, Math.min(40, pw - 22), 12], [px + pw - 16, py + 2, 14, 26], [px + 4, py + ph - 14, 10, 10])
       lugar(px + 27, py + 54, 'cima')
       if (pw > 60) lugar(px + 43, py + 54, 'cima')
       lugar(px + pw - 28, py + ph - 10, 'baixo')
       lugar(px + pw - 16, py + ph - 10, 'baixo')
       lugar(px + 10, py + 62, 'direita')
-      lugarDoProfessor(px + 8 + Math.min(40, pw - 22) - 10, py + 5)
+      lugarDoProfessor(px + 8 + Math.min(40, pw - 22) - 10, py + 13)
       break
     }
     case 'copa': {

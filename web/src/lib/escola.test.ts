@@ -1,5 +1,6 @@
+import type { Andar } from '../arte/escola'
 import { describe, expect, it } from 'vitest'
-import { ESCADAS, SALAS, TILE } from '../arte/escola'
+import { ESCADAS, SALAS, TILE, portaDa } from '../arte/escola'
 import {
   INICIO,
   acaoDaSala,
@@ -129,7 +130,7 @@ describe('móveis e cadeiras', () => {
 
   it('a mesa da sala barra o boneco e a cadeira fica ao lado dela', () => {
     const s = sala('sala-7')
-    const mesa = { x: s.x * TILE + 10 + 9, y: s.y * TILE + 30 + 3 }
+    const mesa = { x: s.x * TILE + 10 + 9, y: s.y * TILE + 40 + 3 }
     expect(podeFicarEm('terreo', mesa.x, mesa.y)).toBe(false)
   })
 
@@ -141,6 +142,43 @@ describe('móveis e cadeiras', () => {
     expect(andar(j, 1, 0, 0.05).sentado).toBeUndefined()
     expect(assentoPerto('terreo', lugar.x + 3, lugar.y)?.id).toBe(lugar.id)
     expect(assentoPerto('terreo', INICIO.x, INICIO.y)).toBeUndefined()
+  })
+})
+
+/** Andar de verdade: a caixinha dos pés se move de 2 em 2 px, sem pular móveis (o caminho por tiles não vê os móveis). */
+function alcancaveisAPe(a: Andar, origem: [number, number]): Set<string> {
+  const passo = 2
+  const visto = new Set<string>([`${origem[0]},${origem[1]}`])
+  const fila: [number, number][] = [origem]
+  while (fila.length) {
+    const [x, y] = fila.pop() ?? origem
+    for (const [ox, oy] of [[passo, 0], [-passo, 0], [0, passo], [0, -passo]] as const) {
+      const nx = x + ox
+      const ny = y + oy
+      const k = `${nx},${ny}`
+      if (visto.has(k) || !podeFicarEm(a, nx, ny)) continue
+      visto.add(k)
+      fila.push([nx, ny])
+    }
+  }
+  return visto
+}
+
+describe('andar de verdade até as cadeiras', () => {
+  it('de dentro da porta de cada sala dá para chegar a pé a toda cadeira dela, sem atravessar móvel', () => {
+    for (const sl of SALAS.filter((x) => x.ativa)) {
+      const lugares = assentosDo(sl.andar, true).filter((l) => l.id.startsWith(`${sl.id}-`))
+      if (lugares.length === 0) continue
+      const [tx] = portaDa(sl)
+      // Primeiro ponto livre logo depois da porta, andando para dentro da sala.
+      const sentido = sl.porta === 'norte' ? 1 : -1
+      let origem: [number, number] = [tx * TILE + 8, sl.porta === 'norte' ? sl.y * TILE : (sl.y + sl.h) * TILE]
+      for (let k = 0; k < 40 && !podeFicarEm(sl.andar, origem[0], origem[1]); k++) origem = [origem[0], origem[1] + sentido * 2]
+      expect(podeFicarEm(sl.andar, origem[0], origem[1]), `${sl.id}: entrada`).toBe(true)
+      const alcance = alcancaveisAPe(sl.andar, origem)
+      const presas = lugares.filter((l) => !alcance.has(`${Math.round(l.x / 2) * 2},${Math.round(l.y / 2) * 2}`))
+      expect(presas.map((l) => l.id), sl.id).toEqual([])
+    }
   })
 })
 
