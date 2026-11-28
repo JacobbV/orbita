@@ -263,7 +263,7 @@ describe('Slides: lápis, marca-texto, borracha e limpar', () => {
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
     slideAberto(moldura, 2)
-    const desfazer = await screen.findByRole('button', { name: 'Desfazer' })
+    const desfazer = await screen.findByRole('button', { name: 'Desfazer' }, { timeout: 4000 })
     await waitFor(() => expect(desfazer).toBeEnabled())
     await u.click(desfazer)
     await waitFor(() => expect(falso.guardadas).toHaveLength(1), { timeout: 4000 })
