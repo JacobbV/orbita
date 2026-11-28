@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 // As regras e as pontuações são puras (testáveis); o banco guarda só a melhor
 // pontuação de cada aluno. Jogo não dá XP nem nota.
 
-export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol'
+export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor'
 export type NivelDoJogo = 'facil' | 'medio' | 'dificil'
 
 export const NIVEIS: NivelDoJogo[] = ['facil', 'medio', 'dificil']
@@ -26,6 +26,12 @@ export const JOGOS: InfoDoJogo[] = [
     nome: 'Caça-bugs',
     descricao: 'Atire nos monstros que carregam código com erro e derrote o chefão do planeta.',
     niveis: { facil: '8 monstros, chefão fraco', medio: '12 monstros, mais rápido', dificil: '16 monstros, bem rápido' },
+  },
+  {
+    id: 'impostor',
+    nome: 'Impostor na nave',
+    descricao: 'Nave infectada, no escuro. Faça tarefas de código e descubra qual dos 4 colegas é o impostor antes que sobre só você.',
+    niveis: { facil: 'Impostor lento', medio: 'Impostor esperto', dificil: 'Impostor rápido e traiçoeiro' },
   },
   {
     id: 'futebol',
