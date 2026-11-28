@@ -4,6 +4,7 @@ import { useModoNinja } from '../ninja/ModoNinja'
 import { ehRotaDoSistema, itensDoMenu } from '../lib/menu'
 import { Logo } from './Logo'
 import { MenuDoPerfil } from './MenuDoPerfil'
+import { ResumoNoTopo } from './ResumoNoTopo'
 import './SiteHeader.css'
 
 /** Topo das páginas: logo, atalhos da página inicial e botões de acesso. */
@@ -48,6 +49,7 @@ export function SiteHeader() {
                   Minha área
                 </Link>
               )}
+              {noSistema && perfil?.papel === 'aluno' && <ResumoNoTopo />}
               <MenuDoPerfil perfil={perfil} onSair={() => void sairDaConta()} />
             </>
           ) : (

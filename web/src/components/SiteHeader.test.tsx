@@ -6,6 +6,14 @@ import { AuthContext, type EstadoAuth } from '../auth/AuthContext'
 import { SEM_LOGIN } from '../test/renderizar'
 import { SiteHeader } from './SiteHeader'
 
+const carregarProgresso = vi.hoisted(() => vi.fn())
+vi.mock('../lib/progresso', async (original) => ({ ...(await original<typeof import('../lib/progresso')>()), carregarProgresso }))
+
+beforeEach(() => {
+  carregarProgresso.mockReset()
+  carregarProgresso.mockResolvedValue({ xp: 120, nivel: 2, patente: 'Cadete', xpDaPatente: 100, proxima: 'Piloto', xpDaProxima: 250, moedas: 7 })
+})
+
 // Dados inventados.
 const ALUNO: EstadoAuth = {
   ...SEM_LOGIN,
@@ -59,5 +67,27 @@ describe('topo do site', () => {
     await userEvent.click(bolinha)
     await userEvent.click(screen.getByRole('menuitem', { name: 'Sair' }))
     expect(sair).toHaveBeenCalled()
+  })
+
+  it('o aluno vê o XP e as moedinhas no topo, com atalho para a Ponte e a Loja', async () => {
+    topo('/hangar', ALUNO)
+    expect(await screen.findByRole('link', { name: '120 XP, patente Cadete. Abrir a Ponte' })).toHaveAttribute('href', '/ponte')
+    expect(screen.getByRole('link', { name: '7 moedas. Abrir a Loja' })).toHaveAttribute('href', '/hangar?aba=loja')
+  })
+
+  it('o resumo não aparece na página inicial, para o professor nem sem login', () => {
+    topo('/', ALUNO)
+    expect(carregarProgresso).not.toHaveBeenCalled()
+    topo('/professor', { ...ALUNO, perfil: { ...ALUNO.perfil!, papel: 'professor' } })
+    topo('/ponte', SEM_LOGIN)
+    expect(carregarProgresso).not.toHaveBeenCalled()
+    expect(screen.queryByRole('link', { name: /Abrir a Loja/ })).toBeNull()
+  })
+
+  it('sem rede, o topo continua inteiro e o resumo some', async () => {
+    carregarProgresso.mockRejectedValue(new Error('sem rede'))
+    topo('/ponte', ALUNO)
+    expect(await screen.findByRole('navigation', { name: 'Menu do sistema' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Abrir a Loja/ })).toBeNull()
   })
 })
