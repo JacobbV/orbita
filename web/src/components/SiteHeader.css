@@ -67,16 +67,12 @@
   }
 }
 
-/* Menu do sistema (depois de entrar): aparece também no celular. */
-.topo-nav.topo-nav-sistema {
-  display: flex;
-  gap: 0;
-  min-width: 0;
-}
-
+/* Menu do sistema (depois de entrar): no topo só a partir de 900px.
+   Em telas menores todos os menus ficam na gaveta da bolinha de perfil. */
 .topo-nav-sistema a {
-  padding-inline: 6px;
-  font-size: 0.8125rem;
+  flex-shrink: 0;
+  padding-inline: 10px;
+  font-size: 0.9375rem;
   border-bottom: 2px solid transparent;
 }
 
@@ -85,64 +81,34 @@
   color: var(--ciano);
 }
 
-@media (min-width: 600px) {
-  .topo-nav-sistema a {
-    padding-inline: 12px;
-    font-size: 0.9375rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .topo-esquerda {
-    gap: 6px;
-  }
-}
-
-/* Telas bem estreitas (320px): cabe logo, três menus e a bolinha sem cortar. */
-@media (max-width: 359px) {
-  .topo-nav-sistema a {
-    padding-inline: 4px;
-    font-size: 0.75rem;
+@media (min-width: 900px) {
+  .topo-nav.topo-nav-sistema {
+    flex: 1 1 auto;
+    gap: 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  .topo-linha .logo {
-    font-size: 0.75rem;
-  }
-
-  .topo-linha {
-    gap: 6px;
-  }
-}
-
-/* Com 4 menus, em telas até 420px o item secundário sai do topo (fica no menu da conta). */
-@media (max-width: 419px) {
-  .topo-nav-sistema .topo-nav-secundario {
+  .topo-nav-sistema::-webkit-scrollbar {
     display: none;
   }
+
+  .topo-esquerda {
+    flex: 1 1 auto;
+  }
 }
 
-/* Com o resumo de XP e moedas ao lado, o menu do sistema rola de lado em vez de passar por baixo dele. */
-.topo-nav.topo-nav-sistema {
-  flex: 1 1 auto;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.topo-nav-sistema::-webkit-scrollbar {
-  display: none;
-}
-
-.topo-nav-sistema a {
-  flex-shrink: 0;
-}
-
-.topo-esquerda {
-  flex: 1 1 auto;
-}
-
-@media (min-width: 600px) and (max-width: 899px) {
+@media (min-width: 900px) and (max-width: 1099px) {
   .topo-nav-sistema a {
     padding-inline: 7px;
     font-size: 0.875rem;
+  }
+}
+
+/* No celular o XP e as moedinhas ficam na gaveta. */
+@media (max-width: 599px) {
+  .topo-acoes .topo-resumo {
+    display: none;
   }
 }

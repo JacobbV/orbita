@@ -49,7 +49,7 @@ test.describe.serial('Menu do sistema e ponte', () => {
 
     await page.getByRole('link', { name: 'Minha área' }).click()
     await page.getByRole('button', { name: /Menu da conta de/ }).click()
-    await page.getByRole('menuitem', { name: 'Sair' }).click()
+    await page.getByRole('dialog', { name: 'Menu da conta' }).getByRole('button', { name: 'Sair' }).click()
     await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible()
     expect(erros).toEqual([])
   })
