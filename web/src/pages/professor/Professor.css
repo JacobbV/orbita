@@ -1157,3 +1157,8 @@ h3.painel-unidade-nome {
   display: flex;
   margin-top: 2px;
 }
+
+.painel-apostilas { display: grid; gap: 12px; margin-block: 12px; }
+.painel-apostilas-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.painel-apostila-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.painel-apostila-linha > span { flex: 1 1 12rem; }

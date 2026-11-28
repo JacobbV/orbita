@@ -43,6 +43,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"apostilas_unidade": {
+                  Row: {
+                    "atualizada_em": string,"caminho_storage": string,"unidade_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "atualizada_em"?: string,"caminho_storage": string,"unidade_id": number
+                  }
+                  Update: {
+                    "atualizada_em"?: string,"caminho_storage"?: string,"unidade_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "apostilas_unidade_unidade_id_fkey"
+      columns: ["unidade_id"]
+isOneToOne: true
+      referencedRelation: "unidades"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"anotacoes_da_aula": {
                   Row: {
                     "atualizado_em": string,"aula_id": number,"texto": string,"usuario_id": string

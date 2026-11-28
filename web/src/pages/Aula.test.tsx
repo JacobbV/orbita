@@ -65,6 +65,7 @@ const AULA: DadosDaAula = {
   slides: '<h1>Slide 1</h1>',
   slidesId: 7,
   apostila: '<h1>Apostila</h1>',
+  apostilaDaUnidade: null,
   audio: 'aulas/41/audio-1.mp3',
 }
 
@@ -154,5 +155,28 @@ describe('Página da aula', () => {
     await userEvent.type(caixa, '!')
     await vi.waitFor(() => expect(falso.guardadas).toEqual(['ver listas de novo!']), { timeout: 3000 })
     expect(await screen.findByText(/Salvo\./)).toBeInTheDocument()
+  })
+})
+
+vi.mock('../components/VisorDePdf', () => ({
+  VisorDePdf: ({ titulo, marca }: { titulo: string; marca: string | null }) => (
+    <div data-testid="visor-pdf" data-titulo={titulo} data-marca={marca ?? ''} />
+  ),
+}))
+
+describe('Apostila da unidade', () => {
+  it('mostra o leitor de PDF com a marca-d\'água quando a unidade tem apostila', async () => {
+    falso.resposta = { ...AULA, apostilaDaUnidade: 'unidades/4/apostila-1.pdf' }
+    abrir('/aula/41', ALUNO)
+    const visor = await screen.findByTestId('visor-pdf')
+    expect(visor).toHaveAttribute('data-titulo', 'Apostila da unidade: ALG · Unidade IV · Aula 1')
+    expect(visor).toHaveAttribute('data-marca', 'Estrela Cadente · estrela@academico.ifpb.edu.br')
+    expect(screen.getByRole('button', { name: 'Apostila da unidade' })).toBeInTheDocument()
+  })
+
+  it('sem apostila da unidade, não mostra a seção', async () => {
+    abrir('/aula/41', ALUNO)
+    await screen.findByTitle('Slides: Listas')
+    expect(screen.queryByTestId('visor-pdf')).not.toBeInTheDocument()
   })
 })
