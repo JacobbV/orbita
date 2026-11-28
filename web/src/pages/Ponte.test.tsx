@@ -195,7 +195,10 @@ describe('Ponte de comando', () => {
     progressoFalso.valor = { xp: 175, nivel: 2, patente: 'Piloto', xpDaPatente: 100, proxima: 'Navegador', xpDaProxima: 250, moedas: 12 }
     carregarPonte.mockResolvedValue(dadosComUmaAulaLiberada())
     abrir('/ponte', ALUNO)
-    expect(await screen.findByRole('link', { name: '12 moedas. Abrir a Loja' })).toHaveAttribute('href', '/hangar?aba=loja')
+    // Um atalho no topo (resumo) e outro no cartão da ponte.
+    const atalhos = await screen.findAllByRole('link', { name: '12 moedas. Abrir a Loja' })
+    expect(atalhos.length).toBeGreaterThanOrEqual(1)
+    for (const a of atalhos) expect(a).toHaveAttribute('href', '/hangar?aba=loja')
   })
 
   it('abrir o link externo da aula registra a abertura e mostra o XP ganho', async () => {
