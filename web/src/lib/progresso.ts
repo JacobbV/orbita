@@ -122,6 +122,19 @@ const ouvintes = new Set<Ouvinte>()
 export function anunciarConquista(c: Conquista) {
   if (c.xp === 0 && c.medalhas.length === 0 && !c.novaPatente) return
   for (const o of ouvintes) o(c)
+  avisarMudancaDeSaldo()
+}
+
+// Saldo de XP e moedas mudou (conquista, compra, troca): o resumo do topo relê.
+const ouvintesDoSaldo = new Set<() => void>()
+
+export function avisarMudancaDeSaldo() {
+  for (const o of ouvintesDoSaldo) o()
+}
+
+export function ouvirMudancaDeSaldo(o: () => void): () => void {
+  ouvintesDoSaldo.add(o)
+  return () => ouvintesDoSaldo.delete(o)
 }
 
 export function ouvirConquistas(o: Ouvinte): () => void {
