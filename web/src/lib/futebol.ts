@@ -1,0 +1,262 @@
+import type { NivelDoJogo, Sorteio } from './jogos'
+
+// Futebol espacial 3 contra 3. Você controla o jogador da equipe Sol mais perto
+// da bola; os outros cinco são do computador. A regra é pura (sem tela).
+
+export const CAMPO = { largura: 280, altura: 120 }
+export const GOL = { de: 40, ate: 80 }
+export const DURACAO = 90
+
+export type Equipe = 'sol' | 'gelo'
+
+export interface Jogador {
+  equipe: Equipe
+  x: number
+  y: number
+  vx: number
+  vy: number
+  /** Para onde olha: -1, 0 ou 1 em cada eixo (nunca os dois zero). */
+  fx: number
+  fy: number
+  /** Posição de origem (formação). */
+  ox: number
+  oy: number
+  recarga: number
+}
+
+export interface Bola {
+  x: number
+  y: number
+  vx: number
+  vy: number
+}
+
+export interface Estado {
+  tempo: number
+  restante: number
+  jogadores: Jogador[]
+  bola: Bola
+  sol: number
+  gelo: number
+  /** Segundos de pausa depois de um gol. */
+  pausa: number
+  /** Último aviso (“Gol do Sol!”). */
+  aviso: string
+  fim: boolean
+  controlado: number
+}
+
+export interface Entrada {
+  esquerda: boolean
+  direita: boolean
+  cima: boolean
+  baixo: boolean
+  chute: boolean
+}
+
+export const SEM_ENTRADA: Entrada = { esquerda: false, direita: false, cima: false, baixo: false, chute: false }
+
+const FORMACAO: Record<Equipe, Array<[number, number]>> = {
+  sol: [[70, 60], [110, 25], [110, 95]],
+  gelo: [[210, 60], [170, 25], [170, 95]],
+}
+
+function jogadoresIniciais(): Jogador[] {
+  const out: Jogador[] = []
+  for (const equipe of ['sol', 'gelo'] as Equipe[]) {
+    for (const [x, y] of FORMACAO[equipe]) {
+      out.push({ equipe, x, y, vx: 0, vy: 0, fx: equipe === 'sol' ? 1 : -1, fy: 0, ox: x, oy: y, recarga: 0 })
+    }
+  }
+  return out
+}
+
+export function novoEstado(): Estado {
+  return {
+    tempo: 0,
+    restante: DURACAO,
+    jogadores: jogadoresIniciais(),
+    bola: { x: CAMPO.largura / 2, y: CAMPO.altura / 2, vx: 0, vy: 0 },
+    sol: 0,
+    gelo: 0,
+    pausa: 1,
+    aviso: 'Valendo!',
+    fim: false,
+    controlado: 0,
+  }
+}
+
+const VEL_JOGADOR = 64
+const VEL_COMPUTADOR: Record<NivelDoJogo, number> = { facil: 44, medio: 54, dificil: 64 }
+const PRECISAO: Record<NivelDoJogo, number> = { facil: 0.5, medio: 0.25, dificil: 0.08 }
+const FORCA_DO_CHUTE = 190
+const ALCANCE = 9
+
+const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by)
+
+function maisPertoDaBola(e: Estado, equipe: Equipe): number {
+  let melhor = -1
+  let d = Infinity
+  e.jogadores.forEach((j, i) => {
+    if (j.equipe !== equipe) return
+    const dd = dist(j.x, j.y, e.bola.x, e.bola.y)
+    if (dd < d) {
+      d = dd
+      melhor = i
+    }
+  })
+  return melhor
+}
+
+function reiniciar(e: Estado, quemSofreu: Equipe) {
+  e.jogadores = jogadoresIniciais()
+  e.bola = { x: CAMPO.largura / 2, y: CAMPO.altura / 2, vx: 0, vy: 0 }
+  // quem sofreu o gol começa com a bola: ela fica do lado dele
+  e.bola.x += quemSofreu === 'sol' ? -6 : 6
+  e.pausa = 1.4
+}
+
+function chutar(j: Jogador, e: Estado, dx: number, dy: number, forca: number) {
+  const n = Math.hypot(dx, dy) || 1
+  e.bola.vx = (dx / n) * forca
+  e.bola.vy = (dy / n) * forca
+  j.recarga = 0.35
+}
+
+/** Avança o jogo `dt` segundos. Muda o estado e o devolve. */
+export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, sorteio: Sorteio): Estado {
+  if (e.fim) return e
+  e.tempo += dt
+  if (e.pausa > 0) {
+    e.pausa = Math.max(0, e.pausa - dt)
+    return e
+  }
+  e.restante = Math.max(0, e.restante - dt)
+  if (e.restante === 0) {
+    e.fim = true
+    e.aviso = e.sol > e.gelo ? 'Fim de jogo: o Sol venceu!' : e.sol < e.gelo ? 'Fim de jogo: o Gelo venceu.' : 'Fim de jogo: empate.'
+    return e
+  }
+
+  e.controlado = maisPertoDaBola(e, 'sol')
+  const { bola } = e
+
+  e.jogadores.forEach((j, i) => {
+    j.recarga = Math.max(0, j.recarga - dt)
+    let dx = 0
+    let dy = 0
+    let velocidade = VEL_COMPUTADOR[nivel]
+    let quer_chutar = false
+    if (j.equipe === 'sol' && i === e.controlado) {
+      dx = (ent.direita ? 1 : 0) - (ent.esquerda ? 1 : 0)
+      dy = (ent.baixo ? 1 : 0) - (ent.cima ? 1 : 0)
+      velocidade = VEL_JOGADOR
+      quer_chutar = ent.chute
+    } else {
+      // computador
+      const meu = maisPertoDaBola(e, j.equipe) === i
+      const golX = j.equipe === 'sol' ? CAMPO.largura : 0
+      const tenho = dist(j.x, j.y, bola.x, bola.y) < ALCANCE
+      let alvoX: number
+      let alvoY: number
+      if (meu) {
+        if (tenho) {
+          alvoX = golX
+          alvoY = CAMPO.altura / 2
+          const perto = Math.abs(j.x - golX) < 95
+          if (perto && j.recarga === 0) {
+            const erro = (sorteio() - 0.5) * 60 * PRECISAO[nivel] * 2
+            chutar(j, e, golX - j.x, (GOL.de + GOL.ate) / 2 + erro - j.y, FORCA_DO_CHUTE)
+          }
+        } else {
+          alvoX = bola.x
+          alvoY = bola.y
+        }
+      } else {
+        // fica entre a formação e a bola
+        alvoX = j.ox * 0.5 + bola.x * 0.5
+        alvoY = j.oy
+      }
+      dx = alvoX - j.x
+      dy = alvoY - j.y
+      const n = Math.hypot(dx, dy)
+      if (n < 2) {
+        dx = 0
+        dy = 0
+      } else {
+        dx /= n
+        dy /= n
+      }
+    }
+    const n = Math.hypot(dx, dy)
+    if (n > 0) {
+      dx /= n
+      dy /= n
+      j.fx = Math.round(dx)
+      j.fy = Math.round(dy)
+      if (j.fx === 0 && j.fy === 0) j.fx = dx > 0 ? 1 : -1
+    }
+    j.vx = dx * velocidade
+    j.vy = dy * velocidade
+    j.x = Math.max(4, Math.min(CAMPO.largura - 4, j.x + j.vx * dt))
+    j.y = Math.max(4, Math.min(CAMPO.altura - 4, j.y + j.vy * dt))
+
+    const d = dist(j.x, j.y, bola.x, bola.y)
+    if (d < ALCANCE && j.recarga === 0) {
+      if (quer_chutar) chutar(j, e, j.fx, j.fy, FORCA_DO_CHUTE)
+      else if (n > 0) {
+        // conduz a bola: ela acompanha quem corre com ela
+        bola.vx = j.vx * 1.25
+        bola.vy = j.vy * 1.25
+      }
+    }
+  })
+
+  // bola
+  bola.x += bola.vx * dt
+  bola.y += bola.vy * dt
+  const atrito = Math.pow(0.35, dt)
+  bola.vx *= atrito
+  bola.vy *= atrito
+  if (bola.y < 3) {
+    bola.y = 3
+    bola.vy = Math.abs(bola.vy)
+  }
+  if (bola.y > CAMPO.altura - 3) {
+    bola.y = CAMPO.altura - 3
+    bola.vy = -Math.abs(bola.vy)
+  }
+  const naBoca = bola.y > GOL.de && bola.y < GOL.ate
+  if (bola.x > CAMPO.largura && naBoca) {
+    e.sol += 1
+    e.aviso = 'Gol do Sol!'
+    reiniciar(e, 'gelo')
+  } else if (bola.x < 0 && naBoca) {
+    e.gelo += 1
+    e.aviso = 'Gol do Gelo!'
+    reiniciar(e, 'sol')
+  } else if (bola.x > CAMPO.largura - 2) {
+    bola.x = CAMPO.largura - 2
+    bola.vx = -Math.abs(bola.vx)
+  } else if (bola.x < 2) {
+    bola.x = 2
+    bola.vx = Math.abs(bola.vx)
+  }
+  return e
+}
+
+export function resultado(e: Estado): 'ganhou' | 'empate' | 'perdeu' {
+  return e.sol > e.gelo ? 'ganhou' : e.sol < e.gelo ? 'perdeu' : 'empate'
+}
+
+const MULTIPLICADOR: Record<NivelDoJogo, number> = { facil: 1, medio: 1.5, dificil: 2 }
+
+/** Gols valem 100; vitória dá 300, empate 100; o nível multiplica. */
+export function pontosDoFutebol(nivel: NivelDoJogo, sol: number, gelo: number): number {
+  const base = sol * 100 + (sol > gelo ? 300 : sol === gelo ? 100 : 0)
+  return Math.round(base * MULTIPLICADOR[nivel])
+}
+
+export function resumoDoFutebol(e: Estado): string {
+  return `Sol ${e.sol} × ${e.gelo} Gelo`
+}
