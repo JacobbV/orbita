@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { avisarMudancaDeSaldo } from './progresso'
 
 // Lojinha: moedinhas separadas do XP. O banco faz todas as contas (saldo,
 // compra, troca); aqui só se lê e se pede.
@@ -85,6 +86,7 @@ export function moedasPossiveis(xp: number): number {
 export async function comprarPeca(pecaId: string): Promise<number> {
   const { data, error } = await supabase().rpc('comprar_peca', { p_peca_id: pecaId })
   if (error) throw error
+  avisarMudancaDeSaldo()
   return (data as { moedas: number }).moedas
 }
 
@@ -97,6 +99,7 @@ export interface ResultadoDaTroca {
 export async function trocarXpPorMoedas(moedas: number): Promise<ResultadoDaTroca> {
   const { data, error } = await supabase().rpc('trocar_xp_por_moedas', { p_moedas: moedas })
   if (error) throw error
+  avisarMudancaDeSaldo()
   return data as unknown as ResultadoDaTroca
 }
 

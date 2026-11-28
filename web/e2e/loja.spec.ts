@@ -21,7 +21,9 @@ test.describe.serial('Lojinha', () => {
     const erros = registrarErros(page)
     await entrar(page, aluno)
     await page.goto('ponte')
-    const atalho = page.getByRole('link', { name: '5 moedas. Abrir a Loja' })
+    // O topo mostra o resumo (XP e moedas); a ponte tem o seu próprio atalho.
+    await expect(page.locator('.topo-resumo').getByRole('link', { name: '5 moedas. Abrir a Loja' })).toBeVisible()
+    const atalho = page.locator('main').getByRole('link', { name: '5 moedas. Abrir a Loja' })
     await expect(atalho).toBeVisible()
     await atalho.click()
     await expect(page.getByRole('heading', { name: 'Loja da nave' })).toBeVisible()
@@ -59,6 +61,8 @@ test.describe.serial('Lojinha', () => {
     await paginaAluno.getByRole('button', { name: 'Salvar boneco' }).click()
     await expect(paginaAluno.getByText('Boneco salvo!')).toBeVisible()
     await expect(paginaAluno.locator('.hangar-saldo')).toContainText('0 moedas')
+    // O resumo do topo acompanha a compra sem recarregar.
+    await expect(paginaAluno.locator('.topo-resumo').getByRole('link', { name: '0 moedas. Abrir a Loja' })).toBeVisible()
 
     const paginaProfessor = await browser.newPage()
     await entrar(paginaProfessor, professor)

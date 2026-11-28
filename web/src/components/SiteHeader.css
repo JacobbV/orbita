@@ -45,6 +45,7 @@
 .topo-acoes {
   display: flex;
   flex-shrink: 0;
+  align-items: center;
   gap: 8px;
 }
 
@@ -117,5 +118,31 @@
 @media (max-width: 419px) {
   .topo-nav-sistema .topo-nav-secundario {
     display: none;
+  }
+}
+
+/* Com o resumo de XP e moedas ao lado, o menu do sistema rola de lado em vez de passar por baixo dele. */
+.topo-nav.topo-nav-sistema {
+  flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.topo-nav-sistema::-webkit-scrollbar {
+  display: none;
+}
+
+.topo-nav-sistema a {
+  flex-shrink: 0;
+}
+
+.topo-esquerda {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .topo-nav-sistema a {
+    padding-inline: 7px;
+    font-size: 0.875rem;
   }
 }

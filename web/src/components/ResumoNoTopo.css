@@ -1,0 +1,58 @@
+.topo-resumo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topo-resumo-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--alvo-toque);
+  padding-inline: 8px;
+  border: 1px solid color-mix(in srgb, var(--ciano) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ciano) 8%, transparent);
+  color: var(--ciano);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.topo-resumo-moedas {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.08);
+  color: var(--estrela);
+}
+
+.topo-resumo-item:hover {
+  filter: brightness(1.15);
+}
+
+.topo-resumo-rotulo {
+  font-size: 0.6875rem;
+  opacity: 0.85;
+}
+
+@media (max-width: 479px) {
+  .topo-resumo-item {
+    padding-inline: 6px;
+    font-size: 0.75rem;
+  }
+
+  .topo-resumo-rotulo {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .topo-resumo {
+    gap: 2px;
+  }
+
+  .topo-resumo-item {
+    padding-inline: 5px;
+    font-size: 0.6875rem;
+  }
+}
