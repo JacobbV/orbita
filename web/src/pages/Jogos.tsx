@@ -282,7 +282,9 @@ function RankingDosJogos() {
         </label>
       </div>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
-      {linhas && top.length === 0 ? (
+      {linhas === null ? (
+        <p className="jogos-nota">Carregando o ranking…</p>
+      ) : top.length === 0 ? (
         <p className="jogos-nota">Ninguém do ranking jogou este nível ainda.</p>
       ) : (
         <ol className="jogos-ranking-lista" aria-label={`Ranking ${nomeDoJogo(jogo)} ${NOME_DO_NIVEL[nivel]}`}>
