@@ -1,10 +1,24 @@
 // Prévia isolada da Forca do código na nova arte Super 16-bit (480×270).
 // Não é usada pelo jogo no ar: serve para aprovar o visual antes da troca.
-import { ALTURA, gerarEstrelas, LARGURA, pintarEstrelas, prepararPixelado, ret, sorteioFixo, type Contexto } from '../canvas'
+import { ALTURA, carregarSprite, gerarEstrelas, LARGURA, pintarEstrelas, prepararPixelado, ret, type Contexto } from '../canvas'
 import { moldura, barraSegmentada } from '../hudPixel'
 import { halo } from '../iluminacao'
 import { PoolDeParticulas } from '../particulas'
-import { luz, rampa, sombra, TOKENS } from '../paleta'
+import { TOKENS } from '../paleta'
+
+export interface ArteDaForca {
+  fundo: HTMLImageElement | null
+  estacao: HTMLImageElement | null
+  astronauta: HTMLImageElement | null
+}
+
+const BASE = `${import.meta.env.BASE_URL}sprites/forca/`
+
+/** Carrega as três folhas da Forca (nebulosa, estação e astronauta), uma vez só. */
+export async function carregarArteDaForca(): Promise<ArteDaForca> {
+  const [fundo, estacao, astronauta] = await Promise.all([carregarSprite(`${BASE}nebulosa.png`), carregarSprite(`${BASE}estacao.png`), carregarSprite(`${BASE}astronauta.png`)])
+  return { fundo, estacao, astronauta }
+}
 
 export interface EstadoDaPreviaForca {
   erros: number
@@ -37,31 +51,6 @@ function esfera(ctx: Contexto, cx: number, cy: number, r: number, tons: readonly
   }
 }
 
-function nebulosa(ctx: Contexto) {
-  const s = sorteioFixo(7)
-  // três camadas de nuvem, da mais escura (longe) à mais clara (perto), com tons em degraus pontilhados
-  const camadas = [
-    { topo: 120, esp: 70, tons: ['#150f3a', '#1f1650', '#2b1d6b'] },
-    { topo: 140, esp: 60, tons: ['#2b1d6b', '#3b2a8f', '#4a2fa0'] },
-    { topo: 160, esp: 48, tons: ['#4a2fa0', '#6d4fd6', '#8f74f0'] },
-  ]
-  camadas.forEach((c, k) => {
-    for (let x = 0; x < LARGURA; x++) {
-      const onda = Math.sin(x / 41 + k * 1.7) * 18 + Math.sin(x / 17 + k) * 6 + Math.sin(x / 83) * 10
-      const topo = Math.round(c.topo + onda)
-      for (let y = topo; y < topo + c.esp; y++) {
-        const prof = (y - topo) / c.esp // 0 borda de cima (clara) a 1 (escura)
-        const limiar = ((BAYER[y & 3] as number[])[x & 3] as number) / 16
-        const i = Math.max(0, Math.min(c.tons.length - 1, Math.floor((1 - prof) * (c.tons.length - 0.4) + limiar - 0.3)))
-        ret(ctx, x, y, 1, 1, c.tons[i] as string)
-      }
-      // borda superior iluminada
-      ret(ctx, x, topo, 1, 1, k === 2 ? '#b9a6ff' : c.tons[c.tons.length - 1] as string)
-    }
-  })
-  for (let i = 0; i < 70; i++) ret(ctx, 140 + s() * 300, 165 + s() * 60, 2 + s() * 4, 1, s() > 0.6 ? '#4cc9e6' : '#8f74f0')
-}
-
 function planeta(ctx: Contexto) {
   const cx = 372
   const cy = 74
@@ -86,89 +75,6 @@ function lua(ctx: Contexto) {
   for (const [x, y, r] of [[220, 40, 3], [232, 50, 4], [236, 38, 2]] as const) esfera(ctx, x, y, r, ['#8a90bd', '#6b709e', '#5d6290'])
 }
 
-function estacao(ctx: Contexto, t: number) {
-  const cascos = rampa('#8a93b8', 5)
-  // painéis solares
-  for (let i = 0; i < 6; i++) {
-    const x = 14 + i * 16
-    ret(ctx, x, 84, 14, 50, '#1d3a8a')
-    ret(ctx, x, 84, 14, 3, '#5b8dee')
-    for (let j = 0; j < 4; j++) ret(ctx, x + 2, 90 + j * 11, 10, 1, '#12285e')
-    ret(ctx, x + 1, 84, 1, 50, '#7fb0ff')
-    ret(ctx, x + 6, 100 + (i % 3) * 6, 3, 1, '#d8faff')
-  }
-  ret(ctx, 0, 134, 126, 4, '#4a516f')
-  // casco
-  ret(ctx, 0, 138, 126, 62, cascos[2] as string)
-  ret(ctx, 0, 138, 126, 4, cascos[4] as string)
-  ret(ctx, 0, 196, 126, 4, cascos[0] as string)
-  for (let x = 0; x < 126; x += 42) ret(ctx, x + 40, 142, 1, 54, cascos[1] as string)
-  for (let x = 4; x < 126; x += 8) {
-    ret(ctx, x, 144, 1, 1, cascos[4] as string)
-    ret(ctx, x, 192, 1, 1, cascos[4] as string)
-  }
-  // janelas com brilho quente
-  for (let i = 0; i < 5; i++) {
-    const x = 8 + i * 17
-    ret(ctx, x - 1, 154, 15, 17, TOKENS.contorno)
-    ret(ctx, x, 155, 13, 15, '#ffcf6b')
-    ret(ctx, x, 155, 13, 5, '#fff1a8')
-    ret(ctx, x + 2, 163, 9, 1, '#e0a23c')
-    ret(ctx, x + 1, 156, 1, 13, '#ffffff')
-  }
-  // alerta pulsante
-  const pulsa = Math.floor(t * 3) % 2 === 0
-  ret(ctx, 100, 150, 12, 12, TOKENS.contorno)
-  ret(ctx, 101, 151, 10, 10, pulsa ? '#ff4d6d' : '#b22a47')
-  ret(ctx, 102, 152, 3, 3, '#ffc2cf')
-  if (pulsa) halo(ctx, 106, 156, 22, '255,77,109', 3, 0.1)
-  // porta do cabo
-  ret(ctx, 94, 170, 28, 30, TOKENS.contorno)
-  ret(ctx, 97, 173, 22, 27, '#0b0e1f')
-  ret(ctx, 97, 173, 22, 2, '#2a3160')
-}
-
-/** Astronauta 24×32 desenhado por partes, com as cores do Hangar no visor/painel. */
-function astronauta(ctx: Contexto, x: number, y: number, t: number, cores = { visor: '#ffcf6b', painel: TOKENS.ciano }) {
-  const traje = rampa('#e8ecff', 5)
-  const flutua = Math.round(Math.sin(t * 2) * 2)
-  const oy = y + flutua
-  const p = (dx: number, dy: number, w: number, h: number, c: string) => ret(ctx, x + dx, oy + dy, w, h, c)
-  // mochila
-  p(-4, 8, 6, 14, TOKENS.contorno)
-  p(-3, 9, 4, 12, '#9aa3cf')
-  p(-2, 18, 2, 3, '#ff8a3c')
-  p(-2, 21, 2, Math.floor(2 + (t * 10) % 3), '#ffd479')
-  // pernas
-  p(5, 22, 6, 9, TOKENS.contorno)
-  p(6, 22, 4, 8, traje[3] as string)
-  p(13, 22, 6, 8, TOKENS.contorno)
-  p(14, 22, 4, 7, traje[2] as string)
-  p(5, 29, 7, 3, TOKENS.contorno)
-  p(6, 29, 5, 2, '#6b709e')
-  // tronco
-  p(4, 10, 16, 14, TOKENS.contorno)
-  p(5, 11, 14, 12, traje[3] as string)
-  p(5, 11, 14, 3, traje[4] as string)
-  p(5, 20, 14, 3, traje[1] as string)
-  p(9, 14, 6, 5, TOKENS.contorno)
-  p(10, 15, 4, 3, cores.painel)
-  p(10, 15, 4, 1, '#d8faff')
-  // braço de trás e braço acenando
-  p(17, 12, 7, 5, TOKENS.contorno)
-  p(18, 13, 5, 3, traje[2] as string)
-  p(0, 12, 6, 5, TOKENS.contorno)
-  p(1, 13, 4, 3, traje[1] as string)
-  // capacete
-  p(3, 0, 18, 12, TOKENS.contorno)
-  p(4, 1, 16, 10, traje[4] as string)
-  p(6, 3, 12, 7, TOKENS.contorno)
-  p(7, 4, 10, 5, cores.visor)
-  p(7, 4, 10, 2, luz(cores.visor, 0.5))
-  p(8, 5, 2, 1, '#ffffff')
-  p(16, 7, 1, 1, sombra(cores.visor, 0.4))
-}
-
 function cabo(ctx: Contexto, de: [number, number], para: [number, number], erros: number, t: number, particulas: PoolDeParticulas) {
   const elos = 6
   for (let i = 0; i < elos; i++) {
@@ -176,9 +82,9 @@ function cabo(ctx: Contexto, de: [number, number], para: [number, number], erros
     const a1 = (i + 1) / elos
     const quebrado = i >= elos - erros
     const x0 = de[0] + (para[0] - de[0]) * a0
-    const y0 = de[1] + (para[1] - de[1]) * a0 + Math.sin(a0 * Math.PI) * 10
+    const y0 = de[1] + (para[1] - de[1]) * a0 + Math.sin(a0 * Math.PI) * 6
     const x1 = de[0] + (para[0] - de[0]) * a1
-    const y1 = de[1] + (para[1] - de[1]) * a1 + Math.sin(a1 * Math.PI) * 10
+    const y1 = de[1] + (para[1] - de[1]) * a1 + Math.sin(a1 * Math.PI) * 6
     const passos = 12
     for (let k = 0; k < passos; k++) {
       const f = k / passos
@@ -192,71 +98,88 @@ function cabo(ctx: Contexto, de: [number, number], para: [number, number], erros
   }
 }
 
-export function desenharPreviaDaForca(ctx: Contexto, e: EstadoDaPreviaForca, particulas: PoolDeParticulas) {
+const ACENTOS: Record<string, readonly string[]> = {
+  '\u0303': ['.XX..X', 'X..XX.'], // til
+  '\u0301': ['..X', '.X.', 'X..'], // agudo
+  '\u0302': ['.X.', 'X.X'], // circunflexo
+}
+
+/** Desenha uma letra centrada num espaço: a base em fonte pixel e o acento em pixels, sem depender da fonte. */
+function letraComAcento(ctx: Contexto, letra: string, cx: number, base: number, cor: string) {
+  const [b, marca] = letra.normalize('NFD')
+  ctx.fillStyle = cor
+  ctx.font = '16px "Press Start 2P", monospace'
+  ctx.textBaseline = 'top'
+  const w = ctx.measureText(b as string).width
+  ctx.fillText(b as string, Math.round(cx - w / 2), base)
+  const forma = marca ? ACENTOS[marca] : undefined
+  if (!forma) return
+  const larg = (forma[0] as string).length * 2
+  forma.forEach((linha, j) => {
+    ;[...linha].forEach((c, k) => {
+      if (c === 'X') ret(ctx, cx - larg / 2 + k * 2, base - 9 + j * 2, 2, 2, cor)
+    })
+  })
+}
+
+export function desenharPreviaDaForca(ctx: Contexto, e: EstadoDaPreviaForca, particulas: PoolDeParticulas, arte: ArteDaForca) {
   prepararPixelado(ctx)
   const t = e.tempo
   ret(ctx, 0, 0, LARGURA, ALTURA, TOKENS.espaco)
-  // gradiente em faixas no fundo
-  for (let y = 0; y < ALTURA; y += 6) ret(ctx, 0, y, LARGURA, 6, y < 120 ? '#0e1230' : '#0b0e1f')
-  pintarEstrelas(ctx, ESTRELAS, t)
-  for (const [x, y] of [[150, 40], [260, 22], [430, 150], [40, 150], [210, 120]] as const) {
-    ret(ctx, x - 3, y, 7, 1, '#e5e7f5')
-    ret(ctx, x, y - 3, 1, 7, '#e5e7f5')
-    ret(ctx, x - 1, y - 1, 3, 3, '#ffffff')
-  }
-  nebulosa(ctx)
+  if (arte.fundo) ctx.drawImage(arte.fundo, 0, 0, LARGURA, ALTURA)
+  pintarEstrelas(ctx, ESTRELAS.filter((est) => est.camada === 2), t)
   lua(ctx)
   planeta(ctx)
-  halo(ctx, 292, 175, 54, '60,200,230', 4, 0.12)
-  estacao(ctx, t)
-  const ax = 262
-  const ay = 112
-  cabo(ctx, [112, 190], [ax + 6, ay + 52], e.erros, t, particulas)
-  halo(ctx, ax + 24, ay + 32, 46, '165,243,252', 4, 0.1)
-  ctx.save()
-  ctx.scale(2, 2)
-  astronauta(ctx, ax / 2, ay / 2, t)
-  ctx.restore()
-  // bolhas de oxigênio
+
+  // estação à esquerda, cortada pela borda
+  const ex = -2
+  const ey = 104
+  if (arte.estacao) ctx.drawImage(arte.estacao, ex, ey)
+  const pulsa = Math.floor(t * 3) % 2 === 0
+  if (pulsa) halo(ctx, ex + 107, ey + 8, 26, '255,77,109', 3, 0.1)
+  halo(ctx, ex + 64, ey + 52, 60, '255,200,90', 3, 0.06)
+
+  // astronauta flutuando e cabo preso à escotilha
+  const ax = 280
+  const ay = 100 + Math.round(Math.sin(t * 2) * 2)
+  cabo(ctx, [ex + 85, ey + 74], [ax + 8, ay + 42], e.erros, t, particulas)
+  halo(ctx, ax + 28, ay + 36, 50, '165,243,252', 4, 0.1)
+  if (arte.astronauta) ctx.drawImage(arte.astronauta, ax, ay)
   for (let i = 0; i < 3; i++) {
-    const by = ay + 8 - ((t * 14 + i * 9) % 30)
-    ret(ctx, ax + 54 + i * 4, by, 2, 2, '#a5f3fc')
+    const by = ay + 18 - ((t * 14 + i * 9) % 30)
+    ret(ctx, ax + 4 + i * 4, by, 2, 2, '#a5f3fc')
   }
   particulas.desenhar(ctx)
 
   // HUD de oxigênio
   moldura(ctx, 8, 8, 168, 48)
-  ctx.fillStyle = TOKENS.cianoClaro
-  ctx.font = '8px "Press Start 2P", monospace'
   ctx.textBaseline = 'top'
+  ctx.fillStyle = TOKENS.cianoClaro
+  ctx.font = '8px "Orbita Pixel Acentos", "Press Start 2P", monospace'
   ctx.fillText('OXIGÊNIO', 20, 17)
   barraSegmentada(ctx, 20, 31, 6, 6 - e.erros)
   ctx.fillStyle = '#f0a070'
-  ctx.font = '6px "Press Start 2P", monospace'
+  ctx.font = '6px "Orbita Pixel Acentos", "Press Start 2P", monospace'
   ctx.fillText(`${e.erros} ERROS · ELOS SE ROMPEM`, 20, 45)
 
-  // caixa da palavra: letras ACIMA dos traços
-  const bw = 320
-  const bx = Math.floor((LARGURA - bw) / 2)
-  const by = 198
-  moldura(ctx, bx, by, bw, 66)
+  // caixa da palavra: cada letra num espaço fixo, bem acima do traço
+  const bw = 312
+  const bx = LARGURA - bw - 8
+  const by = 196
+  moldura(ctx, bx, by, bw, 70)
   ctx.font = '7px "Press Start 2P", monospace'
   ctx.fillStyle = TOKENS.textoSuave
-  ctx.fillText(`PALAVRA ${e.palavraNumero}/5`, bx + 14, by + 12)
+  ctx.fillText(`PALAVRA ${e.palavraNumero}/5`, bx + 14, by + 10)
   ctx.fillStyle = TOKENS.estrela
   ctx.textAlign = 'right'
-  ctx.fillText(`${e.pontos} PTS`, bx + bw - 14, by + 12)
+  ctx.fillText(`${e.pontos} PTS`, bx + bw - 14, by + 10)
   ctx.textAlign = 'left'
   const n = e.mascara.length
-  const passo = Math.min(40, (bw - 40) / n)
-  const x0 = bx + (bw - passo * n) / 2
+  const espaco = Math.min(44, (bw - 32) / n)
+  const x0 = bx + (bw - espaco * n) / 2
   e.mascara.forEach((m, i) => {
-    const lx = x0 + i * passo
-    if (m) {
-      ctx.fillStyle = '#ffffff'
-      ctx.font = '16px "Orbita Pixel Acentos", "Press Start 2P", monospace'
-      ctx.fillText(m, lx + (passo - 28) / 2 + 4, by + 28)
-    }
-    ret(ctx, lx + 3, by + 52, passo - 8, 3, i % 2 ? TOKENS.estrela : TOKENS.ciano)
+    const cx = Math.round(x0 + i * espaco + espaco / 2)
+    if (m) letraComAcento(ctx, m, cx, by + 30, '#ffffff')
+    ret(ctx, cx - 13, by + 54, 26, 3, i % 2 ? TOKENS.estrela : TOKENS.ciano)
   })
 }

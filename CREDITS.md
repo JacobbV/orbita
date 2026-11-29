@@ -44,3 +44,9 @@ Hospedadas no próprio site (pacotes Fontsource), sem CDN.
 ---
 
 Desenvolvido por **QYUDEV.** — https://jacobbv.github.io
+
+## Arte gerada (prévia da Forca)
+
+| Recurso | Autor | Link | Licença | Uso |
+| --- | --- | --- | --- | --- |
+| Folhas `web/public/sprites/forca/` (nebulosa, estação e astronauta) | Geradas no SpriteCook a partir de descrições do projeto (modelos pixel-engine-image-v1 e gemini-nano-banana-2.1), conta do mantenedor | https://spritecook.ai | Conforme os termos do SpriteCook para o plano em uso (a confirmar pelo mantenedor antes de publicar) | Prévia da nova Forca do código; ainda não usada no jogo |
