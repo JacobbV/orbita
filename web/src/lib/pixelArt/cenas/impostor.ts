@@ -2,13 +2,17 @@
 // consoles de tarefa que brilham, infecção verde com halo e escuro ao redor de quem joga.
 // Lê o estado de lib/impostor.ts e não mexe em movimento, colisão nem regras.
 import { miniBonecoPixels, type CoresMini } from '../../../arte/escola-boneco'
-import { AREAS_ANDAVEIS, SALAS, TOTAL_TAREFAS, type Estado } from '../../impostor'
+import { AREAS_ANDAVEIS, SALAS, TOTAL_TAREFAS, type Estado, type Retangulo } from '../../impostor'
 import { desenharPixels, prepararPixelado, ret, type Contexto } from '../canvas'
 import { halo, sombraDeContato } from '../iluminacao'
 import { TOKENS } from '../paleta'
 
-// O jogo usa 320×180; a cena usa 480×270 (fator 1,5).
-const K = 1.5
+// O jogo usa um mapa de 320×180; aqui o mundo é 2,25× maior (720×405) e a câmera de 480×270 segue o jogador.
+// Os corredores ficam mais largos que a escala pura, sempre em volta do eixo por onde os tripulantes andam.
+const K = 2.25
+const MUNDO_L = 720
+const MUNDO_A = 405
+const CORREDOR_MIN = 46
 const r = (n: number) => Math.round(n * K)
 
 type Pixels = (string | null)[][]
@@ -26,12 +30,27 @@ function dirDe(vx: number, vy: number) {
 
 const SEM_ACENTO = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
 
+/** Retângulo no mundo; corredores ganham largura mínima, centrados no mesmo eixo. */
+function geo(a: Retangulo, corredor: boolean) {
+  let x = r(a.x)
+  let y = r(a.y)
+  let w = r(a.w)
+  let h = r(a.h)
+  if (corredor) {
+    if (a.w > a.h && h < CORREDOR_MIN) {
+      y -= Math.round((CORREDOR_MIN - h) / 2)
+      h = CORREDOR_MIN
+    } else if (a.w <= a.h && w < CORREDOR_MIN) {
+      x -= Math.round((CORREDOR_MIN - w) / 2)
+      w = CORREDOR_MIN
+    }
+  }
+  return { x, y, w, h }
+}
+
 function chao(ctx: Contexto, de = 0) {
-  for (const a of AREAS_ANDAVEIS.slice(de)) {
-    const x = r(a.x)
-    const y = r(a.y)
-    const w = r(a.w)
-    const h = r(a.h)
+  for (const [n, a] of AREAS_ANDAVEIS.slice(de).entries()) {
+    const { x, y, w, h } = geo(a, de > 0 || n >= SALAS.length)
     ret(ctx, x, y, w, h, '#2e3450')
     for (let ix = 0; ix < w; ix += 12)
       for (let iy = 0; iy < h; iy += 12) {
@@ -113,17 +132,23 @@ function consoles(ctx: Contexto, e: Estado) {
 export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini, colegas: CoresMini[]) {
   prepararPixelado(ctx)
   ret(ctx, 0, 0, 480, 270, '#04040e')
+  const eu = e.jogadores[0]!
+  const cx = Math.max(0, Math.min(MUNDO_L - 480, r(eu.x) - 240))
+  const cy = Math.max(0, Math.min(MUNDO_A - 270, r(eu.y) - 135))
+  ctx.save()
+  ctx.translate(-cx, -cy)
   chao(ctx)
   paredes(ctx)
   // corredores por cima das paredes, para as portas ficarem abertas
   chao(ctx, SALAS.length)
   for (const a of AREAS_ANDAVEIS.slice(SALAS.length)) {
+    const g = geo(a, true)
     if (a.w > a.h) {
-      ret(ctx, r(a.x), r(a.y) - 1, r(a.w), 1, TOKENS.contorno)
-      ret(ctx, r(a.x), r(a.y + a.h), r(a.w), 1, TOKENS.contorno)
+      ret(ctx, g.x, g.y - 1, g.w, 1, TOKENS.contorno)
+      ret(ctx, g.x, g.y + g.h, g.w, 1, TOKENS.contorno)
     } else {
-      ret(ctx, r(a.x) - 1, r(a.y), 1, r(a.h), TOKENS.contorno)
-      ret(ctx, r(a.x + a.w), r(a.y), 1, r(a.h), TOKENS.contorno)
+      ret(ctx, g.x - 1, g.y, 1, g.h, TOKENS.contorno)
+      ret(ctx, g.x + g.w, g.y, 1, g.h, TOKENS.contorno)
     }
   }
   infeccao(ctx, e.tempo)
@@ -155,9 +180,10 @@ export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini
     }
   }
 
-  // escuridão ao redor de quem joga, com luz fria no herói
-  const eu = e.jogadores[0]!
-  const g = ctx.createRadialGradient(r(eu.x), r(eu.y), 56, r(eu.x), r(eu.y), 138)
+  ctx.restore()
+
+  // escuridão ao redor de quem joga
+  const g = ctx.createRadialGradient(r(eu.x) - cx, r(eu.y) - cy, 70, r(eu.x) - cx, r(eu.y) - cy, 170)
   g.addColorStop(0, 'rgba(4,4,14,0)')
   g.addColorStop(1, 'rgba(4,4,14,0.93)')
   ctx.fillStyle = g
