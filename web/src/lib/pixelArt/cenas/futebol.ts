@@ -116,9 +116,25 @@ function mm(restante: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export function desenharCenaDoFutebol(ctx: Contexto, e: Estado, particulas: PoolDeParticulas, arte: ArteDoFutebol, meus: CoresMini) {
+export interface OpcoesDoFutebol {
+  meus: CoresMini
+  /** Boneco de quem comanda o Gelo (partida ao vivo). */
+  doGelo?: CoresMini
+  /** Equipe de quem olha, para marcar o jogador comandado. */
+  minhaEquipe?: Equipe
+  /** Campo visto ao contrário (quem joga de Gelo ataca para a direita da tela). */
+  espelhar?: boolean
+}
+
+export function desenharCenaDoFutebol(ctx: Contexto, e: Estado, particulas: PoolDeParticulas, arte: ArteDoFutebol, o: OpcoesDoFutebol) {
+  const { meus, doGelo, minhaEquipe = 'sol', espelhar = false } = o
   prepararPixelado(ctx)
   const t = e.tempo
+  ctx.save()
+  if (espelhar) {
+    ctx.translate(LARGURA, 0)
+    ctx.scale(-1, 1)
+  }
   ret(ctx, 0, 0, LARGURA, ALTURA, TOKENS.espaco)
   if (arte.fundo) {
     ctx.drawImage(arte.fundo, 0, 0, LARGURA, ALTURA)
@@ -147,8 +163,10 @@ export function desenharCenaDoFutebol(ctx: Contexto, e: Estado, particulas: Pool
   for (const { j, i } of ordem) {
     const x = px(j.x)
     const y = py(j.y)
-    const controlado = j.equipe === 'sol' && i === e.controlado
-    const cores: CoresMini = controlado ? { ...meus, camisa: COR_EQUIPE.sol, detalhe: COR_EQUIPE.sol } : { ...(OUTROS[outro++ % OUTROS.length] as CoresMini), camisa: COR_EQUIPE[j.equipe], detalhe: COR_EQUIPE[j.equipe] }
+    const meuAlvo = j.equipe === 'sol' ? i === e.controlado : !!doGelo && i === e.controladoGelo
+    const controlado = j.equipe === minhaEquipe && meuAlvo
+    const base = j.equipe === 'sol' && meuAlvo ? meus : j.equipe === 'gelo' && meuAlvo && doGelo ? doGelo : null
+    const cores: CoresMini = base ? { ...base, camisa: COR_EQUIPE[j.equipe], detalhe: COR_EQUIPE[j.equipe] } : { ...(OUTROS[outro++ % OUTROS.length] as CoresMini), camisa: COR_EQUIPE[j.equipe], detalhe: COR_EQUIPE[j.equipe] }
     const mexendo = Math.abs(j.vx) + Math.abs(j.vy) > 1
     const quadro = mexendo ? ((Math.floor(t * 8) % 2) + 1 as 1 | 2) : 0
     const dir = Math.abs(j.vx) > Math.abs(j.vy) ? (j.vx > 0 ? 'direita' : 'esquerda') : j.fy < 0 && j.vy < 0 ? 'cima' : j.fy > 0 || j.vy > 0 ? 'baixo' : j.fx >= 0 ? 'direita' : 'esquerda'
@@ -177,6 +195,7 @@ export function desenharCenaDoFutebol(ctx: Contexto, e: Estado, particulas: Pool
   ret(ctx, bx - 3, by - 3, 1, 1, '#9ca3c7')
   ret(ctx, bx + 2, by - 2, 1, 1, '#9ca3c7')
   particulas.desenhar(ctx)
+  ctx.restore()
 
   // placar chanfrado
   const w = 190

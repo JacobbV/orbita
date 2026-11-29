@@ -29,25 +29,6 @@ export function aplicarLuzesDaEscola(ctx: Contexto, andar: Andar) {
       ctx.fillRect(tx * TILE + 2, (ty + 1) * TILE + 2, TILE - 4, 1)
     }),
   )
-  // paredes de tijolo à vista junto aos corredores, com fiada clara em cima e sombra embaixo
-  grade.forEach((linha, ty) =>
-    linha.forEach((t, tx) => {
-      if (t !== '#') return
-      const viz = [grade[ty - 1]?.[tx], grade[ty + 1]?.[tx]]
-      if (!viz.includes('c') && !viz.includes('w')) return
-      const x = tx * TILE
-      const y = ty * TILE
-      ctx.fillStyle = '#b3573a'
-      ctx.fillRect(x, y, TILE, TILE)
-      ctx.fillStyle = '#d0735a'
-      ctx.fillRect(x, y, TILE, 2)
-      ctx.fillStyle = '#8c3f2c'
-      ctx.fillRect(x, y + TILE - 2, TILE, 2)
-      ctx.fillRect(x, y + 7, TILE, 1)
-      ctx.fillRect(x + ((tx + ty) % 2 ? 4 : 11), y + 2, 1, 5)
-      ctx.fillRect(x + ((tx + ty) % 2 ? 11 : 4), y + 8, 1, 6)
-    }),
-  )
   for (const sala of salasDo(andar)) {
     const x = sala.x * TILE
     const y = sala.y * TILE
