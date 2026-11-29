@@ -6,7 +6,16 @@ import type { NivelDoJogo, Sorteio } from './jogos'
 
 export const LARGURA = 320
 export const ALTURA = 180
-export const CHAO = 140
+export const CHAO = 164
+/** A fase tem 8 telas: 7 de caminhada e a última é a sala do chefão. */
+export const TELAS = 8
+export const MUNDO = LARGURA * TELAS
+/** X da porta da sala do chefão. */
+export const PORTA = MUNDO - LARGURA
+export const ZONAS = 7
+const PESO_DAS_ZONAS = [1, 1, 2, 2, 2, 3, 3]
+/** Onde ficam os corações que devolvem uma vida (zonas 4 e 6). */
+const POSICOES_DOS_CORACOES = [LARGURA * 3 + 170, LARGURA * 5 + 150]
 export const JOGADOR = { largura: 10, altura: 17 }
 
 /** [linha certa, linha com erro] */
@@ -28,7 +37,7 @@ export const LINHAS_DE_CODIGO: ReadonlyArray<readonly [string, string]> = [
 ]
 
 export interface ConfigDoNivel {
-  /** Monstros antes do chefão. */
+  /** Monstros espalhados pelas 7 zonas antes do chefão. */
   monstros: number
   vidaDoChefe: number
   /** Multiplica a velocidade dos monstros. */
@@ -37,9 +46,9 @@ export interface ConfigDoNivel {
 }
 
 export const CONFIG: Record<NivelDoJogo, ConfigDoNivel> = {
-  facil: { monstros: 8, vidaDoChefe: 8, velocidade: 1, vidas: 3 },
-  medio: { monstros: 12, vidaDoChefe: 12, velocidade: 1.25, vidas: 3 },
-  dificil: { monstros: 16, vidaDoChefe: 16, velocidade: 1.5, vidas: 3 },
+  facil: { monstros: 18, vidaDoChefe: 8, velocidade: 1, vidas: 3 },
+  medio: { monstros: 26, vidaDoChefe: 12, velocidade: 1.25, vidas: 3 },
+  dificil: { monstros: 36, vidaDoChefe: 16, velocidade: 1.5, vidas: 3 },
 }
 
 export interface Monstro {
@@ -86,6 +95,14 @@ export interface Estado {
   proximoMonstro: number
   proximoDoChefe: number
   proximoId: number
+  /** Quantos monstros já saíram em cada zona. */
+  zonas: number[]
+  /** A porta da sala do chefão abre quando se acham bugs suficientes. */
+  portaAberta: boolean
+  /** Já entrou na sala do chefão: a porta fecha atrás e a câmera trava. */
+  naSala: boolean
+  /** Corações ainda no chão (posição x no mundo). */
+  coracoes: number[]
   derrotados: number
   tirosErrados: number
   pontos: number
@@ -121,12 +138,40 @@ export function novoEstado(nivel: NivelDoJogo): Estado {
     proximoMonstro: 1,
     proximoDoChefe: 0,
     proximoId: 1,
+    zonas: Array.from({ length: ZONAS }, () => 0),
+    portaAberta: false,
+    naSala: false,
+    coracoes: [...POSICOES_DOS_CORACOES],
     derrotados: 0,
     tirosErrados: 0,
     pontos: 0,
     fim: null,
     aviso: '',
   }
+}
+
+/** Quantos bugs é preciso achar para a porta abrir. */
+export function metaDeBugs(nivel: NivelDoJogo): number {
+  return Math.ceil(CONFIG[nivel].monstros * 0.25)
+}
+
+/** Quantos monstros uma zona solta, com mais monstros nas zonas finais. */
+export function cotaDaZona(nivel: NivelDoJogo, zona: number): number {
+  const total = CONFIG[nivel].monstros
+  const soma = PESO_DAS_ZONAS.reduce((a, b) => a + b, 0)
+  const ate = (k: number) => Math.round((total * PESO_DAS_ZONAS.slice(0, k).reduce((a, b) => a + b, 0)) / soma)
+  return ate(zona + 1) - ate(zona)
+}
+
+/** Em que zona (0 a 6) está o jogador; -1 na sala do chefão. */
+export function zonaDoJogador(e: Estado): number {
+  return e.x >= PORTA ? -1 : Math.min(ZONAS - 1, Math.floor(e.x / LARGURA))
+}
+
+/** Onde a câmera quer ficar: segue o jogador e trava na sala do chefão. */
+export function alvoDaCamera(e: Estado): number {
+  if (e.naSala) return PORTA
+  return Math.max(0, Math.min(MUNDO - LARGURA, e.x - LARGURA / 2))
 }
 
 const VELOCIDADE = 80
@@ -179,7 +224,10 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
   // jogador
   e.vx = (ent.direita ? 1 : 0) - (ent.esquerda ? 1 : 0)
   if (e.vx !== 0) e.direcao = e.vx > 0 ? 1 : -1
-  e.x = Math.max(8, Math.min(LARGURA / 2, e.x + e.vx * VELOCIDADE * dt))
+  // limites: a porta fechada barra o caminho; dentro da sala a porta fecha atrás
+  const minimo = e.naSala ? PORTA + 12 : 8
+  const maximo = e.naSala ? MUNDO - 120 : e.portaAberta ? MUNDO - 120 : PORTA - 12
+  e.x = Math.max(minimo, Math.min(maximo, e.x + e.vx * VELOCIDADE * dt))
   if (ent.pulo && e.y >= CHAO) e.vy = PULO
   e.vy += GRAVIDADE * dt
   e.y = Math.min(CHAO, e.y + e.vy * dt)
@@ -190,18 +238,44 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     e.tiros.push({ origem: e.x, x: e.x + e.direcao * 8, y: e.y - 9, vx: VEL_TIRO * e.direcao })
   }
 
-  // monstros chegam
-  if (e.aparecidos < cfg.monstros && e.tempo >= e.proximoMonstro) {
-    e.monstros.push(criarMonstro(e, nivel, sorteio, e.aparecidos === 0, LARGURA + 12))
-    e.aparecidos += 1
-    e.proximoMonstro = e.tempo + (1.6 + sorteio() * 0.8) / cfg.velocidade
+  // a porta abre ao achar bugs suficientes (ou se não sobrou nenhum bug para achar)
+  if (!e.portaAberta) {
+    const tudoSaiu = e.aparecidos >= cfg.monstros
+    const semBugs = tudoSaiu && !e.monstros.some((m) => m.bug)
+    if (e.derrotados >= metaDeBugs(nivel) || semBugs) {
+      e.portaAberta = true
+      e.aviso = 'A porta abriu!'
+    }
   }
-  // chefão entra quando acabaram os monstros
-  if (!e.chefe && e.aparecidos >= cfg.monstros && e.monstros.length === 0) {
-    e.chefe = { x: LARGURA - 40, y: CHAO, vida: cfg.vidaDoChefe, vidaMax: cfg.vidaDoChefe, figura: 18 + Math.floor(sorteio() * 18) }
+  // monstros saem pela direita da tela, zona por zona (as que ficaram para trás também)
+  const zona = zonaDoJogador(e)
+  if (zona >= 0 && e.tempo >= e.proximoMonstro) {
+    for (let z = 0; z <= zona; z++) {
+      if (e.zonas[z]! >= cotaDaZona(nivel, z)) continue
+      const primeiro = e.zonas[z] === 0
+      const x = alvoDaCamera(e) + LARGURA + 12
+      e.monstros.push(criarMonstro(e, nivel, sorteio, primeiro, x))
+      e.zonas[z]! += 1
+      e.aparecidos += 1
+      e.proximoMonstro = e.tempo + (1.6 + sorteio() * 0.8) / cfg.velocidade
+      break
+    }
+  }
+  // entrar na sala: o chefão aparece, a porta fecha atrás e a câmera trava
+  if (!e.chefe && !e.naSala && e.x >= PORTA + 30) {
+    e.naSala = true
+    e.monstros = e.monstros.filter((m) => m.x > PORTA)
+    e.chefe = { x: MUNDO - 44, y: CHAO, vida: cfg.vidaDoChefe, vidaMax: cfg.vidaDoChefe, figura: 18 + Math.floor(sorteio() * 18) }
     e.proximoDoChefe = e.tempo + 2
     e.aviso = 'Chefão!'
   }
+  // corações no chão devolvem uma vida
+  e.coracoes = e.coracoes.filter((cx) => {
+    if (Math.abs(cx - e.x) > 10 || e.vidas >= cfg.vidas) return true
+    e.vidas += 1
+    e.aviso = 'Ganhou uma vida!'
+    return false
+  })
   if (e.chefe && e.tempo >= e.proximoDoChefe) {
     e.monstros.push(criarMonstro(e, nivel, sorteio, true, e.chefe.x - 30))
     e.proximoDoChefe = e.tempo + 2.4 / cfg.velocidade
@@ -209,7 +283,7 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
 
   for (const m of e.monstros) m.x += m.vx * dt
   for (const t of e.tiros) t.x += t.vx * dt
-  e.tiros = e.tiros.filter((t) => t.x > -4 && t.x < LARGURA + 4 && Math.abs(t.x - t.origem) < ALCANCE)
+  e.tiros = e.tiros.filter((t) => t.x > -4 && t.x < MUNDO + 4 && Math.abs(t.x - t.origem) < ALCANCE)
 
   // tiros
   const acertados = new Set<number>()
@@ -247,7 +321,7 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
 
   // chefão balança de um lado ao outro
   if (e.chefe) {
-    e.chefe.x = LARGURA - 44 + Math.sin(e.tempo * 1.2) * 14
+    e.chefe.x = MUNDO - 44 + Math.sin(e.tempo * 1.2) * 14
     if (e.chefe.vida <= 0 && !e.fim) {
       e.pontos += 500 + Math.max(0, e.vidas) * 200
       e.chefe = null
