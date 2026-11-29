@@ -10,6 +10,7 @@ import { CacaPalavras } from '../components/jogos/CacaPalavras'
 import { Futebol } from '../components/jogos/Futebol'
 import { Impostor } from '../components/jogos/Impostor'
 import { Xadrez } from '../components/jogos/Xadrez'
+import { XadrezAoVivo } from '../components/jogos/XadrezAoVivo'
 import { Forca } from '../components/jogos/Forca'
 import { Memoria } from '../components/jogos/Memoria'
 import { meusPedidos } from '../lib/api'
@@ -59,6 +60,7 @@ export function Jogos() {
   const guarda = perfil?.papel === 'aluno' && !ninja
   const [partida, setPartida] = useState<Partida | null>(null)
   const [fim, setFim] = useState<Fim | null>(null)
+  const [aoVivo, setAoVivo] = useState(false)
   const [melhores, setMelhores] = useState<Pontuacao[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<Escolhas | null>(null)
@@ -127,7 +129,14 @@ export function Jogos() {
         </Aviso>
       )}
 
-      {partida ? (
+      {aoVivo && perfilId ? (
+        <section className="cartao jogos-palco" aria-label="Xadrez ao vivo">
+          <div className="jogos-palco-topo">
+            <h2>Xadrez ao vivo</h2>
+          </div>
+          <XadrezAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} aoSair={() => setAoVivo(false)} />
+        </section>
+      ) : partida ? (
         <section className="cartao jogos-palco" aria-label={nomeDoJogo(partida.jogo)}>
           <div className="jogos-palco-topo">
             <h2>
@@ -143,6 +152,13 @@ export function Jogos() {
         <>
           {fim && <Resultado fim={fim} guarda={guarda} aoJogarDeNovo={() => iniciar(fim.jogo, fim.nivel)} aoFechar={() => setFim(null)} />}
           <div className="jogos-lista">
+            <section className="cartao jogos-jogo" aria-label="Xadrez ao vivo">
+              <h2>Xadrez ao vivo</h2>
+              <p>Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.</p>
+              <button type="button" className="botao botao-primario" disabled={ninja || !perfilId} onClick={() => setAoVivo(true)}>
+                {ninja ? 'Indisponível no Modo Ninja' : 'Entrar no saguão'}
+              </button>
+            </section>
             {JOGOS.map((j) => (
               <section key={j.id} className="cartao jogos-jogo" aria-label={j.nome}>
                 <h2>{j.nome}</h2>
