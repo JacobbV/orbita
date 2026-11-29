@@ -25,10 +25,12 @@ import {
   type CategoriaDoJogo,
   JOGOS,
   NIVEIS,
+  NOME_DA_FASE,
   NOME_DO_NIVEL,
   nomeDoJogo,
   salvarPontuacao,
   separarVoceNoJogo,
+  type FaseExtra,
   type JogoId,
   type LinhaDoRankingDoJogo,
   type NivelDoJogo,
@@ -43,7 +45,7 @@ interface Partida {
   jogo: JogoId
   nivel: NivelDoJogo
   /** Fase extra do Caça-bugs (selva): vale como difícil no ranking. */
-  fase?: 'selva' | undefined
+  fase?: FaseExtra | undefined
   /** Muda a cada nova partida, para o jogo recomeçar do zero. */
   numero: number
 }
@@ -51,7 +53,7 @@ interface Partida {
 interface Fim {
   jogo: JogoId
   nivel: NivelDoJogo
-  fase?: 'selva' | undefined
+  fase?: FaseExtra | undefined
   pontos: number
   resumo: string
   salvo: ResultadoSalvo | null
@@ -73,13 +75,16 @@ const AO_VIVO = [
   { id: 'futebol' as const, nome: 'Futebol ao vivo', categoria: 'esporte' as CategoriaDoJogo, arte: 'futebol', texto: 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.' },
 ]
 
-/** A próxima fase depois de uma partida: o próximo nível, ou a selva (fase extra do Caça-bugs) depois do difícil. */
-function proximaFase(fim: Fim): { nivel: NivelDoJogo; fase?: 'selva'; rotulo: string } | null {
+/** A próxima fase depois de uma partida: o próximo nível ou, no Caça-bugs depois do difícil, as fases extras (gelo e selva). */
+function proximaFase(fim: Fim): { nivel: NivelDoJogo; fase?: FaseExtra; rotulo: string } | null {
   if (fim.pontos <= 0) return null
-  if (fim.jogo === 'caca-bugs' && fim.nivel === 'dificil' && !fim.fase) return { nivel: 'dificil', fase: 'selva', rotulo: 'Selva' }
+  if (fim.jogo === 'caca-bugs' && fim.nivel === 'dificil') {
+    if (!fim.fase) return { nivel: 'dificil', fase: 'gelo', rotulo: NOME_DA_FASE.gelo }
+    if (fim.fase === 'gelo') return { nivel: 'dificil', fase: 'selva', rotulo: NOME_DA_FASE.selva }
+    return null
+  }
   const proximo = PROXIMO_NIVEL[fim.nivel]
-  if (!proximo || fim.fase) return null
-  return { nivel: proximo, rotulo: NOME_DO_NIVEL[proximo] }
+  return proximo ? { nivel: proximo, rotulo: NOME_DO_NIVEL[proximo] } : null
 }
 
 const PROXIMO_NIVEL: Record<NivelDoJogo, NivelDoJogo | null> = { facil: 'medio', medio: 'dificil', dificil: null }
@@ -153,7 +158,7 @@ export function Jogos() {
     [guarda, recarregar],
   )
 
-  function iniciar(jogo: JogoId, nivel: NivelDoJogo, fase?: 'selva') {
+  function iniciar(jogo: JogoId, nivel: NivelDoJogo, fase?: FaseExtra) {
     setFim(null)
     setMenu(false)
     setPartida((p) => ({ jogo, nivel, fase, numero: (p?.numero ?? 0) + 1 }))
@@ -205,7 +210,7 @@ export function Jogos() {
             </button>
             <p className="mj-titulo pixel">
               {emJogo}
-              {partida && !aoVivo && <span className="jogos-nivel">{NOME_DO_NIVEL[partida.nivel]}{partida.fase ? ' · Selva' : ''}</span>}
+              {partida && !aoVivo && <span className="jogos-nivel">{NOME_DO_NIVEL[partida.nivel]}{partida.fase ? ` · ${NOME_DA_FASE[partida.fase]}` : ''}</span>}
             </p>
             {botaoTelaCheia}
           </>
@@ -433,7 +438,7 @@ function Resultado({
     <section className="cartao mj-caixa jogos-resultado" aria-label="Resultado da partida" aria-live="polite">
       <h2>
         {nomeDoJogo(fim.jogo)} · {NOME_DO_NIVEL[fim.nivel]}
-        {fim.fase ? ' · Selva' : ''}
+        {fim.fase ? ` · ${NOME_DA_FASE[fim.fase]}` : ''}
       </h2>
       <p className="jogos-pontos pixel">{fim.pontos} pontos</p>
       <p>{fim.resumo}</p>
