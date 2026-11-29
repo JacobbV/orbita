@@ -130,15 +130,29 @@ describe('Impostor (tela)', () => {
 
 describe('Xadrez ao vivo (tela)', () => {
   it('abre o saguão e mostra o botão de criar desafio', async () => {
-    vi.doMock('../../lib/xadrez-ao-vivo', async (original) => ({
-      ...(await original<typeof import('../../lib/xadrez-ao-vivo')>()),
-      entrarNoXadrez: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, lance() {}, sair() {}, fechar() {} }),
+    vi.doMock('../../lib/ao-vivo', async (original) => ({
+      ...(await original<typeof import('../../lib/ao-vivo')>()),
+      entrarNosJogos: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, lance() {}, sair() {}, fechar() {} }),
     }))
     const { XadrezAoVivo } = await import('./XadrezAoVivo')
     render(<XadrezAoVivo meuId="u1" apelido="Cometa Veloz" aoSair={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Criar desafio' }))
     expect(screen.getByText(/Esperando um colega aceitar/)).toBeInTheDocument()
     expect(screen.getByText(/Nenhum colega desafiando/)).toBeInTheDocument()
-    vi.doUnmock('../../lib/xadrez-ao-vivo')
+    vi.doUnmock('../../lib/ao-vivo')
+  })
+})
+
+describe('Futebol ao vivo (tela)', () => {
+  it('abre o saguão com o texto do futebol', async () => {
+    vi.doMock('../../lib/ao-vivo', async (original) => ({
+      ...(await original<typeof import('../../lib/ao-vivo')>()),
+      entrarNosJogos: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, lance() {}, estado() {}, entrada() {}, sair() {}, fechar() {} }),
+    }))
+    const { FutebolAoVivo } = await import('./FutebolAoVivo')
+    render(<FutebolAoVivo meuId="u1" apelido="Cometa Veloz" aoSair={() => {}} />)
+    expect(screen.getByText(/Futebol 3 contra 3 com um colega/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Criar desafio' })).toBeInTheDocument()
+    vi.doUnmock('../../lib/ao-vivo')
   })
 })

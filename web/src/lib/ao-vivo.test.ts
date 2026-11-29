@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { lerCores, lerOferta, OFERTA_SUMIU_APOS_MS, podarOfertas, type Oferta } from './ao-vivo'
+
+const CORES = { pele: '#d99a6c', cabelo: '#2a1a12', camisa: '#ffffff', calca: '#2a3160', calcado: '#2a2230', longo: false, careca: true, detalhe: null }
+
+describe('Partidas ao vivo (saguão)', () => {
+  it('lê ofertas válidas e recusa as estragadas', () => {
+    expect(lerOferta({ id: 'a1', quem: 'u1', apelido: 'Cometa Veloz', jogo: 'futebol', cores: CORES }, 5)).toEqual({ id: 'a1', quem: 'u1', apelido: 'Cometa Veloz', jogo: 'futebol', cores: CORES, visto: 5 })
+    expect(lerOferta({ id: 'a1', quem: 'u1', jogo: 'xadrez' }, 5)).toMatchObject({ apelido: 'Astronauta', cores: null })
+    expect(lerOferta(null, 0)).toBeNull()
+    expect(lerOferta({ id: 1, quem: 'u1', jogo: 'xadrez' }, 0)).toBeNull()
+    expect(lerOferta({ id: 'x'.repeat(70), quem: 'u1', jogo: 'xadrez' }, 0)).toBeNull()
+    expect(lerOferta({ id: 'a1', quem: 'u1', jogo: 'damas' }, 0)).toBeNull()
+  })
+
+  it('só aceita cores em formato #rrggbb', () => {
+    expect(lerCores(CORES)).toEqual(CORES)
+    expect(lerCores({ ...CORES, pele: 'red' })).toBeNull()
+    expect(lerCores({ ...CORES, camisa: 'url(x)' })).toBeNull()
+    expect(lerCores('oi')).toBeNull()
+  })
+
+  it('ofertas que ficam quietas somem', () => {
+    const m = new Map<string, Oferta>()
+    m.set('a', { id: 'a', quem: 'u1', apelido: 'A', jogo: 'xadrez', cores: null, visto: 0 })
+    m.set('b', { id: 'b', quem: 'u2', apelido: 'B', jogo: 'xadrez', cores: null, visto: OFERTA_SUMIU_APOS_MS })
+    podarOfertas(m, OFERTA_SUMIU_APOS_MS + 100)
+    expect([...m.keys()]).toEqual(['b'])
+  })
+})

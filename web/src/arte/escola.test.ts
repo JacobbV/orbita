@@ -47,7 +47,7 @@ describe('mapa da escola', () => {
   it('tem as salas pedidas acesas', () => {
     const acesas = SALAS.filter((s) => s.ativa).map((s) => s.id).sort()
     expect(acesas).toEqual([
-      'biblioteca', 'coord-info', 'copa', 'coped', 'lab-1', 'lab-2', 'lab-cad', 'leitura',
+      'biblioteca', 'coord-info', 'copa', 'coped', 'jogos', 'lab-1', 'lab-2', 'lab-cad', 'leitura',
       'sala-7', 'sala-8', 'wc-fem', 'wc-masc',
     ])
   })
