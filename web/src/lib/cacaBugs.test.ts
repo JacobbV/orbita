@@ -3,6 +3,8 @@ import { sorteioComSemente } from './jogos'
 import {
   alvoDaCamera,
   CHAO,
+  ESCADAS,
+  PLATAFORMAS,
   CONFIG,
   cotaDaZona,
   LARGURA,
@@ -184,15 +186,96 @@ describe('Caça-bugs', () => {
     expect(e.zonas[3]).toBe(0)
   })
 
-  it('o coração devolve uma vida só a quem perdeu alguma', () => {
+  it('a estrela vale 50 pontos e o coração devolve uma vida só a quem perdeu alguma', () => {
     const e = novoEstado('facil')
-    const cx = e.coracoes[0]!
-    e.x = cx
+    e.invencivelAte = 999
+    const estrela = e.itens.find((i) => i.tipo === 'estrela')!
+    e.x = estrela.x
+    e.y = estrela.y
+    e.proximoMonstro = 9999
     passo(e, SEM_ENTRADA, DT, 'facil', sorteioComSemente(1))
-    expect(e.coracoes).toContain(cx)
+    expect(e.pontos).toBe(50)
+    expect(e.itens).not.toContain(estrela)
+    const coracao = e.itens.find((i) => i.tipo === 'coracao')!
+    e.x = coracao.x
+    e.y = coracao.y
+    passo(e, SEM_ENTRADA, DT, 'facil', sorteioComSemente(1))
+    expect(e.itens).toContain(coracao)
     e.vidas = 1
     passo(e, SEM_ENTRADA, DT, 'facil', sorteioComSemente(1))
     expect(e.vidas).toBe(2)
-    expect(e.coracoes).not.toContain(cx)
+    expect(e.itens).not.toContain(coracao)
+  })
+
+  it('o cenário tem plataformas e escadas e todas ficam dentro da fase', () => {
+    expect(PLATAFORMAS.length).toBeGreaterThan(20)
+    expect(ESCADAS.length).toBeGreaterThan(10)
+    for (const p of PLATAFORMAS) {
+      expect(p.x0).toBeGreaterThanOrEqual(0)
+      expect(p.x1).toBeLessThanOrEqual(MUNDO)
+      expect(p.y).toBeLessThan(CHAO)
+    }
+    for (const l of ESCADAS) expect(l.cima).toBeLessThan(l.baixo)
+  })
+
+  it('o herói cai numa plataforma e fica em cima dela', () => {
+    const e = novoEstado('facil')
+    e.invencivelAte = 999
+    e.proximoMonstro = 9999
+    const p = PLATAFORMAS.find((q) => q.y === 89 && q.x0 > 400)!
+    e.x = (p.x0 + p.x1) / 2
+    e.y = p.y - 25
+    rodar(e, 1)
+    expect(e.y).toBe(p.y)
+  })
+
+  it('a plataforma deixa passar por baixo (subindo) e segura por cima', () => {
+    const e = novoEstado('facil')
+    e.invencivelAte = 999
+    e.proximoMonstro = 9999
+    const p = PLATAFORMAS.find((q) => q.y === 121 && q.x0 > 400)!
+    e.x = (p.x0 + p.x1) / 2
+    e.y = p.y + 12
+    e.vy = -230
+    rodar(e, 1.5)
+    expect(e.y).toBe(p.y)
+  })
+
+  it('andar para fora da borda da plataforma faz cair', () => {
+    const e = novoEstado('facil')
+    e.invencivelAte = 999
+    e.proximoMonstro = 9999
+    const p = PLATAFORMAS.find((q) => q.y === 121 && q.x0 > 400)!
+    e.x = p.x1 - 2
+    e.y = p.y
+    rodar(e, 1.5, { direita: true })
+    expect(e.y).toBeGreaterThan(p.y)
+  })
+
+  it('a escada leva para cima e para baixo', () => {
+    const e = novoEstado('facil')
+    e.invencivelAte = 999
+    e.proximoMonstro = 9999
+    const l = ESCADAS.find((q) => q.baixo === CHAO && q.x0 > 400)!
+    e.x = (l.x0 + l.x1) / 2
+    e.y = CHAO
+    rodar(e, 3, { pulo: true })
+    expect(e.escalando).toBe(true)
+    expect(e.y).toBe(l.cima)
+    rodar(e, 3, { baixo: true })
+    expect(e.y).toBe(CHAO)
+    expect(e.escalando).toBe(false)
+  })
+
+  it('andando para o lado, o herói solta a escada', () => {
+    const e = novoEstado('facil')
+    e.invencivelAte = 999
+    e.proximoMonstro = 9999
+    const l = ESCADAS.find((q) => q.baixo === CHAO && q.x0 > 400)!
+    e.x = (l.x0 + l.x1) / 2
+    e.y = CHAO - 30
+    e.escalando = true
+    rodar(e, 0.5, { direita: true })
+    expect(e.escalando).toBe(false)
   })
 })
