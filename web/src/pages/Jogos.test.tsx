@@ -93,7 +93,7 @@ describe('Jogos', () => {
       for (const l of 'QWZKYXJ') {
         const tecla = screen.queryByRole('button', { name: l })
         if (tecla && !(tecla as HTMLButtonElement).disabled) await userEvent.click(tecla)
-        if (screen.queryByText('Era', { exact: false })) break
+        if (screen.queryByRole('button', { name: /Próxima palavra|Ver resultado/ })) break
       }
       await userEvent.click(await screen.findByRole('button', { name: /Próxima palavra|Ver resultado/ }))
     }
