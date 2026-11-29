@@ -34,6 +34,7 @@ export type TipoSala =
   | 'biblioteca'
   | 'leitura'
   | 'professores'
+  | 'jogos'
 
 export interface Sala {
   id: string
@@ -104,7 +105,7 @@ export const SALAS: Sala[] = [
   // Térreo, bloco de baixo
   s('terreo', C, 'cozinha', 'Cozinha', 'cozinha', 9, 7, false),
   s('terreo', C, 'copa', 'Copa', 'copa', 17, 5, true),
-  s('terreo', C, 'copa-2', 'Copa', 'copa', 23, 5, false),
+  s('terreo', C, 'jogos', 'Sala de jogos', 'jogos', 23, 5, true),
   s('terreo', C, 'copa-3', 'Copa', 'copa', 29, 5, false),
   s('terreo', C, 'sala-b3', 'Sala', 'sala', 35, 8, false),
   s('terreo', C, 'sala-b4', 'Sala', 'sala', 44, 7, false),
@@ -281,6 +282,7 @@ const PISOS: Record<TipoSala, [string, string]> = {
   biblioteca: ['#b98a5b', '#a17448'],
   leitura: ['#c39463', '#a97c4f'],
   professores: ['#d9d0e8', '#c6bbdb'],
+  jogos: ['#4a3f8f', '#41377f'],
 }
 
 /** Número pseudoaleatório fixo por posição (o desenho é sempre o mesmo). */
@@ -640,6 +642,26 @@ function moveis(pinta: Pinta, sala: Sala) {
       pinta(px + 135, py + 64, 1, 6, '#c9c0ad')
       break
     }
+    case 'jogos': {
+      // tapete de estrelas e três fliperamas encostados na parede de cima
+      pinta(px + 6, py + 34, pw - 12, ph - 44, '#2b2260')
+      pinta(px + 8, py + 36, pw - 16, ph - 48, '#3a2f80')
+      for (let k = 0; k < 7; k++) pinta(px + 14 + ((k * 23) % (pw - 30)), py + 40 + ((k * 17) % (ph - 60)), 2, 2, '#ffd25a')
+      const cores = ['#e05252', '#3e7bf0', '#22a06b']
+      for (let k = 0; k < 3; k++) {
+        const x = px + 6 + k * Math.floor((pw - 18) / 3)
+        pinta(x, py + 2, 18, 28, '#1c1a3a')
+        pinta(x + 2, py + 4, 14, 10, '#0a0a1c')
+        pinta(x + 3, py + 5, 12, 8, cores[k] ?? '#e05252')
+        pinta(x + 5, py + 7, 2, 2, '#ffffff')
+        pinta(x + 10, py + 9, 2, 2, '#ffd25a')
+        pinta(x + 2, py + 17, 14, 4, '#2e2a5e')
+        pinta(x + 4, py + 18, 3, 2, '#fbbf24')
+        pinta(x + 10, py + 18, 3, 2, '#f472b6')
+        pinta(x + 2, py + 24, 14, 6, '#14122a')
+      }
+      break
+    }
     case 'leitura': {
       pinta(px + 8, py + 18, pw - 16, ph - 30, '#8e80e0')
       pinta(px + 10, py + 20, pw - 20, ph - 34, '#6f5fc7')
@@ -966,6 +988,10 @@ export function layoutDaSala(sala: Sala): LayoutDaSala {
       lugar(px + pw - 16, py + ph - 10, 'baixo')
       lugar(px + 10, py + 62, 'direita')
       lugarDoProfessor(px + 8 + Math.min(40, pw - 22) - 10, py + 13)
+      break
+    }
+    case 'jogos': {
+      solidos.push([px + 4, py, pw - 8, 30])
       break
     }
     case 'copa': {
