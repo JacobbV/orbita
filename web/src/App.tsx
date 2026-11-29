@@ -41,6 +41,17 @@ export function App() {
     <>
       <Starfield />
       <Routes>
+        {/* Modo jogo: tela cheia, fora da moldura do site */}
+        <Route
+          path="jogos"
+          element={
+            <RotaProtegida>
+              <AlunoOuNinja>
+                <Jogos />
+              </AlunoOuNinja>
+            </RotaProtegida>
+          }
+        />
         <Route element={<PublicLayout />}>
           <Route index element={<Inicio />} />
           <Route path="creditos" element={<Creditos />} />
@@ -80,16 +91,6 @@ export function App() {
               <RotaProtegida>
                 <AlunoOuNinja>
                   <Escola />
-                </AlunoOuNinja>
-              </RotaProtegida>
-            }
-          />
-          <Route
-            path="jogos"
-            element={
-              <RotaProtegida>
-                <AlunoOuNinja>
-                  <Jogos />
                 </AlunoOuNinja>
               </RotaProtegida>
             }

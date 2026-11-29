@@ -103,7 +103,7 @@ export function pintarCampo(c: CanvasRenderingContext2D, e: Estado, o: OpcoesDoC
     const passoDoPasso = mexendo ? ((Math.floor(e.tempo * 8) % 2) + 1 as 1 | 2) : 0
     const dir = Math.abs(j.vx) > Math.abs(j.vy) ? (j.vx > 0 ? 'direita' : 'esquerda') : j.fy < 0 && j.vy < 0 ? 'cima' : j.fy > 0 || j.vy > 0 ? 'baixo' : j.fx >= 0 ? 'direita' : 'esquerda'
     c.fillStyle = 'rgba(0,40,20,0.45)'
-    c.fillRect(Math.round(X0 + j.x - 5), Math.round(Y0 + j.y + 7), 10, 3)
+    c.fillRect(Math.round(X0 + j.x - 5), Math.round(Y0 + j.y - 1), 10, 3)
     desenhar(c, miniBonecoPixels(aparencia.get(i) as CoresMini, dir, passoDoPasso), X0 + j.x - 7, Y0 + j.y - 17)
     if (j.equipe === minhaEquipe && i === (minhaEquipe === 'sol' ? e.controlado : e.controladoGelo)) {
       c.fillStyle = '#ffffff'

@@ -8,7 +8,10 @@ import {
   linhaEntre,
   NIVEIS,
   normalizar,
+  DICAS,
+  dicaDaPalavra,
   PALAVRAS_DA_FORCA,
+  PALAVRAS_DO_CACA_PALAVRAS,
   PALAVRAS_DO_CACA,
   PARES_DA_MEMORIA,
   palavraMarcada,
@@ -120,5 +123,15 @@ describe('ranking dos jogos', () => {
     expect(r.top).toHaveLength(10)
     expect(r.voce?.apelido).toBe('Eu')
     expect(separarVoceNoJogo(top).voce).toBeNull()
+  })
+})
+
+describe('dicas das palavras', () => {
+  it('toda palavra da forca e do caça-palavras tem assunto e dica própria', () => {
+    const todas = [...Object.values(PALAVRAS_DA_FORCA).flat(), ...PALAVRAS_DO_CACA_PALAVRAS]
+    for (const p of todas) {
+      expect(DICAS[p], p).toBeDefined()
+      expect(dicaDaPalavra(p).dica.length).toBeGreaterThan(5)
+    }
   })
 })
