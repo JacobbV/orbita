@@ -116,16 +116,16 @@ export function equipeDe(k: number): Equipe {
 
 /** As teclas viajam num número só: um bit para cada. */
 export function entradaParaBits(e: Entrada): number {
-  return (e.esquerda ? 1 : 0) | (e.direita ? 2 : 0) | (e.cima ? 4 : 0) | (e.baixo ? 8 : 0) | (e.chute ? 16 : 0)
+  return (e.esquerda ? 1 : 0) | (e.direita ? 2 : 0) | (e.cima ? 4 : 0) | (e.baixo ? 8 : 0) | (e.chute ? 16 : 0) | (e.passe ? 32 : 0)
 }
 
 export function bitsParaEntrada(b: number): Entrada {
-  return { esquerda: (b & 1) !== 0, direita: (b & 2) !== 0, cima: (b & 4) !== 0, baixo: (b & 8) !== 0, chute: (b & 16) !== 0 }
+  return { esquerda: (b & 1) !== 0, direita: (b & 2) !== 0, cima: (b & 4) !== 0, baixo: (b & 8) !== 0, chute: (b & 16) !== 0, passe: (b & 32) !== 0 }
 }
 
 export function lerEntrada(bruto: unknown, partida: string, quem: string): number | null {
   if (!bruto || typeof bruto !== 'object') return null
   const m = bruto as Record<string, unknown>
   if (m.partida !== partida || m.quem !== quem || texto(m.partida, 64) === null) return null
-  return typeof m.d === 'number' && Number.isInteger(m.d) && m.d >= 0 && m.d < 32 ? m.d : null
+  return typeof m.d === 'number' && Number.isInteger(m.d) && m.d >= 0 && m.d < 64 ? m.d : null
 }

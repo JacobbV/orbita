@@ -56,7 +56,7 @@ describe('Futebol ao vivo', () => {
   })
 
   it('as teclas viajam em bits e voltam iguais', () => {
-    const t = { esquerda: true, direita: false, cima: true, baixo: false, chute: true }
+    const t = { esquerda: true, direita: false, cima: true, baixo: false, chute: true, passe: true }
     expect(bitsParaEntrada(entradaParaBits(t))).toEqual(t)
     expect(entradaParaBits(SEM_ENTRADA)).toBe(0)
     expect(lerEntrada({ partida: 'p1', quem: 'u1', d: 5 }, 'p1', 'u1')).toBe(5)
