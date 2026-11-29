@@ -91,7 +91,8 @@ export function novoEstado(): Estado {
 
 const VEL_JOGADOR = 64
 const VEL_COMPUTADOR: Record<NivelDoJogo, number> = { facil: 44, medio: 54, dificil: 64 }
-const PRECISAO: Record<NivelDoJogo, number> = { facil: 0.5, medio: 0.25, dificil: 0.08 }
+/** Erro máximo (em pixels do campo) da mira do computador: a boca do gol tem 40, então erro maior acerta menos. */
+const ERRO_DE_MIRA: Record<NivelDoJogo, number> = { facil: 260, medio: 150, dificil: 70 }
 const FORCA_DO_CHUTE = 190
 const ALCANCE = 9
 
@@ -119,11 +120,11 @@ function reiniciar(e: Estado, quemSofreu: Equipe) {
   e.pausa = 1.4
 }
 
-function chutar(j: Jogador, e: Estado, dx: number, dy: number, forca: number) {
+function chutar(j: Jogador, e: Estado, dx: number, dy: number, forca: number, recarga = 0.35) {
   const n = Math.hypot(dx, dy) || 1
   e.bola.vx = (dx / n) * forca
   e.bola.vy = (dy / n) * forca
-  j.recarga = 0.35
+  j.recarga = recarga
 }
 
 /** Avança o jogo `dt` segundos. Muda o estado e o devolve. */
@@ -181,8 +182,8 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
           alvoY = CAMPO.altura / 2
           const perto = Math.abs(j.x - golX) < 95
           if (perto && j.recarga === 0) {
-            const erro = (sorteio() - 0.5) * 60 * PRECISAO[nivel] * 2
-            chutar(j, e, golX - j.x, (GOL.de + GOL.ate) / 2 + erro - j.y, FORCA_DO_CHUTE)
+            const erro = (sorteio() - 0.5) * 2 * ERRO_DE_MIRA[nivel]
+            chutar(j, e, golX - j.x, (GOL.de + GOL.ate) / 2 + erro - j.y, FORCA_DO_CHUTE, 1.1)
           }
         } else {
           alvoX = bola.x
@@ -248,6 +249,7 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     bola.vy = -Math.abs(bola.vy)
   }
   const naBoca = bola.y > GOL.de && bola.y < GOL.ate
+  // Na boca do gol a bola segue até cruzar a linha (sem quicar antes); fora dela, bate na parede.
   if (bola.x > CAMPO.largura && naBoca) {
     e.sol += 1
     e.aviso = 'Gol do Sol!'
@@ -256,10 +258,10 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     e.gelo += 1
     e.aviso = 'Gol do Gelo!'
     reiniciar(e, 'sol')
-  } else if (bola.x > CAMPO.largura - 2) {
+  } else if (bola.x > CAMPO.largura - 2 && !naBoca) {
     bola.x = CAMPO.largura - 2
     bola.vx = -Math.abs(bola.vx)
-  } else if (bola.x < 2) {
+  } else if (bola.x < 2 && !naBoca) {
     bola.x = 2
     bola.vx = Math.abs(bola.vx)
   }
