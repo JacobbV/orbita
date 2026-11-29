@@ -8,7 +8,12 @@ import {
   CHAO,
   CONFIG,
   LARGURA,
+  alvoDaCamera,
+  metaDeBugs,
+  MUNDO,
   novoEstado,
+  PORTA,
+  TELAS,
   passo,
   resumoDoCacaBugs,
   SEM_ENTRADA,
@@ -80,7 +85,10 @@ const TOCHAS: Array<[number, number]> = [[96, 40], [200, 69], [80, 100], [276, 1
 const PISCADA = [0, 0, 0, 0, 0, 3, 4, 5, 0, 0, 0, 0]
 
 interface Arte {
+  /** Moldura do HUD (320×180). */
   fundo: HTMLImageElement | null
+  /** Fase inteira, 2560×180. */
+  fase: HTMLImageElement | null
   tocha: HTMLImageElement | null
   chefe: HTMLImageElement | null
 }
@@ -89,6 +97,20 @@ function carregar(src: string, aoCarregar: (img: HTMLImageElement) => void) {
   const img = new Image()
   img.onload = () => aoCarregar(img)
   img.src = src
+}
+
+function coracaoDoHud(ctx: CanvasRenderingContext2D, x: number, y: number, cheio: boolean) {
+  ctx.fillStyle = cheio ? '#ff5078' : '#2a2a4a'
+  ctx.fillRect(x + 1, y, 3, 2)
+  ctx.fillRect(x + 5, y, 3, 2)
+  ctx.fillRect(x, y + 2, 9, 3)
+  ctx.fillRect(x + 1, y + 5, 7, 1)
+  ctx.fillRect(x + 2, y + 6, 5, 1)
+  ctx.fillRect(x + 4, y + 7, 1, 1)
+  if (cheio) {
+    ctx.fillStyle = '#ffb3c4'
+    ctx.fillRect(x + 1, y + 1, 2, 1)
+  }
 }
 
 /** Brilho em faixas (sem degradê suave) para combinar com a arte em pixel. */
@@ -150,8 +172,10 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     let quadro = 0
     let ultimo = performance.now()
     let acumulado = 0
-    const arte: Arte = { fundo: null, tocha: null, chefe: null }
+    const arte: Arte = { fundo: null, fase: null, tocha: null, chefe: null }
+    const camera = { atual: 0, pronta: false }
     carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
+    carregar(`${BASE}fase.png`, (i) => (arte.fase = i))
     carregar(`${BASE}tocha.png`, (i) => (arte.tocha = i))
     carregar(`${BASE}chefe.png`, (i) => (arte.chefe = i))
     const ctx = canvas.current?.getContext('2d') ?? null
@@ -176,76 +200,136 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     }
 
     function pintar(c: CanvasRenderingContext2D, e: Estado) {
-      if (arte.fundo) {
-        c.drawImage(arte.fundo, 0, 0, LARGURA, ALTURA)
+      const novo = !!(arte.fase && arte.fundo)
+      // câmera: segue o jogador, com suavidade, e trava na sala do chefão
+      const alvo = alvoDaCamera(e)
+      camera.atual = camera.pronta ? camera.atual + (alvo - camera.atual) * 0.12 : alvo
+      camera.pronta = true
+      const cam = Math.round(camera.atual)
+      if (novo) {
+        c.drawImage(arte.fase!, cam, 0, LARGURA, ALTURA, 0, 0, LARGURA, ALTURA)
         if (arte.tocha) {
-          TOCHAS.forEach(([tx, ty], i) => {
-            const t = e.tempo * 11 + i * 2
-            const quadro = Math.floor(t) % 6
-            brilho(c, tx, ty - 6, 26 + (quadro % 3) * 2, '255,178,60', 0.07 + (quadro % 2) * 0.02)
-            c.drawImage(arte.tocha!, quadro * 16, 0, 16, 32, tx - 8, ty - 16, 16, 32)
-          })
+          for (let tela = 0; tela < TELAS; tela++) {
+            TOCHAS.forEach(([tx, ty], i) => {
+              const mx = tela * LARGURA + tx - cam
+              if (mx < -30 || mx > LARGURA + 30) return
+              const quadro = Math.floor(e.tempo * 11 + i * 2 + tela) % 6
+              brilho(c, mx, ty - 6, 26 + (quadro % 3) * 2, '255,178,60', 0.07 + (quadro % 2) * 0.02)
+              c.drawImage(arte.tocha!, quadro * 16, 0, 16, 32, mx - 8, ty - 16, 16, 32)
+            })
+          }
         }
+        // porta da sala do chefão: fechada até achar bugs; fecha de novo atrás de quem entra
+        const px = PORTA - cam
+        if (px > -20 && px < LARGURA + 20) {
+          const fechada = !e.portaAberta || e.naSala
+          const topo = fechada ? CHAO - 62 : CHAO - 62
+          const fundoDaPorta = fechada ? CHAO : CHAO - 46
+          c.fillStyle = '#2a2250'
+          c.fillRect(px - 8, topo - 4, 16, 6)
+          c.fillStyle = '#4a3f86'
+          c.fillRect(px - 8, topo - 4, 16, 2)
+          c.fillRect(px - 8, topo, 3, CHAO - topo)
+          c.fillRect(px + 5, topo, 3, CHAO - topo)
+          for (let y = topo + 2; y < fundoDaPorta; y += 2) {
+            c.fillStyle = y % 4 === 0 ? '#6b5fb0' : '#3a3170'
+            c.fillRect(px - 5, y, 10, 2)
+          }
+          c.fillStyle = e.portaAberta && !e.naSala ? '#34d399' : '#ff5078'
+          c.fillRect(px - 1, topo - 3, 3, 3)
+        }
+        // corações no chão
+        e.coracoes.forEach((cx) => {
+          const hx = Math.round(cx - cam)
+          if (hx < -10 || hx > LARGURA + 10) return
+          const hy = CHAO - 12 + Math.round(Math.sin(e.tempo * 4 + cx) * 2)
+          c.fillStyle = '#ff5078'
+          c.fillRect(hx - 4, hy, 3, 2)
+          c.fillRect(hx + 1, hy, 3, 2)
+          c.fillRect(hx - 5, hy + 2, 10, 3)
+          c.fillRect(hx - 3, hy + 5, 6, 2)
+          c.fillRect(hx - 1, hy + 7, 2, 1)
+          c.fillStyle = '#ffb3c4'
+          c.fillRect(hx - 4, hy + 1, 2, 1)
+        })
       } else cenario(c, e.tempo)
       // monstros
       for (const m of e.monstros) {
-        desenhar(c, figuraPixels(m.figura), m.x - 16, m.y - 30, 2)
+        const mx = m.x - cam
+        if (mx < -40 || mx > LARGURA + 40) continue
+        desenhar(c, figuraPixels(m.figura), mx - 16, m.y - 30, 2)
         c.font = 'bold 7px monospace'
         const largura = c.measureText(m.texto).width + 6
         c.fillStyle = '#0a0a1e'
-        c.fillRect(Math.round(m.x - largura / 2), m.y - 43, Math.round(largura), 10)
+        c.fillRect(Math.round(mx - largura / 2), m.y - 43, Math.round(largura), 10)
         c.strokeStyle = '#ff8c8c'
-        c.strokeRect(Math.round(m.x - largura / 2) + 0.5, m.y - 42.5, Math.round(largura) - 1, 9)
+        c.strokeRect(Math.round(mx - largura / 2) + 0.5, m.y - 42.5, Math.round(largura) - 1, 9)
         c.fillStyle = '#ffffff'
-        c.fillText(m.texto, Math.round(m.x - largura / 2) + 3, m.y - 35)
+        c.fillText(m.texto, Math.round(mx - largura / 2) + 3, m.y - 35)
       }
       // chefão
       if (e.chefe) {
+        const bx = Math.round(e.chefe.x - 32 - cam)
         if (arte.chefe) {
           const quadro = PISCADA[Math.floor(e.tempo * 4) % PISCADA.length]!
-          c.drawImage(arte.chefe, quadro * 64, 0, 64, 64, Math.round(e.chefe.x - 32), Math.round(e.chefe.y - 64), 64, 64)
-        } else desenhar(c, figuraPixels(e.chefe.figura), e.chefe.x - 32, e.chefe.y - 64, 4)
-        const fundoDaBarra = arte.fundo ? 128 : LARGURA - 110
-        const larguraDaBarra = arte.fundo ? 66 : 100
-        const yDaBarra = arte.fundo ? 7 : 22
-        c.fillStyle = '#301020'
-        c.fillRect(fundoDaBarra, yDaBarra, larguraDaBarra, 6)
-        c.fillStyle = '#ff5078'
-        c.fillRect(fundoDaBarra + 1, yDaBarra + 1, Math.max(0, Math.round(((larguraDaBarra - 2) * e.chefe.vida) / e.chefe.vidaMax)), 4)
+          c.drawImage(arte.chefe, quadro * 64, 0, 64, 64, bx, Math.round(e.chefe.y - 64), 64, 64)
+        } else desenhar(c, figuraPixels(e.chefe.figura), bx, e.chefe.y - 64, 4)
       }
       // tiros
       c.fillStyle = '#ffff8c'
-      for (const t of e.tiros) c.fillRect(Math.round(t.x) - 3, Math.round(t.y), 6, 2)
+      for (const t of e.tiros) c.fillRect(Math.round(t.x - cam) - 3, Math.round(t.y), 6, 2)
       // jogador (pisca quando machucado)
       if (e.tempo >= e.invencivelAte || Math.floor(e.tempo * 12) % 2 === 0) {
         const mexendo = e.vx !== 0 || e.y < CHAO
         const quadroDoPasso = mexendo ? ((Math.floor(e.tempo * 8) % 2) + 1 as 1 | 2) : 0
-        desenhar(c, miniBonecoPixels(cores, e.direcao === 1 ? 'direita' : 'esquerda', quadroDoPasso), e.x - 7, e.y - 19)
+        const jx = Math.round(e.x - cam)
+        desenhar(c, miniBonecoPixels(cores, e.direcao === 1 ? 'direita' : 'esquerda', quadroDoPasso), jx - 7, e.y - 19)
         c.fillStyle = '#505064'
-        c.fillRect(e.x + e.direcao * 6 - (e.direcao === -1 ? 6 : 0), e.y - 10, 6, 2)
+        c.fillRect(jx + e.direcao * 6 - (e.direcao === -1 ? 6 : 0), e.y - 10, 6, 2)
       }
       // HUD
-      const novo = !!arte.fundo
-      if (!novo) {
+      if (novo) {
+        c.drawImage(arte.fundo!, 2, 0, 120, 21, 2, 0, 120, 21)
+        c.drawImage(arte.fundo!, 123, 0, 76, 11, 123, 0, 76, 11)
+        for (let v = 0; v < CONFIG[nivel].vidas; v++) coracaoDoHud(c, 9 + v * 11, 6, v < e.vidas)
+        c.font = 'bold 7px monospace'
+        c.fillStyle = '#ffd25a'
+        c.fillText(`PONTOS ${e.pontos}`, 46, 14)
+        if (e.chefe) {
+          c.fillStyle = '#301020'
+          c.fillRect(128, 3, 64, 5)
+          c.fillStyle = '#ff5078'
+          c.fillRect(129, 4, Math.max(0, Math.round((62 * e.chefe.vida) / e.chefe.vidaMax)), 3)
+        } else {
+          c.font = 'bold 6px monospace'
+          c.fillStyle = e.portaAberta ? '#34d399' : '#a7f3d0'
+          c.fillText(e.portaAberta ? 'PORTA ABERTA' : `BUGS ${Math.min(e.derrotados, metaDeBugs(nivel))}/${metaDeBugs(nivel)}`, 130, 8)
+        }
+        // mini mapa da fase: uma barrinha com a posição do jogador
+        c.fillStyle = 'rgba(10,8,30,0.7)'
+        c.fillRect(204, 4, 100, 4)
+        c.fillStyle = '#34d399'
+        c.fillRect(204 + Math.round((98 * e.x) / MUNDO), 3, 3, 6)
+        c.fillStyle = e.portaAberta ? '#34d399' : '#ff5078'
+        c.fillRect(204 + Math.round((98 * PORTA) / MUNDO), 3, 1, 6)
+        if (e.aviso) {
+          c.font = 'bold 8px monospace'
+          c.fillStyle = '#0a0a1e'
+          c.fillText(e.aviso, 7, 35)
+          c.fillStyle = '#ffffff'
+          c.fillText(e.aviso, 6, 34)
+        }
+      } else {
         c.fillStyle = 'rgba(10,8,30,0.85)'
         c.fillRect(0, 0, LARGURA, 18)
-      }
-      c.font = 'bold 8px monospace'
-      c.fillStyle = '#ffd25a'
-      c.fillText(`PONTOS ${e.pontos}`, novo ? 8 : 6, 12)
-      c.fillStyle = '#ff5078'
-      const xVidas = novo ? 80 : 110
-      for (let v = 0; v < e.vidas; v++) c.fillRect(xVidas + v * 10, 6, 7, 7)
-      if (!novo) {
+        c.font = 'bold 8px monospace'
+        c.fillStyle = '#ffd25a'
+        c.fillText(`PONTOS ${e.pontos}`, 6, 12)
+        c.fillStyle = '#ff5078'
+        for (let v = 0; v < e.vidas; v++) c.fillRect(110 + v * 10, 6, 7, 7)
         c.fillStyle = '#ffffff'
-        c.fillText(e.chefe ? 'CHEFAO' : `MONSTROS ${Math.min(e.aparecidos, CONFIG[nivel].monstros)}/${CONFIG[nivel].monstros}`, 160, 12)
-      } else if (!e.chefe) {
-        c.fillStyle = '#a7f3d0'
-        c.fillText(`BUGS ${Math.min(e.aparecidos, CONFIG[nivel].monstros)}/${CONFIG[nivel].monstros}`, 130, 12)
-      }
-      if (e.aviso) {
-        c.fillStyle = '#ffffff'
-        c.fillText(e.aviso, novo ? 36 : 6, novo ? 32 : ALTURA - 6)
+        c.fillText(e.chefe ? 'CHEFAO' : `BUGS ${Math.min(e.derrotados, metaDeBugs(nivel))}/${metaDeBugs(nivel)}`, 160, 12)
+        if (e.aviso) c.fillText(e.aviso, 6, ALTURA - 6)
       }
     }
 
@@ -292,7 +376,7 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
         {botao('pulo', 'Pular')}
         {botao('tiro', 'Atirar')}
       </div>
-      <p className="jogos-nota">Setas ou A/D andam, seta para cima pula, Espaço atira. Atire só nos monstros com código errado: acertar um código certo custa uma vida.</p>
+      <p className="jogos-nota">Setas ou A/D andam, seta para cima pula, Espaço atira. Caminhe pela fase inteira, ache bugs para abrir a porta e enfrente o chefão. Atire só nos monstros com código errado: acertar um código certo custa uma vida. Corações no chão devolvem vidas.</p>
     </div>
   )
 }

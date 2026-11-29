@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { sorteioComSemente } from './jogos'
-import { CHAO, CONFIG, novoEstado, passo, resumoDoCacaBugs, SEM_ENTRADA, type Entrada, type Estado } from './cacaBugs'
+import {
+  alvoDaCamera,
+  CHAO,
+  CONFIG,
+  cotaDaZona,
+  LARGURA,
+  metaDeBugs,
+  MUNDO,
+  novoEstado,
+  passo,
+  PORTA,
+  resumoDoCacaBugs,
+  SEM_ENTRADA,
+  ZONAS,
+  type Entrada,
+  type Estado,
+} from './cacaBugs'
 
 const DT = 1 / 60
 
@@ -93,7 +109,8 @@ describe('Caça-bugs', () => {
 
   it('depois dos monstros vem o chefão; derrotá-lo vence com bônus de vidas', () => {
     const e = novoEstado('facil')
-    e.aparecidos = CONFIG.facil.monstros
+    e.portaAberta = true
+    e.x = PORTA + 40
     passo(e, SEM_ENTRADA, DT, 'facil', sorteioComSemente(1))
     expect(e.chefe).not.toBeNull()
     e.chefe!.vida = 1
@@ -113,5 +130,69 @@ describe('Caça-bugs', () => {
   it('sem nenhuma ação, o jogo acaba perdendo ou em tempo finito (bugs chegam ao jogador)', () => {
     const e = rodar(novoEstado('facil'), 120)
     expect(e.fim === 'perdeu' || e.pontos >= 0).toBe(true)
+  })
+
+  it('a fase tem 8 telas e as cotas das zonas somam todos os monstros do nível', () => {
+    expect(MUNDO).toBe(LARGURA * 8)
+    for (const n of ['facil', 'medio', 'dificil'] as const) {
+      let soma = 0
+      for (let z = 0; z < ZONAS; z++) soma += cotaDaZona(n, z)
+      expect(soma).toBe(CONFIG[n].monstros)
+      expect(cotaDaZona(n, ZONAS - 1)).toBeGreaterThan(cotaDaZona(n, 0))
+    }
+  })
+
+  it('a câmera segue o jogador, não passa dos limites e trava na sala do chefão', () => {
+    const e = novoEstado('facil')
+    expect(alvoDaCamera(e)).toBe(0)
+    e.x = 1000
+    expect(alvoDaCamera(e)).toBe(1000 - LARGURA / 2)
+    e.portaAberta = true
+    e.x = PORTA + 40
+    passo(e, SEM_ENTRADA, DT, 'facil', sorteioComSemente(1))
+    expect(e.naSala).toBe(true)
+    expect(alvoDaCamera(e)).toBe(PORTA)
+  })
+
+  it('a porta fechada barra o caminho até acharem bugs suficientes', () => {
+    const e = novoEstado('facil')
+    e.x = PORTA - 20
+    e.aparecidos = 0
+    rodar(e, 3, { direita: true })
+    expect(e.x).toBeLessThanOrEqual(PORTA - 12)
+    expect(e.portaAberta).toBe(false)
+    e.derrotados = metaDeBugs('facil')
+    rodar(e, 3, { direita: true })
+    expect(e.portaAberta).toBe(true)
+    expect(e.x).toBeGreaterThan(PORTA)
+  })
+
+  it('dentro da sala a porta fecha atrás: não dá para voltar', () => {
+    const e = novoEstado('facil')
+    e.portaAberta = true
+    e.x = PORTA + 40
+    rodar(e, 4, { esquerda: true })
+    expect(e.x).toBeGreaterThanOrEqual(PORTA + 12)
+  })
+
+  it('os monstros de cada zona só saem quando o jogador chega nela', () => {
+    const e = novoEstado('facil')
+    e.x = LARGURA * 2 + 20
+    rodar(e, 40)
+    expect(e.zonas[0]).toBe(cotaDaZona('facil', 0))
+    expect(e.zonas[2]).toBe(cotaDaZona('facil', 2))
+    expect(e.zonas[3]).toBe(0)
+  })
+
+  it('o coração devolve uma vida só a quem perdeu alguma', () => {
+    const e = novoEstado('facil')
+    const cx = e.coracoes[0]!
+    e.x = cx
+    passo(e, SEM_ENTRADA, DT, 'facil', sorteioComSemente(1))
+    expect(e.coracoes).toContain(cx)
+    e.vidas = 1
+    passo(e, SEM_ENTRADA, DT, 'facil', sorteioComSemente(1))
+    expect(e.vidas).toBe(2)
+    expect(e.coracoes).not.toContain(cx)
   })
 })
