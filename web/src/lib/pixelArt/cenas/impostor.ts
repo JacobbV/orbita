@@ -6,6 +6,7 @@ import { AREAS_ANDAVEIS, SALAS, TOTAL_TAREFAS, type Estado, type Retangulo } fro
 import { desenharPixels, prepararPixelado, ret, type Contexto } from '../canvas'
 import { halo, sombraDeContato } from '../iluminacao'
 import { TOKENS } from '../paleta'
+import { CONSOLE, INFECCAO, PALETAS, spriteDaGrade, type Grade } from './spritesPixelwright'
 
 // O jogo usa um mapa de 320×180; aqui o mundo é 2,25× maior (720×405) e a câmera de 480×270 segue o jogador.
 // Os corredores ficam mais largos que a escala pura, sempre em volta do eixo por onde os tripulantes andam.
@@ -97,16 +98,13 @@ function nomes(ctx: Contexto) {
 }
 
 function infeccao(ctx: Contexto, t: number) {
+  const sprite = spriteDaGrade(INFECCAO, PALETAS.nave)
   for (const s of SALAS) {
     const ox = r(s.area.x + 6 + ((s.id.length * 13) % 30))
     const oy = r(s.area.y + s.area.h - 12)
-    halo(ctx, ox + 8, oy + 3, 22, '80,220,110', 3, 0.12)
-    ret(ctx, ox, oy, 16, 5, '#2f9a4a')
-    ret(ctx, ox + 3, oy - 3, 10, 3, '#2f9a4a')
-    ret(ctx, ox + 6, oy + 5, 5, 5, '#2f9a4a')
-    ret(ctx, ox + 2, oy, 6, 2, '#6fe08a')
-    ret(ctx, ox + 5, oy - 3, 3, 1, '#a7f3d0')
-    if (Math.floor(t * 2 + ox) % 3 === 0) ret(ctx, ox + 10, oy + 1, 2, 2, '#a7f3d0')
+    halo(ctx, ox + 16, oy + 4, 30, '80,220,110', 3, 0.12)
+    ctx.drawImage(sprite, ox, oy - 8, sprite.width * 2, sprite.height * 2)
+    if (Math.floor(t * 2 + ox) % 3 === 0) ret(ctx, ox + 22, oy + 2, 2, 2, '#a7f3d0')
   }
 }
 
@@ -116,16 +114,10 @@ function consoles(ctx: Contexto, e: Estado) {
     const x = r(p.x)
     const y = r(p.y)
     const pisca = Math.floor(e.tempo * 3) % 2 === 0
-    sombraDeContato(ctx, x, y + 9, 18)
-    ret(ctx, x - 9, y - 8, 18, 16, TOKENS.contorno)
-    ret(ctx, x - 8, y - 7, 16, 14, '#4a5278')
-    ret(ctx, x - 8, y - 7, 16, 2, '#6c76a6')
-    ret(ctx, x - 6, y - 5, 12, 8, '#0f1330')
-    const tela = tf.feita ? '#46c46a' : pisca ? '#ffd25a' : '#d8a028'
-    ret(ctx, x - 5, y - 4, 10, 6, tela)
-    ret(ctx, x - 5, y - 4, 10, 1, tf.feita ? '#a7f3d0' : '#fff0a0')
-    ret(ctx, x - 6, y + 4, 4, 2, '#22d3ee')
-    if (!tf.feita) halo(ctx, x, y - 1, 18, '255,210,90', 3, 0.14)
+    const sprite = spriteDaGrade(CONSOLE[tf.feita ? 2 : pisca ? 0 : 1] as Grade, PALETAS.nave)
+    sombraDeContato(ctx, x, y + 14, 36)
+    ctx.drawImage(sprite, x - sprite.width, y - sprite.height + 8, sprite.width * 2, sprite.height * 2)
+    if (!tf.feita) halo(ctx, x, y - 4, 26, '255,210,90', 3, 0.14)
   })
 }
 

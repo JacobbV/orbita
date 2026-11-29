@@ -8,6 +8,7 @@ import { moldura } from '../hudPixel'
 import { halo, sombraDeContato } from '../iluminacao'
 import { PoolDeParticulas } from '../particulas'
 import { TOKENS } from '../paleta'
+import { BANDEIRINHA, BOLA_GRADE, PALETAS, spriteDaGrade } from './spritesPixelwright'
 
 export interface ArteDoFutebol {
   fundo: HTMLImageElement | null
@@ -156,6 +157,11 @@ export function desenharCenaDoFutebol(ctx: Contexto, e: Estado, particulas: Pool
   gramado(ctx)
   gol(ctx, 0)
   gol(ctx, 1)
+  // bandeirinhas de escanteio (Pixelwright), ondulando devagar
+  const bandeira = spriteDaGrade(BANDEIRINHA[Math.floor(t * 3) % 2] as readonly string[], PALETAS.bandeira)
+  for (const [cx, cy] of [[FX, FY], [FX + FW, FY], [FX, FY + FH], [FX + FW, FY + FH]] as const) {
+    ctx.drawImage(bandeira, cx - 4, cy - 28, bandeira.width * 2, bandeira.height * 2)
+  }
 
   // jogadores de trás para a frente
   const ordem = e.jogadores.map((j, i) => ({ j, i })).sort((a, b) => a.j.y - b.j.y)
@@ -183,17 +189,8 @@ export function desenharCenaDoFutebol(ctx: Contexto, e: Estado, particulas: Pool
   const v = Math.hypot(e.bola.vx, e.bola.vy)
   if (v > 40) for (let k = 1; k <= 4; k++) ret(ctx, bx - (e.bola.vx / v) * k * 5, by - 4 - (e.bola.vy / v) * k * 5, 4 - k > 1 ? 3 : 2, 3 - (k > 2 ? 1 : 0), `rgba(165,243,252,${0.55 - k * 0.11})`)
   sombraDeContato(ctx, bx, by + 2, 10, 'rgba(10,50,25,0.6)')
-  ctx.fillStyle = TOKENS.contorno
-  ctx.beginPath()
-  ctx.arc(bx, by - 4, 5, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#ffffff'
-  ctx.beginPath()
-  ctx.arc(bx, by - 4, 4, 0, Math.PI * 2)
-  ctx.fill()
-  ret(ctx, bx - 1, by - 6, 3, 3, '#1b1530')
-  ret(ctx, bx - 3, by - 3, 1, 1, '#9ca3c7')
-  ret(ctx, bx + 2, by - 2, 1, 1, '#9ca3c7')
+  const bola = spriteDaGrade(BOLA_GRADE, PALETAS.bola)
+  ctx.drawImage(bola, bx - 5, by - 9)
   particulas.desenhar(ctx)
   ctx.restore()
 
