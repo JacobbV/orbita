@@ -25,6 +25,8 @@ import type { NivelDoJogo, Sorteio } from '../../lib/jogos'
 
 interface Props {
   nivel: NivelDoJogo
+  /** Fase extra: a selva, com a dificuldade do nível difícil. */
+  fase?: 'selva' | undefined
   aoTerminar: (pontos: number, resumo: string) => void
   escolhas?: Escolhas
   sorteio?: Sorteio
@@ -81,12 +83,6 @@ function cenario(ctx: CanvasRenderingContext2D, tempo: number) {
 }
 
 const BASE = `${import.meta.env.BASE_URL}sprites/cacabugs/`
-/** Centros das luzinhas verdes do fundo (mundo inteiro, altura 44). */
-const LUZES = [40,82,166,207,249,292,334,378,420,502,544,564,606,690,731,775,816,858,902,944,1026,1068,1088,1130,1214,1255,1300,1340,1384,1426,1468,1550,1592,1612,1654,1738,1779,1821,1864,1906,1950,1992,2074,2116,2136,2178,2262,2303,2347,2388,2430,2474,2516]
-
-/** Esgoto ao fundo (só um na fase, num trecho livre da parede). */
-const ESGOTO_X = 1253
-
 const TOCHAS: Array<[number, number]> = [[96, 40], [200, 69], [80, 100], [276, 11], [176, 141]]
 // Piscada do chefão: quadros da folha (0 = olho aberto, 3 a 5 = fechando e abrindo) e quanto dura cada passo.
 const PISCADA = [0, 0, 0, 0, 0, 3, 4, 5, 0, 0, 0, 0]
@@ -94,8 +90,12 @@ const PISCADA = [0, 0, 0, 0, 0, 3, 4, 5, 0, 0, 0, 0]
 interface Arte {
   /** Moldura do HUD (320×180). */
   fundo: HTMLImageElement | null
-  /** Fase inteira, 2560×180. */
+  /** Chão e plataformas da fase inteira, 2560×180, com fundo transparente. */
   fase: HTMLImageElement | null
+  /** Camadas do parallax: longe (anda devagar), meio e frente (passa por cima de tudo). */
+  longe: HTMLImageElement | null
+  meio: HTMLImageElement | null
+  frente: HTMLImageElement | null
   escada: HTMLImageElement | null
   esgoto: HTMLImageElement | null
   tocha: HTMLImageElement | null
@@ -132,8 +132,29 @@ function brilho(ctx: CanvasRenderingContext2D, x: number, y: number, raio: numbe
   }
 }
 
+/** Desenha uma camada de 320 px repetida e espelhada de um em um, para não aparecer emenda. */
+function faixaDeParallax(ctx: CanvasRenderingContext2D, img: HTMLImageElement, deslocamento: number) {
+  const base = Math.floor(deslocamento / LARGURA)
+  const x0 = Math.round(base * LARGURA - deslocamento)
+  for (let i = 0; i < 2; i++) {
+    const x = x0 + i * LARGURA
+    if ((base + i) % 2 === 0) {
+      ctx.drawImage(img, x, 0)
+    } else {
+      ctx.save()
+      ctx.translate(x + LARGURA, 0)
+      ctx.scale(-1, 1)
+      ctx.drawImage(img, 0, 0)
+      ctx.restore()
+    }
+  }
+}
+
 /** Caça-bugs: tiro com rolagem lateral. Atire só nos monstros com erro de código. */
-export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }: Props) {
+// Cada nível tem um cenário: fácil = caverna, médio = espaço, difícil = gelo.
+const TEMA_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'caverna', medio: 'espaco', dificil: 'gelo' }
+
+export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.random }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const estado = useRef<Estado>(novoEstado(nivel))
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA })
@@ -184,10 +205,14 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     let quadro = 0
     let ultimo = performance.now()
     let acumulado = 0
-    const arte: Arte = { fundo: null, fase: null, escada: null, esgoto: null, tocha: null, chefe: null }
+    const arte: Arte = { fundo: null, fase: null, longe: null, meio: null, frente: null, escada: null, esgoto: null, tocha: null, chefe: null }
     const camera = { atual: 0, pronta: false }
+    const tema = fase === 'selva' ? 'selva' : TEMA_DO_NIVEL[nivel]
     carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
-    carregar(`${BASE}fase.png`, (i) => (arte.fase = i))
+    carregar(`${BASE}${tema}/mundo.png`, (i) => (arte.fase = i))
+    carregar(`${BASE}${tema}/fundo.png`, (i) => (arte.longe = i))
+    carregar(`${BASE}${tema}/meio.png`, (i) => (arte.meio = i))
+    carregar(`${BASE}${tema}/frente.png`, (i) => (arte.frente = i))
     carregar(`${BASE}esgoto.png`, (i) => (arte.esgoto = i))
     carregar(`${BASE}escada.png`, (i) => (arte.escada = i))
     carregar(`${BASE}tocha.png`, (i) => (arte.tocha = i))
@@ -214,13 +239,15 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     }
 
     function pintar(c: CanvasRenderingContext2D, e: Estado) {
-      const novo = !!(arte.fase && arte.fundo)
+      const novo = !!(arte.fase && arte.fundo && arte.longe && arte.meio && arte.frente)
       // câmera: segue o jogador, com suavidade, e trava na sala do chefão
       const alvo = alvoDaCamera(e)
       camera.atual = camera.pronta ? camera.atual + (alvo - camera.atual) * 0.12 : alvo
       camera.pronta = true
       const cam = Math.round(camera.atual)
       if (novo) {
+        faixaDeParallax(c, arte.longe!, cam * 0.15)
+        faixaDeParallax(c, arte.meio!, cam * 0.45)
         c.drawImage(arte.fase!, cam, 0, LARGURA, ALTURA, 0, 0, LARGURA, ALTURA)
         if (arte.tocha) {
           for (let tela = 0; tela < TELAS; tela++) {
@@ -233,14 +260,6 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
             })
           }
         }
-        // esgoto ao fundo: apagado, com olhos vermelhos que piscam de vez em quando
-        if (arte.esgoto) {
-          const ex = ESGOTO_X - cam
-          if (ex > -34 && ex < LARGURA + 2) {
-            const pisca = e.tempo % 3.4 > 3.24 ? 32 : 0
-            c.drawImage(arte.esgoto, pisca, 0, 32, 36, ex, CHAO - 36, 32, 36)
-          }
-        }
         // escadas de madeira: o fundo não as traz mais, elas valem de verdade
         if (arte.escada) {
           for (const es of ESCADAS) {
@@ -251,20 +270,6 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
             }
           }
         }
-        // luzinhas verdes respirando, com fumacinha subindo em volta
-        LUZES.forEach((lx, i) => {
-          const mx = lx - cam
-          if (mx < -20 || mx > LARGURA + 20) return
-          const pulso = 0.5 + 0.5 * Math.sin(e.tempo * 2.2 + i * 1.7)
-          brilho(c, mx, 44, 12 + pulso * 4, '90,255,170', 0.04 + pulso * 0.05)
-          for (let k = 0; k < 3; k++) {
-            const fase = (e.tempo * 0.45 + k / 3 + i * 0.37) % 1
-            const fx = mx + Math.round(Math.sin(fase * 7 + k * 2 + i) * 3) + (k - 1) * 3
-            const fy = 40 - Math.round(fase * 22)
-            c.fillStyle = `rgba(150,255,200,${(1 - fase) * 0.35})`
-            c.fillRect(fx, fy, fase < 0.5 ? 2 : 1, fase < 0.5 ? 2 : 1)
-          }
-        })
         // porta da sala do chefão: fechada até achar bugs; fecha de novo atrás de quem entra
         const px = PORTA - cam
         if (px > -20 && px < LARGURA + 20) {
@@ -342,6 +347,8 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
         c.fillStyle = '#505064'
         c.fillRect(jx + e.direcao * 6 - (e.direcao === -1 ? 6 : 0), e.y - 10, 6, 2)
       }
+      // primeiro plano: passa por cima do jogador, mais rápido que a câmera
+      if (novo) faixaDeParallax(c, arte.frente!, cam * 1.3)
       // HUD
       if (novo) {
         c.drawImage(arte.fundo!, 2, 0, 120, 21, 2, 0, 120, 21)
@@ -390,7 +397,7 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
 
     quadro = requestAnimationFrame(ciclo)
     return () => cancelAnimationFrame(quadro)
-  }, [nivel, sorteio, cores])
+  }, [nivel, fase, sorteio, cores])
 
   function segurar(k: keyof Entrada, valor: boolean) {
     entrada.current[k] = valor
