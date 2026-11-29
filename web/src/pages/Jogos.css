@@ -643,3 +643,13 @@
   flex-direction: column;
   gap: 8px;
 }
+
+.forca-cena {
+  width: min(100%, 960px);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  image-rendering: pixelated;
+  border: 2px solid var(--borda);
+  border-radius: 8px;
+  background: #0b0e1f;
+}
