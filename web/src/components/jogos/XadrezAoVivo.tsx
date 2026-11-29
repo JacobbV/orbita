@@ -1,208 +1,125 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { coresDoMini } from '../../arte/escola-boneco'
+import type { Escolhas } from '../../arte/avatar'
+import type { CanalDosJogos } from '../../lib/ao-vivo'
+import { avatarPadrao } from '../../lib/avatar'
 import { aplicar, emXeque, estadoInicial, lancesLegais, situacao, type Cor, type Estado, type Lance } from '../../lib/xadrez'
-import { aplicarLanceDoColega, entrarNoXadrez, podarOfertas, type CanalDoXadrez, type Oferta } from '../../lib/xadrez-ao-vivo'
+import { aplicarLanceDoColega, lerLance } from '../../lib/xadrez-ao-vivo'
 import { Peca, Tabuleiro } from './Tabuleiro'
+import { Saguao } from './Saguao'
+import { useSaguao, type PartidaAoVivo } from './useSaguao'
 
 interface Props {
   meuId: string
   apelido: string
+  escolhas?: Escolhas
   aoSair: () => void
-}
-
-interface Adversario {
-  id: string
-  apelido: string
-}
-
-interface Partida {
-  id: string
-  adversario: Adversario
-  minhaCor: Cor
 }
 
 const NOME_DA_EQUIPE: Record<Cor, string> = { b: 'Sol', p: 'Gelo' }
 
-function novoId(): string {
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+interface Ouvinte {
+  aoLance: (bruto: unknown) => void
+  aoSair: (id: string, quem: string) => void
 }
 
 /** Xadrez ao vivo contra um colega: quem cria o desafio joga de Sol e começa. */
-export function XadrezAoVivo({ meuId, apelido, aoSair }: Props) {
-  const canal = useRef<CanalDoXadrez | null>(null)
-  const ofertas = useRef(new Map<string, Oferta>())
-  const meuDesafio = useRef<string | null>(null)
-  const partidaRef = useRef<Partida | null>(null)
-  const estadoRef = useRef<Estado>(estadoInicial())
-  const lanceNumero = useRef(0)
+export function XadrezAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
+  const ouvinte = useRef<Ouvinte | null>(null)
+  const registrar = useCallback((o: Ouvinte | null) => {
+    ouvinte.current = o
+  }, [])
+  const [minhasCores] = useState(() => coresDoMini(escolhas ?? avatarPadrao('aluno')))
+  const saguao = useSaguao('xadrez', meuId, apelido, minhasCores, {
+    aoLance: (b) => ouvinte.current?.aoLance(b),
+    aoEstado: () => {},
+    aoEntrada: () => {},
+    aoSair: (id, quem) => ouvinte.current?.aoSair(id, quem),
+  })
 
-  const [lista, setLista] = useState<Oferta[]>([])
-  const [esperando, setEsperando] = useState<string | null>(null)
-  const [partida, setPartida] = useState<Partida | null>(null)
+  if (!saguao.partida) {
+    return (
+      <Saguao
+        nota="Jogue contra um colega de verdade. Quem cria o desafio joga de Sol (dourado) e começa. Partida ao vivo não vale pontos e não é guardada."
+        lista={saguao.lista}
+        esperando={saguao.esperando}
+        aoCriar={saguao.criar}
+        aoCancelar={saguao.cancelar}
+        aoAceitar={saguao.aceitar}
+        aoSair={aoSair}
+      />
+    )
+  }
+  return <PartidaDeXadrez key={saguao.partida.id} partida={saguao.partida} apelido={apelido} canal={saguao.enviar} registrar={registrar} aoVoltar={saguao.encerrar} />
+}
+
+function PartidaDeXadrez({
+  partida,
+  apelido,
+  canal,
+  registrar,
+  aoVoltar,
+}: {
+  partida: PartidaAoVivo
+  apelido: string
+  canal: () => CanalDosJogos | null
+  registrar: (o: Ouvinte | null) => void
+  aoVoltar: (avisar: boolean) => void
+}) {
+  const minhaCor: Cor = partida.dono ? 'b' : 'p'
+  const outraCor: Cor = partida.dono ? 'p' : 'b'
+  const estadoRef = useRef<Estado | null>(null)
+  const lanceNumero = useRef(0)
   const [estado, setEstado] = useState<Estado>(estadoInicial)
+  useEffect(() => {
+    estadoRef.current = estado
+  }, [estado])
   const [selecionada, setSelecionada] = useState<number | null>(null)
   const [ultimo, setUltimo] = useState<Lance | null>(null)
   const [saiu, setSaiu] = useState(false)
 
-  const comecar = useCallback((p: Partida) => {
-    partidaRef.current = p
-    estadoRef.current = estadoInicial()
-    lanceNumero.current = 0
-    setEstado(estadoRef.current)
-    setSelecionada(null)
-    setUltimo(null)
-    setSaiu(false)
-    setPartida(p)
-  }, [])
-
   useEffect(() => {
-    const c = entrarNoXadrez(meuId, {
-      aoOferta: (o) => {
-        ofertas.current.set(o.id, o)
-      },
-      aoCancelar: (id) => {
-        ofertas.current.delete(id)
-      },
-      aoAceite: (oferta, quem, outroApelido, com) => {
-        if (partidaRef.current) return
-        // Alguém aceitou o meu desafio: o primeiro vence e recebe a confirmação.
-        if (oferta === meuDesafio.current && com === null) {
-          const id = meuDesafio.current
-          meuDesafio.current = null
-          setEsperando(null)
-          c.cancelar(id)
-          c.aceitar(id, apelido, quem)
-          comecar({ id, adversario: { id: quem, apelido: outroApelido }, minhaCor: 'b' })
-          return
-        }
-        // Quem fez o desafio confirmou que escolheu a mim.
-        if (com === meuId && ofertas.current.has(oferta)) {
-          ofertas.current.delete(oferta)
-          comecar({ id: oferta, adversario: { id: quem, apelido: outroApelido }, minhaCor: 'p' })
-        }
-      },
-      aoLance: (l) => {
-        const p = partidaRef.current
-        if (!p || l.partida !== p.id || l.quem !== p.adversario.id) return
+    registrar({
+      aoLance: (bruto) => {
+        const l = lerLance(bruto)
+        if (!l || l.partida !== partida.id || l.quem !== partida.adversario.id) return
         const e = estadoRef.current
-        if (e.vez === p.minhaCor || l.n !== lanceNumero.current + 1) return
+        if (!e || e.vez === minhaCor || l.n !== lanceNumero.current + 1) return
         const r = aplicarLanceDoColega(e, l)
         if (!r) return
-        estadoRef.current = r.estado
-        lanceNumero.current = l.n
+          lanceNumero.current = l.n
         setEstado(r.estado)
         setUltimo(r.lance)
         setSelecionada(null)
       },
       aoSair: (id, quem) => {
-        const p = partidaRef.current
-        if (p && p.id === id && p.adversario.id === quem) setSaiu(true)
+        if (id === partida.id && quem === partida.adversario.id) setSaiu(true)
       },
     })
-    canal.current = c
-    const faxina = setInterval(() => {
-      podarOfertas(ofertas.current, performance.now())
-      setLista([...ofertas.current.values()].sort((a, b) => a.apelido.localeCompare(b.apelido)))
-    }, 1500)
-    const sinal = setInterval(() => {
-      if (meuDesafio.current) c.oferecer(meuDesafio.current, apelido)
-    }, 3000)
-    return () => {
-      clearInterval(faxina)
-      clearInterval(sinal)
-      if (meuDesafio.current) c.cancelar(meuDesafio.current)
-      if (partidaRef.current) c.sair(partidaRef.current.id)
-      c.fechar()
-    }
-  }, [meuId, apelido, comecar])
+    return () => registrar(null)
+  }, [partida, minhaCor, registrar])
 
-  function criarDesafio() {
-    const id = novoId()
-    meuDesafio.current = id
-    setEsperando(id)
-    canal.current?.oferecer(id, apelido)
-  }
-
-  function cancelarDesafio() {
-    if (meuDesafio.current) canal.current?.cancelar(meuDesafio.current)
-    meuDesafio.current = null
-    setEsperando(null)
-  }
-
-  function aceitar(o: Oferta) {
-    canal.current?.aceitar(o.id, apelido, null)
-  }
-
-  const fim = useMemo(() => situacao(estado), [estado])
-  const xeque = useMemo(() => fim === 'jogando' && emXeque(estado), [estado, fim])
-
-  function voltarAoSalao() {
-    if (partidaRef.current && !fim && !saiu) canal.current?.sair(partidaRef.current.id)
-    partidaRef.current = null
-    setPartida(null)
-    setSaiu(false)
-  }
-
-  const minhaVez = partida !== null && fim === 'jogando' && !saiu && estado.vez === partida.minhaCor
+  const fim = situacao(estado)
+  const xeque = fim === 'jogando' && emXeque(estado)
+  const minhaVez = fim === 'jogando' && !saiu && estado.vez === minhaCor
   const legais = minhaVez && selecionada !== null ? lancesLegais(estado, selecionada) : []
 
   function clicar(i: number) {
-    if (!partida || !minhaVez) return
+    if (!minhaVez) return
     const peca = estado.tabuleiro[i]
     const lance = legais.find((l) => l.para === i && (!l.promocao || l.promocao === 'q'))
     if (lance) {
       const proximo = aplicar(estado, lance)
       lanceNumero.current += 1
-      estadoRef.current = proximo
-      canal.current?.lance(partida.id, lanceNumero.current, lance)
+      canal()?.lance(partida.id, lanceNumero.current, lance)
       setEstado(proximo)
       setUltimo(lance)
       setSelecionada(null)
       return
     }
-    setSelecionada(peca && peca.cor === partida.minhaCor ? i : null)
+    setSelecionada(peca && peca.cor === minhaCor ? i : null)
   }
 
-  if (!partida) {
-    return (
-      <div className="xadrez-lobby">
-        <p className="jogos-nota">Jogue contra um colega de verdade. Quem cria o desafio joga de Sol (dourado) e começa. Partida ao vivo não vale pontos e não é guardada.</p>
-        {esperando ? (
-          <div className="jogos-acoes">
-            <p aria-live="polite">Esperando um colega aceitar o seu desafio…</p>
-            <button type="button" className="botao" onClick={cancelarDesafio}>
-              Cancelar desafio
-            </button>
-          </div>
-        ) : (
-          <div className="jogos-acoes">
-            <button type="button" className="botao botao-primario" onClick={criarDesafio}>
-              Criar desafio
-            </button>
-          </div>
-        )}
-        <h3>Desafios abertos</h3>
-        {lista.length === 0 ? (
-          <p>Nenhum colega desafiando agora. Crie um desafio e espere.</p>
-        ) : (
-          <ul className="xadrez-desafios">
-            {lista.map((o) => (
-              <li key={o.id}>
-                <span>{o.apelido}</span>
-                <button type="button" className="botao" disabled={esperando !== null} onClick={() => aceitar(o)}>
-                  Aceitar
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <button type="button" className="botao" onClick={aoSair}>
-          Voltar aos jogos
-        </button>
-      </div>
-    )
-  }
-
-  const outraCor: Cor = partida.minhaCor === 'b' ? 'p' : 'b'
   const mensagem = saiu
     ? `${partida.adversario.apelido} saiu da partida. Você venceu!`
     : fim === 'xeque-mate'
@@ -231,14 +148,14 @@ export function XadrezAoVivo({ meuId, apelido, aoSair }: Props) {
     <div className="xadrez">
       <div className="xadrez-jogadores">
         {cartao(outraCor, partida.adversario.apelido)}
-        {cartao(partida.minhaCor, `${apelido} (você)`)}
+        {cartao(minhaCor, `${apelido} (você)`)}
       </div>
       <p className="jogo-placar" aria-live="polite">
         {mensagem}
       </p>
-      <Tabuleiro estado={estado} selecionada={selecionada} legais={legais} ultimo={ultimo} aoClicar={clicar} virado={partida.minhaCor === 'p'} />
+      <Tabuleiro estado={estado} selecionada={selecionada} legais={legais} ultimo={ultimo} aoClicar={clicar} virado={minhaCor === 'p'} />
       <div className="jogos-acoes">
-        <button type="button" className="botao" onClick={voltarAoSalao}>
+        <button type="button" className="botao" onClick={() => aoVoltar(fim === 'jogando' && !saiu)}>
           {fim !== 'jogando' || saiu ? 'Voltar ao saguão' : 'Desistir e sair'}
         </button>
       </div>
