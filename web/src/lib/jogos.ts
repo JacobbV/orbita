@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 // As regras e as pontuações são puras (testáveis); o banco guarda só a melhor
 // pontuação de cada aluno. Jogo não dá XP nem nota.
 
-export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor'
+export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor' | 'castelo'
 export type NivelDoJogo = 'facil' | 'medio' | 'dificil'
 
 export const NIVEIS: NivelDoJogo[] = ['facil', 'medio', 'dificil']
@@ -23,6 +23,7 @@ export const CATEGORIAS: Array<{ id: CategoriaDoJogo; nome: string }> = [
 ]
 export const CATEGORIA_DO_JOGO: Record<JogoId, CategoriaDoJogo> = {
   'caca-bugs': 'acao',
+  castelo: 'acao',
   impostor: 'misterio',
   futebol: 'esporte',
   xadrez: 'estrategia',
@@ -45,6 +46,12 @@ export const JOGOS: InfoDoJogo[] = [
     nome: 'Caça-bugs',
     descricao: 'Atire nos monstros que carregam código com erro e derrote o chefão do planeta.',
     niveis: { facil: '8 monstros, chefão fraco', medio: '12 monstros, mais rápido', dificil: '16 monstros, bem rápido' },
+  },
+  {
+    id: 'castelo',
+    nome: 'Castelo do Código',
+    descricao: 'Explore as salas de um castelo em ruínas, golpeie monstros, abra as portas e derrote o Guardião do Loop.',
+    niveis: { facil: '4 vidas, Guardião fraco', medio: '3 vidas, monstros mais rápidos', dificil: '3 vidas, Guardião forte e monstros bem rápidos' },
   },
   {
     id: 'impostor',

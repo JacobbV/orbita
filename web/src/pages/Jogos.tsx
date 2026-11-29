@@ -6,6 +6,7 @@ import { Avatar } from '../components/Avatar'
 import type { Escolhas } from '../arte/avatar'
 import { carregarAvatar, carregarAvatarNinja } from '../lib/avatar'
 import { CacaBugs } from '../components/jogos/CacaBugs'
+import { Castelo } from '../components/jogos/Castelo'
 import { CacaPalavras } from '../components/jogos/CacaPalavras'
 import { Futebol } from '../components/jogos/Futebol'
 import { Impostor } from '../components/jogos/Impostor'
@@ -390,6 +391,7 @@ function CartaoAoVivo({ v, desligado, ninja, aoEntrar }: { v: (typeof AO_VIVO)[n
 function Jogo({ partida, aoTerminar, escolhas, apelido }: { partida: Partida; aoTerminar: (pontos: number, resumo: string) => void; escolhas: Escolhas | null; apelido: string }) {
   if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'futebol') return <Futebol nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
+  if (partida.jogo === 'castelo') return <Castelo nivel={partida.nivel} aoTerminar={aoTerminar} />
   if (partida.jogo === 'impostor') return <Impostor nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'xadrez') return <Xadrez nivel={partida.nivel} aoTerminar={aoTerminar} apelido={apelido} />
   if (partida.jogo === 'memoria') return <Memoria nivel={partida.nivel} aoTerminar={aoTerminar} />
