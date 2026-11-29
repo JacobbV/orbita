@@ -42,6 +42,8 @@ import './Jogos.css'
 interface Partida {
   jogo: JogoId
   nivel: NivelDoJogo
+  /** Fase extra do Caça-bugs (selva): vale como difícil no ranking. */
+  fase?: 'selva' | undefined
   /** Muda a cada nova partida, para o jogo recomeçar do zero. */
   numero: number
 }
@@ -49,6 +51,7 @@ interface Partida {
 interface Fim {
   jogo: JogoId
   nivel: NivelDoJogo
+  fase?: 'selva' | undefined
   pontos: number
   resumo: string
   salvo: ResultadoSalvo | null
@@ -69,6 +72,15 @@ const AO_VIVO = [
   { id: 'xadrez' as const, nome: 'Xadrez ao vivo', categoria: 'estrategia' as CategoriaDoJogo, arte: 'xadrez', texto: 'Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.' },
   { id: 'futebol' as const, nome: 'Futebol ao vivo', categoria: 'esporte' as CategoriaDoJogo, arte: 'futebol', texto: 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.' },
 ]
+
+/** A próxima fase depois de uma partida: o próximo nível, ou a selva (fase extra do Caça-bugs) depois do difícil. */
+function proximaFase(fim: Fim): { nivel: NivelDoJogo; fase?: 'selva'; rotulo: string } | null {
+  if (fim.pontos <= 0) return null
+  if (fim.jogo === 'caca-bugs' && fim.nivel === 'dificil' && !fim.fase) return { nivel: 'dificil', fase: 'selva', rotulo: 'Selva' }
+  const proximo = PROXIMO_NIVEL[fim.nivel]
+  if (!proximo || fim.fase) return null
+  return { nivel: proximo, rotulo: NOME_DO_NIVEL[proximo] }
+}
 
 const PROXIMO_NIVEL: Record<NivelDoJogo, NivelDoJogo | null> = { facil: 'medio', medio: 'dificil', dificil: null }
 
@@ -126,7 +138,7 @@ export function Jogos() {
     async (p: Partida, pontos: number, resumo: string) => {
       if (terminadas.current.has(p.numero)) return
       terminadas.current.add(p.numero)
-      const base: Fim = { jogo: p.jogo, nivel: p.nivel, pontos, resumo, salvo: null, erro: null }
+      const base: Fim = { jogo: p.jogo, nivel: p.nivel, fase: p.fase, pontos, resumo, salvo: null, erro: null }
       setMenu(false)
       setFim(base)
       if (!guarda || pontos <= 0) return
@@ -141,10 +153,10 @@ export function Jogos() {
     [guarda, recarregar],
   )
 
-  function iniciar(jogo: JogoId, nivel: NivelDoJogo) {
+  function iniciar(jogo: JogoId, nivel: NivelDoJogo, fase?: 'selva') {
     setFim(null)
     setMenu(false)
-    setPartida((p) => ({ jogo, nivel, numero: (p?.numero ?? 0) + 1 }))
+    setPartida((p) => ({ jogo, nivel, fase, numero: (p?.numero ?? 0) + 1 }))
   }
 
   function voltarAoModoJogo() {
@@ -193,7 +205,7 @@ export function Jogos() {
             </button>
             <p className="mj-titulo pixel">
               {emJogo}
-              {partida && !aoVivo && <span className="jogos-nivel">{NOME_DO_NIVEL[partida.nivel]}</span>}
+              {partida && !aoVivo && <span className="jogos-nivel">{NOME_DO_NIVEL[partida.nivel]}{partida.fase ? ' · Selva' : ''}</span>}
             </p>
             {botaoTelaCheia}
           </>
@@ -238,7 +250,7 @@ export function Jogos() {
                   <button type="button" className="botao botao-primario" onClick={() => setMenu(false)}>
                     Continuar jogando
                   </button>
-                  <button type="button" className="botao" onClick={() => iniciar(partida.jogo, partida.nivel)}>
+                  <button type="button" className="botao" onClick={() => iniciar(partida.jogo, partida.nivel, partida.fase)}>
                     Recomeçar
                   </button>
                   <button type="button" className="botao" onClick={voltarAoModoJogo}>
@@ -253,8 +265,9 @@ export function Jogos() {
               <Resultado
                 fim={fim}
                 guarda={guarda}
-                aoJogarDeNovo={() => iniciar(fim.jogo, fim.nivel)}
-                aoProximoNivel={PROXIMO_NIVEL[fim.nivel] && fim.pontos > 0 ? () => iniciar(fim.jogo, PROXIMO_NIVEL[fim.nivel] as NivelDoJogo) : null}
+                aoJogarDeNovo={() => iniciar(fim.jogo, fim.nivel, fim.fase)}
+                aoProximoNivel={proximaFase(fim) ? () => iniciar(fim.jogo, proximaFase(fim)?.nivel ?? fim.nivel, proximaFase(fim)?.fase) : null}
+                rotuloProximo={proximaFase(fim)?.rotulo ?? null}
                 aoVerRanking={guarda ? () => verRanking(fim.jogo, fim.nivel) : null}
                 aoSair={voltarAoModoJogo}
               />
@@ -389,7 +402,7 @@ function CartaoAoVivo({ v, desligado, ninja, aoEntrar }: { v: (typeof AO_VIVO)[n
 }
 
 function Jogo({ partida, aoTerminar, escolhas, apelido }: { partida: Partida; aoTerminar: (pontos: number, resumo: string) => void; escolhas: Escolhas | null; apelido: string }) {
-  if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
+  if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} fase={partida.fase} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'futebol') return <Futebol nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'castelo') return <Castelo nivel={partida.nivel} aoTerminar={aoTerminar} />
   if (partida.jogo === 'impostor') return <Impostor nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
@@ -404,6 +417,7 @@ function Resultado({
   guarda,
   aoJogarDeNovo,
   aoProximoNivel,
+  rotuloProximo,
   aoVerRanking,
   aoSair,
 }: {
@@ -411,14 +425,15 @@ function Resultado({
   guarda: boolean
   aoJogarDeNovo: () => void
   aoProximoNivel: (() => void) | null
+  rotuloProximo: string | null
   aoVerRanking: (() => void) | null
   aoSair: () => void
 }) {
-  const proximo = PROXIMO_NIVEL[fim.nivel]
   return (
     <section className="cartao mj-caixa jogos-resultado" aria-label="Resultado da partida" aria-live="polite">
       <h2>
         {nomeDoJogo(fim.jogo)} · {NOME_DO_NIVEL[fim.nivel]}
+        {fim.fase ? ' · Selva' : ''}
       </h2>
       <p className="jogos-pontos pixel">{fim.pontos} pontos</p>
       <p>{fim.resumo}</p>
@@ -434,9 +449,9 @@ function Resultado({
         <button type="button" className="botao botao-primario" onClick={aoJogarDeNovo}>
           Jogar de novo
         </button>
-        {aoProximoNivel && proximo && (
+        {aoProximoNivel && rotuloProximo && (
           <button type="button" className="botao" onClick={aoProximoNivel}>
-            Próxima fase: {NOME_DO_NIVEL[proximo]}
+            Próxima fase: {rotuloProximo}
           </button>
         )}
         {aoVerRanking && (
