@@ -12,6 +12,25 @@ export type NivelDoJogo = 'facil' | 'medio' | 'dificil'
 export const NIVEIS: NivelDoJogo[] = ['facil', 'medio', 'dificil']
 export const NOME_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
 
+/** Categorias da sala de jogos. Para um jogo novo, escolha uma (ou crie outra aqui). */
+export type CategoriaDoJogo = 'acao' | 'esporte' | 'estrategia' | 'misterio' | 'palavras'
+export const CATEGORIAS: Array<{ id: CategoriaDoJogo; nome: string }> = [
+  { id: 'acao', nome: 'Ação' },
+  { id: 'esporte', nome: 'Esporte' },
+  { id: 'estrategia', nome: 'Estratégia' },
+  { id: 'misterio', nome: 'Mistério' },
+  { id: 'palavras', nome: 'Palavras e memória' },
+]
+export const CATEGORIA_DO_JOGO: Record<JogoId, CategoriaDoJogo> = {
+  'caca-bugs': 'acao',
+  impostor: 'misterio',
+  futebol: 'esporte',
+  xadrez: 'estrategia',
+  memoria: 'palavras',
+  forca: 'palavras',
+  'caca-palavras': 'palavras',
+}
+
 export interface InfoDoJogo {
   id: JogoId
   nome: string
