@@ -134,6 +134,7 @@ function PartidaDeFutebol({
       ArrowUp: 'cima', w: 'cima', W: 'cima',
       ArrowDown: 'baixo', s: 'baixo', S: 'baixo',
       ' ': 'chute', x: 'chute', X: 'chute',
+      z: 'passe', Z: 'passe',
     }
     const aperta = (valor: boolean) => (ev: KeyboardEvent) => {
       const k = teclas[ev.key]
@@ -249,12 +250,17 @@ function PartidaDeFutebol({
           Fim de jogo. {resultado}
         </p>
       )}
-      <div className="cacabugs-controles" role="group" aria-label="Controles">
-        {botao('esquerda', '◀')}
-        {botao('cima', '▲')}
-        {botao('baixo', '▼')}
-        {botao('direita', '▶')}
-        {botao('chute', 'Chutar')}
+      <div className="futebol-controles" role="group" aria-label="Controles">
+        <div className="futebol-cruzeta">
+          <span className="futebol-cima">{botao('cima', '▲')}</span>
+          <span className="futebol-esquerda">{botao('esquerda', '◀')}</span>
+          <span className="futebol-direita">{botao('direita', '▶')}</span>
+          <span className="futebol-baixo">{botao('baixo', '▼')}</span>
+        </div>
+        <div className="futebol-acoes">
+          {botao('chute', 'Chutar')}
+          {botao('passe', 'Passar')}
+        </div>
       </div>
       <div className="jogos-acoes">
         <button type="button" className="botao" onClick={() => aoVoltar(!acabou)}>

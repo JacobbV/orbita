@@ -337,6 +337,58 @@
   touch-action: none;
 }
 
+/* Controles do Futebol no celular: cruzeta num canto e Chutar/Passar no outro */
+.futebol-controles {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 420px);
+  touch-action: none;
+}
+
+.futebol-cruzeta {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 4px;
+}
+
+.futebol-cruzeta > span {
+  display: contents;
+}
+
+.futebol-cruzeta .futebol-cima > button {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.futebol-cruzeta .futebol-esquerda > button {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.futebol-cruzeta .futebol-direita > button {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.futebol-cruzeta .futebol-baixo > button {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.futebol-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.futebol-acoes .cacabugs-botao {
+  min-width: 104px;
+  min-height: 64px;
+}
+
 /* Xadrez */
 .xadrez {
   display: flex;

@@ -103,4 +103,23 @@ describe('Futebol espacial', () => {
     expect(pontosDoFutebol('facil', 1, 1)).toBe(200)
     expect(pontosDoFutebol('medio', 0, 2)).toBe(0)
   })
+
+  it('passar manda a bola mais devagar para um colega, não para o gol', () => {
+    const e = novoEstado()
+    e.pausa = 0
+    const j = e.jogadores[0]!
+    j.x = 100
+    j.y = 60
+    j.fx = 1
+    j.fy = 0
+    e.bola = { x: 104, y: 60, vx: 0, vy: 0 }
+    passo(e, { ...SEM_ENTRADA, passe: true }, DT, 'facil', sorteioComSemente(1))
+    const v = Math.hypot(e.bola.vx, e.bola.vy)
+    expect(v).toBeGreaterThan(80)
+    expect(v).toBeLessThan(150)
+    // o colega mais bem posicionado fica na direção do passe
+    const colegas = e.jogadores.filter((c) => c.equipe === 'sol' && c !== j)
+    const alvo = colegas.reduce((a, b) => (Math.abs(Math.atan2(b.y - j.y, b.x - j.x)) < Math.abs(Math.atan2(a.y - j.y, a.x - j.x)) ? b : a))
+    expect(Math.sign(e.bola.vy)).toBe(Math.sign(alvo.y - j.y))
+  })
 })
