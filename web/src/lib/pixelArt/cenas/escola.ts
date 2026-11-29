@@ -3,6 +3,7 @@
 // Desenhada por cima do mapa já pintado (arte/escola.ts); não mexe em colisão nem em movimento.
 import { montarGrade, portaDa, salasDo, TILE, type Andar } from '../../../arte/escola'
 import type { Contexto } from '../canvas'
+import { LUMINARIA, PALETAS, spriteDaGrade } from './spritesPixelwright'
 
 /** Feixe de luz que sai da porta e se abre em leque; `para` é a direção do corredor. */
 function feixe(ctx: Contexto, x: number, y: number, para: 'cima' | 'baixo', cor = '255,212,121') {
@@ -46,6 +47,9 @@ export function aplicarLuzesDaEscola(ctx: Contexto, andar: Andar) {
     const [px, py] = portaDa(sala)
     if (sala.porta === 'sul') feixe(ctx, px * TILE - 2, py * TILE + TILE, 'baixo')
     else feixe(ctx, px * TILE - 2, py * TILE, 'cima')
+    // luminária (Pixelwright) na parede, ao lado da porta
+    const lamp = spriteDaGrade(LUMINARIA, PALETAS.escola)
+    ctx.drawImage(lamp, (px + 1) * TILE + 4, py * TILE + 4)
     // vinheta suave nos cantos de dentro
     ctx.fillStyle = 'rgba(27,21,48,0.12)'
     ctx.fillRect(x, y, 2, h)

@@ -148,7 +148,10 @@ export const BANDEIRINHA: Grade[] = [
   ],
 ]
 
-export const PALETAS = { nave: NAVE, bola: BOLA, bandeira: BANDEIRA }
+/** Luminária de parede ao lado da porta das salas acesas, 8×7 (projeto "Escola virtual"). */
+export const LUMINARIA: Grade = ['..oooo..', '.ommmmo.', '.olhhlo.', '.olhhlo.', '.owllwo.', '.ommmmo.', '..oooo..']
+
+export const PALETAS = { nave: NAVE, bola: BOLA, bandeira: BANDEIRA, escola: { o: '#1d1922', m: '#6c76a6', w: '#d8a028', l: '#ffd25a', h: '#fff0a0' } as Record<string, string> }
 
 const guardados = new Map<Grade, HTMLCanvasElement>()
 
