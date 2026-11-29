@@ -62,6 +62,16 @@ beforeEach(() => {
 })
 
 describe('Jogos', () => {
+  it('filtra os jogos por categoria e mostra o destaque só em Todos', async () => {
+    abrir('/jogos', ALUNO)
+    expect(await screen.findByRole('region', { name: 'Em destaque' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Esporte' }))
+    expect(screen.queryByRole('region', { name: 'Em destaque' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Futebol espacial' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Futebol ao vivo' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Caça-bugs' })).not.toBeInTheDocument()
+  })
+
   it('mostra os três jogos com os níveis e a melhor pontuação', async () => {
     falso.melhores = [{ jogo: 'memoria', nivel: 'facil', pontos: 420, partidas: 3 }]
     abrir('/jogos', ALUNO)
@@ -116,6 +126,7 @@ describe('Jogos', () => {
   it('o ranking do jogo mostra só apelidos', async () => {
     falso.ranking = [{ posicao: 1, apelido: 'Estrela Veloz', escolhas: {}, pontos: 520, ehVoce: false }]
     abrir('/jogos', ALUNO)
+    await userEvent.click(await screen.findByRole('button', { name: /Ranking/ }))
     const lista = await screen.findByRole('list', { name: 'Ranking Memória galáctica Fácil' })
     expect(within(lista).getByText('Estrela Veloz')).toBeInTheDocument()
     expect(within(lista).getByText('520 pontos')).toBeInTheDocument()
