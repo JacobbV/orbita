@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
@@ -51,9 +51,22 @@ interface Fim {
   erro: string | null
 }
 
+const COR_DO_JOGO: Record<JogoId, { de: string; ate: string; glifo: string }> = {
+  'caca-bugs': { de: '#2a6b3c', ate: '#0f2a22', glifo: '✦' },
+  impostor: { de: '#7a2a4a', ate: '#1c0f26', glifo: '☠' },
+  futebol: { de: '#1f6e48', ate: '#0e2a24', glifo: '●' },
+  xadrez: { de: '#3a3f8f', ate: '#14123a', glifo: '♞' },
+  memoria: { de: '#6a3f9f', ate: '#1a123a', glifo: '◆' },
+  forca: { de: '#8f5a1f', ate: '#2a1a0e', glifo: 'A' },
+  'caca-palavras': { de: '#1f6f8f', ate: '#0e2030', glifo: '≡' },
+}
+
+const PROXIMO_NIVEL: Record<NivelDoJogo, NivelDoJogo | null> = { facil: 'medio', medio: 'dificil', dificil: null }
+
 /**
- * Jogos rápidos da escola virtual. Valem só pela diversão: não dão XP nem nota.
- * Só o aluno guarda a melhor pontuação (o professor e o Modo Ninja jogam sem salvar).
+ * Modo jogo: a escola de jogos em tela cheia, fora da moldura do site.
+ * Valem só pela diversão: não dão XP nem nota. Só o aluno guarda a melhor pontuação
+ * (o professor e o Modo Ninja jogam sem salvar).
  */
 export function Jogos() {
   const { perfil } = useAuth()
@@ -61,10 +74,15 @@ export function Jogos() {
   const guarda = perfil?.papel === 'aluno' && !ninja
   const [partida, setPartida] = useState<Partida | null>(null)
   const [fim, setFim] = useState<Fim | null>(null)
+  const [menu, setMenu] = useState(false)
   const [aoVivo, setAoVivo] = useState<'xadrez' | 'futebol' | null>(null)
   const [melhores, setMelhores] = useState<Pontuacao[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<Escolhas | null>(null)
+  const [rkJogo, setRkJogo] = useState<JogoId>('memoria')
+  const [rkNivel, setRkNivel] = useState<NivelDoJogo>('facil')
+  const [telaCheia, setTelaCheia] = useState(false)
+  const terminadas = useRef(new Set<number>())
   const perfilId = perfil?.id
 
   useEffect(() => {
@@ -80,6 +98,12 @@ export function Jogos() {
     }
   }, [perfilId, perfil?.papel, ninja])
 
+  useEffect(() => {
+    const aoMudar = () => setTelaCheia(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', aoMudar)
+    return () => document.removeEventListener('fullscreenchange', aoMudar)
+  }, [])
+
   const recarregar = useCallback(() => {
     if (!guarda) return
     carregarMinhasPontuacoes().then(setMelhores, (e: unknown) => setErro(mensagemDeErro(e)))
@@ -89,8 +113,10 @@ export function Jogos() {
 
   const terminar = useCallback(
     async (p: Partida, pontos: number, resumo: string) => {
+      if (terminadas.current.has(p.numero)) return
+      terminadas.current.add(p.numero)
       const base: Fim = { jogo: p.jogo, nivel: p.nivel, pontos, resumo, salvo: null, erro: null }
-      setPartida(null)
+      setMenu(false)
       setFim(base)
       if (!guarda || pontos <= 0) return
       try {
@@ -106,84 +132,195 @@ export function Jogos() {
 
   function iniciar(jogo: JogoId, nivel: NivelDoJogo) {
     setFim(null)
+    setMenu(false)
     setPartida((p) => ({ jogo, nivel, numero: (p?.numero ?? 0) + 1 }))
   }
 
+  function voltarAoModoJogo() {
+    setPartida(null)
+    setFim(null)
+    setMenu(false)
+    setAoVivo(null)
+  }
+
+  function verRanking(jogo: JogoId, nivel: NivelDoJogo) {
+    setRkJogo(jogo)
+    setRkNivel(nivel)
+    voltarAoModoJogo()
+    setTimeout(() => document.getElementById('mj-ranking')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+
+  async function alternarTelaCheia() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      // alguns navegadores não deixam; o modo jogo continua cobrindo a página
+    }
+  }
+
   const melhorDe = (jogo: JogoId, nivel: NivelDoJogo) => melhores.find((m) => m.jogo === jogo && m.nivel === nivel)?.pontos
+  const jogosTentados = new Set(melhores.map((m) => m.jogo)).size
+  const somaDosRecordes = melhores.reduce((t, m) => t + m.pontos, 0)
+  const partidasJogadas = melhores.reduce((t, m) => t + m.partidas, 0)
+
+  const botaoTelaCheia = (
+    <button type="button" className="botao" onClick={alternarTelaCheia} aria-pressed={telaCheia}>
+      {telaCheia ? 'Sair da tela cheia' : 'Tela cheia'}
+    </button>
+  )
+
+  const emJogo = aoVivo ? (aoVivo === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo') : partida ? nomeDoJogo(partida.jogo) : null
 
   return (
-    <div className="jogos container">
-      <header className="cartao jogos-topo">
-        <div>
-          <p className="pixel jogos-selo">Pátio de jogos</p>
-          <h1>Jogos da escola</h1>
-          <p className="jogos-intro">Jogue para se divertir. Jogo não dá XP nem nota; só guarda sua melhor pontuação.</p>
-        </div>
-        <Link to="/escola" className="botao">
-          Voltar à escola
-        </Link>
+    <div className="modo-jogo">
+      <header className="mj-barra">
+        {emJogo ? (
+          <>
+            <button type="button" className="botao" onClick={() => (aoVivo ? voltarAoModoJogo() : setMenu(true))}>
+              {aoVivo ? '← Modo jogo' : 'Menu'}
+            </button>
+            <p className="mj-titulo pixel">
+              {emJogo}
+              {partida && !aoVivo && <span className="jogos-nivel">{NOME_DO_NIVEL[partida.nivel]}</span>}
+            </p>
+            {botaoTelaCheia}
+          </>
+        ) : (
+          <>
+            <Link to="/escola" className="botao">
+              ← Sair dos jogos
+            </Link>
+            <h1 className="mj-titulo pixel">Jogos da escola</h1>
+            {botaoTelaCheia}
+          </>
+        )}
       </header>
 
       {erro && (
-        <Aviso tipo="erro" titulo="Algo deu errado">
-          {erro}
-        </Aviso>
+        <div className="mj-aviso">
+          <Aviso tipo="erro" titulo="Algo deu errado">
+            {erro}
+          </Aviso>
+        </div>
       )}
 
       {aoVivo && perfilId ? (
-        <section className="cartao jogos-palco" aria-label={aoVivo === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}>
-          <div className="jogos-palco-topo">
-            <h2>{aoVivo === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}</h2>
-          </div>
+        <section className="cartao mj-palco" aria-label={emJogo ?? ''}>
           {aoVivo === 'xadrez' ? (
-            <XadrezAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={() => setAoVivo(null)} />
+            <XadrezAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
           ) : (
-            <FutebolAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={() => setAoVivo(null)} />
+            <FutebolAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
           )}
         </section>
       ) : partida ? (
-        <section className="cartao jogos-palco" aria-label={nomeDoJogo(partida.jogo)}>
-          <div className="jogos-palco-topo">
-            <h2>
-              {nomeDoJogo(partida.jogo)} <span className="jogos-nivel">{NOME_DO_NIVEL[partida.nivel]}</span>
-            </h2>
-            <button type="button" className="botao" onClick={() => setPartida(null)}>
-              Desistir
-            </button>
+        <section className="cartao mj-palco" aria-label={nomeDoJogo(partida.jogo)}>
+          <div className="mj-jogo" inert={fim !== null || menu}>
+            <Jogo key={partida.numero} partida={partida} escolhas={avatar} apelido={perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} />
           </div>
-          <Jogo key={partida.numero} partida={partida} escolhas={avatar} apelido={perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} />
+          {menu && !fim && (
+            <div className="mj-fundo" role="dialog" aria-modal="true" aria-label="Menu da partida">
+              <div className="cartao mj-caixa">
+                <h2>{nomeDoJogo(partida.jogo)}</h2>
+                <p className="jogos-nota">O tempo da partida não para enquanto o menu está aberto.</p>
+                <div className="mj-acoes">
+                  <button type="button" className="botao botao-primario" onClick={() => setMenu(false)}>
+                    Continuar jogando
+                  </button>
+                  <button type="button" className="botao" onClick={() => iniciar(partida.jogo, partida.nivel)}>
+                    Recomeçar
+                  </button>
+                  <button type="button" className="botao" onClick={voltarAoModoJogo}>
+                    Voltar ao modo jogo
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {fim && (
+            <div className="mj-fundo">
+              <Resultado
+                fim={fim}
+                guarda={guarda}
+                aoJogarDeNovo={() => iniciar(fim.jogo, fim.nivel)}
+                aoProximoNivel={PROXIMO_NIVEL[fim.nivel] && fim.pontos > 0 ? () => iniciar(fim.jogo, PROXIMO_NIVEL[fim.nivel] as NivelDoJogo) : null}
+                aoVerRanking={guarda ? () => verRanking(fim.jogo, fim.nivel) : null}
+                aoSair={voltarAoModoJogo}
+              />
+            </div>
+          )}
         </section>
       ) : (
-        <>
-          {fim && <Resultado fim={fim} guarda={guarda} aoJogarDeNovo={() => iniciar(fim.jogo, fim.nivel)} aoFechar={() => setFim(null)} />}
-          <div className="jogos-lista">
-            {(['xadrez', 'futebol'] as const).map((id) => (
-              <section key={id} className="cartao jogos-jogo" aria-label={id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}>
-                <h2>{id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}</h2>
-                <p>{id === 'xadrez' ? 'Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.' : 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.'}</p>
-                <button type="button" className="botao botao-primario" disabled={ninja || !perfilId} onClick={() => setAoVivo(id)}>
-                  {ninja ? 'Indisponível no Modo Ninja' : 'Entrar no saguão'}
-                </button>
+        <main className="mj-inicio" id="conteudo">
+          <p className="jogos-intro">Jogue para se divertir. Jogo não dá XP nem nota; só guarda sua melhor pontuação.</p>
+          <div className="mj-colunas">
+            <div className="mj-cards">
+              {(['xadrez', 'futebol'] as const).map((id) => (
+                <section key={id} className="cartao mj-card" aria-label={id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}>
+                  <div className="mj-faixa" style={{ background: `linear-gradient(135deg, ${COR_DO_JOGO[id].de}, ${COR_DO_JOGO[id].ate})` }} aria-hidden="true">
+                    <span className="pixel">{COR_DO_JOGO[id].glifo}</span>
+                    <em className="mj-selo">Ao vivo</em>
+                  </div>
+                  <h2>{id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}</h2>
+                  <p>{id === 'xadrez' ? 'Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.' : 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.'}</p>
+                  <button type="button" className="botao botao-primario" disabled={ninja || !perfilId} onClick={() => setAoVivo(id)}>
+                    {ninja ? 'Indisponível no Modo Ninja' : 'Entrar no saguão'}
+                  </button>
+                </section>
+              ))}
+              {JOGOS.map((j) => (
+                <section key={j.id} className="cartao mj-card" aria-label={j.nome}>
+                  <div className="mj-faixa" style={{ background: `linear-gradient(135deg, ${COR_DO_JOGO[j.id].de}, ${COR_DO_JOGO[j.id].ate})` }} aria-hidden="true">
+                    <span className="pixel">{COR_DO_JOGO[j.id].glifo}</span>
+                  </div>
+                  <h2>{j.nome}</h2>
+                  <p>{j.descricao}</p>
+                  <div className="jogos-niveis">
+                    {NIVEIS.map((n) => (
+                      <button key={n} type="button" className="botao jogos-nivel-botao" onClick={() => iniciar(j.id, n)}>
+                        <strong>{NOME_DO_NIVEL[n]}</strong>
+                        <span>{j.niveis[n]}</span>
+                        {melhorDe(j.id, n) !== undefined && <span className="jogos-melhor">Melhor: {melhorDe(j.id, n)}</span>}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <aside className="mj-lateral">
+              <section className="cartao mj-estatisticas" aria-label="Suas estatísticas">
+                <h2>Suas estatísticas</h2>
+                {guarda ? (
+                  <dl>
+                    <div>
+                      <dt>Jogos que você já jogou</dt>
+                      <dd className="pixel">
+                        {jogosTentados} de {JOGOS.length}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Partidas guardadas</dt>
+                      <dd className="pixel">{partidasJogadas}</dd>
+                    </div>
+                    <div>
+                      <dt>Soma dos seus recordes</dt>
+                      <dd className="pixel">{somaDosRecordes}</dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p className="jogos-nota">Nesta conta a pontuação não é guardada.</p>
+                )}
               </section>
-            ))}
-            {JOGOS.map((j) => (
-              <section key={j.id} className="cartao jogos-jogo" aria-label={j.nome}>
-                <h2>{j.nome}</h2>
-                <p>{j.descricao}</p>
-                <div className="jogos-niveis">
-                  {NIVEIS.map((n) => (
-                    <button key={n} type="button" className="botao jogos-nivel-botao" onClick={() => iniciar(j.id, n)}>
-                      <strong>{NOME_DO_NIVEL[n]}</strong>
-                      <span>{j.niveis[n]}</span>
-                      {melhorDe(j.id, n) !== undefined && <span className="jogos-melhor">Melhor: {melhorDe(j.id, n)}</span>}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
+              {guarda && <RankingDosJogos jogo={rkJogo} nivel={rkNivel} aoMudar={(j, n) => { setRkJogo(j); setRkNivel(n) }} />}
+            </aside>
           </div>
-          {guarda && <RankingDosJogos />}
-        </>
+          <p className="mj-credito">
+            Desenvolvido por{' '}
+            <a href="https://jacobbv.github.io" className="qyudev" rel="noopener">
+              QYUDEV.
+            </a>
+          </p>
+        </main>
       )}
     </div>
   )
@@ -199,9 +336,24 @@ function Jogo({ partida, aoTerminar, escolhas, apelido }: { partida: Partida; ao
   return <CacaPalavras nivel={partida.nivel} aoTerminar={aoTerminar} />
 }
 
-function Resultado({ fim, guarda, aoJogarDeNovo, aoFechar }: { fim: Fim; guarda: boolean; aoJogarDeNovo: () => void; aoFechar: () => void }) {
+function Resultado({
+  fim,
+  guarda,
+  aoJogarDeNovo,
+  aoProximoNivel,
+  aoVerRanking,
+  aoSair,
+}: {
+  fim: Fim
+  guarda: boolean
+  aoJogarDeNovo: () => void
+  aoProximoNivel: (() => void) | null
+  aoVerRanking: (() => void) | null
+  aoSair: () => void
+}) {
+  const proximo = PROXIMO_NIVEL[fim.nivel]
   return (
-    <section className="cartao jogos-resultado" aria-label="Resultado da partida" aria-live="polite">
+    <section className="cartao mj-caixa jogos-resultado" aria-label="Resultado da partida" aria-live="polite">
       <h2>
         {nomeDoJogo(fim.jogo)} · {NOME_DO_NIVEL[fim.nivel]}
       </h2>
@@ -215,23 +367,31 @@ function Resultado({ fim, guarda, aoJogarDeNovo, aoFechar }: { fim: Fim; guarda:
         </Aviso>
       )}
       {!guarda && <p className="jogos-nota">Nesta conta a pontuação não é guardada.</p>}
-      <div className="jogos-acoes">
+      <div className="mj-acoes">
         <button type="button" className="botao botao-primario" onClick={aoJogarDeNovo}>
           Jogar de novo
         </button>
-        <button type="button" className="botao" onClick={aoFechar}>
-          Escolher outro jogo
+        {aoProximoNivel && proximo && (
+          <button type="button" className="botao" onClick={aoProximoNivel}>
+            Próxima fase: {NOME_DO_NIVEL[proximo]}
+          </button>
+        )}
+        {aoVerRanking && (
+          <button type="button" className="botao" onClick={aoVerRanking}>
+            Ver ranking
+          </button>
+        )}
+        <button type="button" className="botao" onClick={aoSair}>
+          Voltar ao modo jogo
         </button>
       </div>
     </section>
   )
 }
 
-function RankingDosJogos() {
+function RankingDosJogos({ jogo, nivel, aoMudar }: { jogo: JogoId; nivel: NivelDoJogo; aoMudar: (jogo: JogoId, nivel: NivelDoJogo) => void }) {
   const [turmas, setTurmas] = useState<Array<{ id: number; nome: string }> | null>(null)
   const [turmaId, setTurmaId] = useState<number | null>(null)
-  const [jogo, setJogo] = useState<JogoId>('memoria')
-  const [nivel, setNivel] = useState<NivelDoJogo>('facil')
   const [carregado, setCarregado] = useState<{ chave: string; linhas: LinhaDoRankingDoJogo[] } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -267,7 +427,7 @@ function RankingDosJogos() {
   const linhas = carregado?.chave === `${turmaId}|${jogo}|${nivel}` ? carregado.linhas : null
   const { top, voce } = separarVoceNoJogo(linhas ?? [])
   return (
-    <section className="cartao jogos-ranking" aria-label="Ranking dos jogos">
+    <section className="cartao jogos-ranking" id="mj-ranking" aria-label="Ranking dos jogos">
       <h2>Ranking dos jogos</h2>
       <p className="jogos-nota">
         Só aparece quem entrou no <Link to="/ranking">ranking da turma</Link>, e só pelo apelido.
@@ -287,7 +447,7 @@ function RankingDosJogos() {
         )}
         <label>
           Jogo
-          <select value={jogo} onChange={(e) => setJogo(e.target.value as JogoId)}>
+          <select value={jogo} onChange={(e) => aoMudar(e.target.value as JogoId, nivel)}>
             {JOGOS.map((j) => (
               <option key={j.id} value={j.id}>
                 {j.nome}
@@ -297,7 +457,7 @@ function RankingDosJogos() {
         </label>
         <label>
           Nível
-          <select value={nivel} onChange={(e) => setNivel(e.target.value as NivelDoJogo)}>
+          <select value={nivel} onChange={(e) => aoMudar(jogo, e.target.value as NivelDoJogo)}>
             {NIVEIS.map((n) => (
               <option key={n} value={n}>
                 {NOME_DO_NIVEL[n]}

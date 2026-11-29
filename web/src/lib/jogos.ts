@@ -117,6 +117,64 @@ export function pontosDaMemoria(nivel: NivelDoJogo, erros: number, segundos: num
 }
 
 // -----------------------------------------------------------------------------
+// Dicas das palavras (Forca e Caça-palavras)
+// -----------------------------------------------------------------------------
+export type Assunto = 'Algoritmos' | 'Informática' | 'Python' | 'Web'
+
+export interface DicaDaPalavra {
+  assunto: Assunto
+  dica: string
+}
+
+const d = (assunto: Assunto, dica: string): DicaDaPalavra => ({ assunto, dica })
+
+export const DICAS: Record<string, DicaDaPalavra> = {
+  LOOP: d('Algoritmos', 'repete um trecho do programa várias vezes'),
+  CÓDIGO: d('Algoritmos', 'o texto que o programador escreve para o computador'),
+  DADO: d('Algoritmos', 'uma informação que o programa guarda e usa'),
+  BUG: d('Algoritmos', 'um erro escondido no programa'),
+  LISTA: d('Python', 'guarda vários valores em sequência, entre colchetes'),
+  TEXTO: d('Python', 'letras e palavras entre aspas'),
+  SOMA: d('Algoritmos', 'resultado da operação de juntar valores com +'),
+  ERRO: d('Algoritmos', 'o que aparece quando o programa não consegue rodar'),
+  VARIÁVEL: d('Algoritmos', 'uma caixinha com nome que guarda um valor'),
+  FUNÇÃO: d('Algoritmos', 'bloco com nome que pode ser chamado várias vezes'),
+  PYTHON: d('Python', 'a linguagem de programação que usamos no laboratório'),
+  STRING: d('Python', 'o tipo de dado que guarda texto'),
+  INTEIRO: d('Python', 'o tipo de número sem vírgula (int)'),
+  CONDIÇÃO: d('Algoritmos', 'pergunta de sim ou não usada no if'),
+  ARQUIVO: d('Informática', 'documento guardado no computador'),
+  TERMINAL: d('Informática', 'tela preta onde se digitam comandos'),
+  COMENTÁRIO: d('Python', 'nota no código que o computador ignora, começa com #'),
+  OPERADOR: d('Algoritmos', 'símbolo que faz uma conta ou comparação, como + e =='),
+  BOOLEANO: d('Python', 'tipo que só vale Verdadeiro ou Falso'),
+  IMPRIMIR: d('Python', 'mostrar algo na tela com o print'),
+  ALGORITMO: d('Algoritmos', 'passo a passo para resolver um problema'),
+  COMPILADOR: d('Informática', 'traduz o código para a linguagem da máquina'),
+  BIBLIOTECA: d('Python', 'conjunto de funções prontas que você importa'),
+  RECURSÃO: d('Algoritmos', 'função que chama a si mesma'),
+  PARÂMETRO: d('Algoritmos', 'valor que a função recebe para trabalhar'),
+  NAVEGADOR: d('Web', 'programa que abre sites, como o Firefox'),
+  INTERFACE: d('Web', 'a parte da tela com que a pessoa conversa com o programa'),
+  REPOSITÓRIO: d('Informática', 'pasta de um projeto guardada no GitHub'),
+  JAVASCRIPT: d('Web', 'a linguagem que dá vida às páginas da internet'),
+  FLUXOGRAMA: d('Algoritmos', 'desenho do algoritmo com caixas e setas'),
+  DEPURAÇÃO: d('Algoritmos', 'caçar e consertar os bugs do programa'),
+  TELA: d('Informática', 'onde o computador mostra as imagens'),
+  TECLA: d('Informática', 'peça do teclado que você aperta'),
+  NOME: d('Algoritmos', 'como chamamos uma variável ou função'),
+  MOUSE: d('Informática', 'aponta e clica na tela'),
+  REDE: d('Informática', 'computadores ligados para trocar informações'),
+  SITE: d('Web', 'conjunto de páginas da internet'),
+  LINK: d('Web', 'texto que leva para outra página ao clicar'),
+  ÍCONE: d('Web', 'desenho pequeno que representa um programa ou ação'),
+}
+
+export function dicaDaPalavra(palavra: string): DicaDaPalavra {
+  return DICAS[palavra] ?? { assunto: 'Informática', dica: 'palavra da nossa matéria' }
+}
+
+// -----------------------------------------------------------------------------
 // Forca
 // -----------------------------------------------------------------------------
 export const ERROS_DA_FORCA = 6
