@@ -21,12 +21,12 @@ import {
   type Entrada,
   type Estado,
 } from '../../lib/cacaBugs'
-import type { NivelDoJogo, Sorteio } from '../../lib/jogos'
+import type { FaseExtra, NivelDoJogo, Sorteio } from '../../lib/jogos'
 
 interface Props {
   nivel: NivelDoJogo
-  /** Fase extra: a selva, com a dificuldade do nível difícil. */
-  fase?: 'selva' | undefined
+  /** Fase extra (gelo ou selva), com a dificuldade do nível difícil. */
+  fase?: FaseExtra | undefined
   aoTerminar: (pontos: number, resumo: string) => void
   escolhas?: Escolhas
   sorteio?: Sorteio
@@ -151,8 +151,8 @@ function faixaDeParallax(ctx: CanvasRenderingContext2D, img: HTMLImageElement, d
 }
 
 /** Caça-bugs: tiro com rolagem lateral. Atire só nos monstros com erro de código. */
-// Cada nível tem um cenário: fácil = caverna, médio = espaço, difícil = gelo.
-const TEMA_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'caverna', medio: 'espaco', dificil: 'gelo' }
+// Cada nível tem um cenário: fácil = masmorra, médio = caverna, difícil = espaço. Depois do difícil vêm as fases extras (gelo e selva).
+const TEMA_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'masmorra', medio: 'caverna', dificil: 'espaco' }
 
 export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.random }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -207,7 +207,7 @@ export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.ran
     let acumulado = 0
     const arte: Arte = { fundo: null, fase: null, longe: null, meio: null, frente: null, escada: null, esgoto: null, tocha: null, chefe: null }
     const camera = { atual: 0, pronta: false }
-    const tema = fase === 'selva' ? 'selva' : TEMA_DO_NIVEL[nivel]
+    const tema = fase ?? TEMA_DO_NIVEL[nivel]
     carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
     carregar(`${BASE}${tema}/mundo.png`, (i) => (arte.fase = i))
     carregar(`${BASE}${tema}/fundo.png`, (i) => (arte.longe = i))
