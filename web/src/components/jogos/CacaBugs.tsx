@@ -74,6 +74,33 @@ function cenario(ctx: CanvasRenderingContext2D, tempo: number) {
   for (let x = -22; x < LARGURA; x += 22) ctx.fillRect(x + faixa, CHAO - 14, 10, 2)
 }
 
+const BASE = `${import.meta.env.BASE_URL}sprites/cacabugs/`
+const TOCHAS: Array<[number, number]> = [[96, 40], [200, 69], [80, 100], [276, 11], [176, 141]]
+// Piscada do chefão: quadros da folha (0 = olho aberto, 3 a 5 = fechando e abrindo) e quanto dura cada passo.
+const PISCADA = [0, 0, 0, 0, 0, 3, 4, 5, 0, 0, 0, 0]
+
+interface Arte {
+  fundo: HTMLImageElement | null
+  tocha: HTMLImageElement | null
+  chefe: HTMLImageElement | null
+}
+
+function carregar(src: string, aoCarregar: (img: HTMLImageElement) => void) {
+  const img = new Image()
+  img.onload = () => aoCarregar(img)
+  img.src = src
+}
+
+/** Brilho em faixas (sem degradê suave) para combinar com a arte em pixel. */
+function brilho(ctx: CanvasRenderingContext2D, x: number, y: number, raio: number, cor: string, alfa: number) {
+  for (let k = 4; k >= 1; k--) {
+    ctx.fillStyle = `rgba(${cor},${alfa})`
+    ctx.beginPath()
+    ctx.arc(x, y, (raio * k) / 4, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
 /** Caça-bugs: tiro com rolagem lateral. Atire só nos monstros com erro de código. */
 export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -123,6 +150,10 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     let quadro = 0
     let ultimo = performance.now()
     let acumulado = 0
+    const arte: Arte = { fundo: null, tocha: null, chefe: null }
+    carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
+    carregar(`${BASE}tocha.png`, (i) => (arte.tocha = i))
+    carregar(`${BASE}chefe.png`, (i) => (arte.chefe = i))
     const ctx = canvas.current?.getContext('2d') ?? null
     if (ctx) ctx.imageSmoothingEnabled = false
 
@@ -145,7 +176,17 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     }
 
     function pintar(c: CanvasRenderingContext2D, e: Estado) {
-      cenario(c, e.tempo)
+      if (arte.fundo) {
+        c.drawImage(arte.fundo, 0, 0, LARGURA, ALTURA)
+        if (arte.tocha) {
+          TOCHAS.forEach(([tx, ty], i) => {
+            const t = e.tempo * 11 + i * 2
+            const quadro = Math.floor(t) % 6
+            brilho(c, tx, ty - 6, 26 + (quadro % 3) * 2, '255,178,60', 0.07 + (quadro % 2) * 0.02)
+            c.drawImage(arte.tocha!, quadro * 16, 0, 16, 32, tx - 8, ty - 16, 16, 32)
+          })
+        }
+      } else cenario(c, e.tempo)
       // monstros
       for (const m of e.monstros) {
         desenhar(c, figuraPixels(m.figura), m.x - 16, m.y - 30, 2)
@@ -160,11 +201,17 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
       }
       // chefão
       if (e.chefe) {
-        desenhar(c, figuraPixels(e.chefe.figura), e.chefe.x - 32, e.chefe.y - 64, 4)
+        if (arte.chefe) {
+          const quadro = PISCADA[Math.floor(e.tempo * 4) % PISCADA.length]!
+          c.drawImage(arte.chefe, quadro * 64, 0, 64, 64, Math.round(e.chefe.x - 32), Math.round(e.chefe.y - 64), 64, 64)
+        } else desenhar(c, figuraPixels(e.chefe.figura), e.chefe.x - 32, e.chefe.y - 64, 4)
+        const fundoDaBarra = arte.fundo ? 128 : LARGURA - 110
+        const larguraDaBarra = arte.fundo ? 66 : 100
+        const yDaBarra = arte.fundo ? 7 : 22
         c.fillStyle = '#301020'
-        c.fillRect(LARGURA - 110, 22, 100, 6)
+        c.fillRect(fundoDaBarra, yDaBarra, larguraDaBarra, 6)
         c.fillStyle = '#ff5078'
-        c.fillRect(LARGURA - 109, 23, Math.max(0, Math.round((98 * e.chefe.vida) / e.chefe.vidaMax)), 4)
+        c.fillRect(fundoDaBarra + 1, yDaBarra + 1, Math.max(0, Math.round(((larguraDaBarra - 2) * e.chefe.vida) / e.chefe.vidaMax)), 4)
       }
       // tiros
       c.fillStyle = '#ffff8c'
@@ -178,18 +225,27 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
         c.fillRect(e.x + e.direcao * 6 - (e.direcao === -1 ? 6 : 0), e.y - 10, 6, 2)
       }
       // HUD
-      c.fillStyle = 'rgba(10,8,30,0.85)'
-      c.fillRect(0, 0, LARGURA, 18)
+      const novo = !!arte.fundo
+      if (!novo) {
+        c.fillStyle = 'rgba(10,8,30,0.85)'
+        c.fillRect(0, 0, LARGURA, 18)
+      }
       c.font = 'bold 8px monospace'
       c.fillStyle = '#ffd25a'
-      c.fillText(`PONTOS ${e.pontos}`, 6, 12)
+      c.fillText(`PONTOS ${e.pontos}`, novo ? 8 : 6, 12)
       c.fillStyle = '#ff5078'
-      for (let v = 0; v < e.vidas; v++) c.fillRect(110 + v * 10, 6, 7, 7)
-      c.fillStyle = '#ffffff'
-      c.fillText(e.chefe ? 'CHEFAO' : `MONSTROS ${Math.min(e.aparecidos, CONFIG[nivel].monstros)}/${CONFIG[nivel].monstros}`, 160, 12)
+      const xVidas = novo ? 80 : 110
+      for (let v = 0; v < e.vidas; v++) c.fillRect(xVidas + v * 10, 6, 7, 7)
+      if (!novo) {
+        c.fillStyle = '#ffffff'
+        c.fillText(e.chefe ? 'CHEFAO' : `MONSTROS ${Math.min(e.aparecidos, CONFIG[nivel].monstros)}/${CONFIG[nivel].monstros}`, 160, 12)
+      } else if (!e.chefe) {
+        c.fillStyle = '#a7f3d0'
+        c.fillText(`BUGS ${Math.min(e.aparecidos, CONFIG[nivel].monstros)}/${CONFIG[nivel].monstros}`, 130, 12)
+      }
       if (e.aviso) {
         c.fillStyle = '#ffffff'
-        c.fillText(e.aviso, 6, ALTURA - 6)
+        c.fillText(e.aviso, novo ? 36 : 6, novo ? 32 : ALTURA - 6)
       }
     }
 
