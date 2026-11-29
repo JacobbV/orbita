@@ -149,8 +149,8 @@ function faixaDeParallax(ctx: CanvasRenderingContext2D, img: HTMLImageElement, d
 }
 
 /** Caça-bugs: tiro com rolagem lateral. Atire só nos monstros com erro de código. */
-// Cada nível tem um cenário. O difícil repete a caverna até chegar o terceiro.
-const TEMA_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'caverna', medio: 'espaco', dificil: 'caverna' }
+// Cada nível tem um cenário: fácil = caverna, médio = espaço, difícil = gelo.
+const TEMA_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'caverna', medio: 'espaco', dificil: 'gelo' }
 
 export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
