@@ -79,7 +79,8 @@ describe('Jogos', () => {
     const memoria = await screen.findByRole('region', { name: 'Memória galáctica' })
     await userEvent.click(within(memoria).getByRole('button', { name: /Fácil/ }))
     expect(await screen.findAllByRole('button', { name: /virada para baixo/ })).toHaveLength(16)
-    await userEvent.click(screen.getByRole('button', { name: 'Desistir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar ao modo jogo' }))
     expect(await screen.findByRole('heading', { name: 'Jogos da escola' })).toBeInTheDocument()
   })
 
@@ -96,8 +97,21 @@ describe('Jogos', () => {
       }
       await userEvent.click(await screen.findByRole('button', { name: /Próxima palavra|Ver resultado/ }))
     }
-    expect(await screen.findByRole('region', { name: 'Resultado da partida' })).toBeInTheDocument()
+    const resultado = await screen.findByRole('region', { name: 'Resultado da partida' })
+    expect(resultado).toBeInTheDocument()
+    expect(within(resultado).getByRole('button', { name: 'Jogar de novo' })).toBeInTheDocument()
+    expect(within(resultado).getByRole('button', { name: 'Voltar ao modo jogo' })).toBeInTheDocument()
+    expect(within(resultado).queryByRole('button', { name: /Próxima fase/ })).not.toBeInTheDocument()
+    await userEvent.click(within(resultado).getByRole('button', { name: 'Voltar ao modo jogo' }))
+    expect(await screen.findByRole('heading', { name: 'Jogos da escola' })).toBeInTheDocument()
   }, 20000)
+
+  it('mostra a dica do assunto na forca', async () => {
+    abrir('/jogos', ALUNO)
+    const forca = await screen.findByRole('region', { name: 'Forca do código' })
+    await userEvent.click(within(forca).getByRole('button', { name: /Fácil/ }))
+    expect(await screen.findByText(/Dica:/)).toBeInTheDocument()
+  })
 
   it('o ranking do jogo mostra só apelidos', async () => {
     falso.ranking = [{ posicao: 1, apelido: 'Estrela Veloz', escolhas: {}, pontos: 520, ehVoce: false }]

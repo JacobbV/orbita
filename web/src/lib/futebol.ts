@@ -145,6 +145,16 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
   e.controlado = maisPertoDaBola(e, 'sol')
   e.controladoGelo = entGelo ? maisPertoDaBola(e, 'gelo') : -1
   const { bola } = e
+  // só quem está mais perto da bola (de qualquer time) conduz: evita puxões brigando
+  let dono = -1
+  let menor = Infinity
+  e.jogadores.forEach((j, i) => {
+    const dd = dist(j.x, j.y, bola.x, bola.y)
+    if (dd < menor) {
+      menor = dd
+      dono = i
+    }
+  })
 
   e.jogadores.forEach((j, i) => {
     j.recarga = Math.max(0, j.recarga - dt)
@@ -210,10 +220,15 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     const d = dist(j.x, j.y, bola.x, bola.y)
     if (d < ALCANCE && j.recarga === 0) {
       if (quer_chutar) chutar(j, e, j.fx, j.fy, FORCA_DO_CHUTE)
-      else if (n > 0) {
-        // conduz a bola: ela acompanha quem corre com ela
-        bola.vx = j.vx * 1.25
-        bola.vy = j.vy * 1.25
+      else if (i === dono && (n > 0 || Math.hypot(bola.vx, bola.vy) < 25)) {
+        // conduz a bola: ela fica presa aos pés, na frente de quem corre, em qualquer direção
+        const alvoX = j.x + j.fx * 5
+        const alvoY = j.y + 2 + j.fy * 3
+        const puxa = Math.min(1, dt * 16)
+        bola.x += (alvoX - bola.x) * puxa
+        bola.y += (alvoY - bola.y) * puxa
+        bola.vx = j.vx
+        bola.vy = j.vy
       }
     }
   })

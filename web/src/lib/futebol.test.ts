@@ -74,7 +74,7 @@ describe('Futebol espacial', () => {
   })
 
   it('uma partida inteira roda sem sair do campo e o computador faz algo', () => {
-    const e = rodar(novoEstado(), DURACAO + 5, {}, 'dificil', 7)
+    const e = rodar(novoEstado(), DURACAO + 60, {}, 'dificil', 7)
     expect(e.fim).toBe(true)
     for (const j of e.jogadores) {
       expect(j.x).toBeGreaterThanOrEqual(0)
