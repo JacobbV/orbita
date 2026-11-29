@@ -11,6 +11,7 @@ import { Futebol } from '../components/jogos/Futebol'
 import { Impostor } from '../components/jogos/Impostor'
 import { Xadrez } from '../components/jogos/Xadrez'
 import { XadrezAoVivo } from '../components/jogos/XadrezAoVivo'
+import { FutebolAoVivo } from '../components/jogos/FutebolAoVivo'
 import { Forca } from '../components/jogos/Forca'
 import { Memoria } from '../components/jogos/Memoria'
 import { meusPedidos } from '../lib/api'
@@ -60,7 +61,7 @@ export function Jogos() {
   const guarda = perfil?.papel === 'aluno' && !ninja
   const [partida, setPartida] = useState<Partida | null>(null)
   const [fim, setFim] = useState<Fim | null>(null)
-  const [aoVivo, setAoVivo] = useState(false)
+  const [aoVivo, setAoVivo] = useState<'xadrez' | 'futebol' | null>(null)
   const [melhores, setMelhores] = useState<Pontuacao[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<Escolhas | null>(null)
@@ -130,11 +131,15 @@ export function Jogos() {
       )}
 
       {aoVivo && perfilId ? (
-        <section className="cartao jogos-palco" aria-label="Xadrez ao vivo">
+        <section className="cartao jogos-palco" aria-label={aoVivo === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}>
           <div className="jogos-palco-topo">
-            <h2>Xadrez ao vivo</h2>
+            <h2>{aoVivo === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}</h2>
           </div>
-          <XadrezAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} aoSair={() => setAoVivo(false)} />
+          {aoVivo === 'xadrez' ? (
+            <XadrezAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={() => setAoVivo(null)} />
+          ) : (
+            <FutebolAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={() => setAoVivo(null)} />
+          )}
         </section>
       ) : partida ? (
         <section className="cartao jogos-palco" aria-label={nomeDoJogo(partida.jogo)}>
@@ -152,13 +157,15 @@ export function Jogos() {
         <>
           {fim && <Resultado fim={fim} guarda={guarda} aoJogarDeNovo={() => iniciar(fim.jogo, fim.nivel)} aoFechar={() => setFim(null)} />}
           <div className="jogos-lista">
-            <section className="cartao jogos-jogo" aria-label="Xadrez ao vivo">
-              <h2>Xadrez ao vivo</h2>
-              <p>Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.</p>
-              <button type="button" className="botao botao-primario" disabled={ninja || !perfilId} onClick={() => setAoVivo(true)}>
-                {ninja ? 'Indisponível no Modo Ninja' : 'Entrar no saguão'}
-              </button>
-            </section>
+            {(['xadrez', 'futebol'] as const).map((id) => (
+              <section key={id} className="cartao jogos-jogo" aria-label={id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}>
+                <h2>{id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}</h2>
+                <p>{id === 'xadrez' ? 'Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.' : 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.'}</p>
+                <button type="button" className="botao botao-primario" disabled={ninja || !perfilId} onClick={() => setAoVivo(id)}>
+                  {ninja ? 'Indisponível no Modo Ninja' : 'Entrar no saguão'}
+                </button>
+              </section>
+            ))}
             {JOGOS.map((j) => (
               <section key={j.id} className="cartao jogos-jogo" aria-label={j.nome}>
                 <h2>{j.nome}</h2>

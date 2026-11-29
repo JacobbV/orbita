@@ -44,6 +44,8 @@ export interface Estado {
   aviso: string
   fim: boolean
   controlado: number
+  /** Jogador do Gelo comandado por um colega (-1 quando o Gelo é todo do computador). */
+  controladoGelo: number
 }
 
 export interface Entrada {
@@ -83,6 +85,7 @@ export function novoEstado(): Estado {
     aviso: 'Valendo!',
     fim: false,
     controlado: 0,
+    controladoGelo: -1,
   }
 }
 
@@ -124,7 +127,8 @@ function chutar(j: Jogador, e: Estado, dx: number, dy: number, forca: number) {
 }
 
 /** Avança o jogo `dt` segundos. Muda o estado e o devolve. */
-export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, sorteio: Sorteio): Estado {
+/** Com `entGelo`, um colega comanda o jogador do Gelo mais perto da bola. */
+export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, sorteio: Sorteio, entGelo?: Entrada): Estado {
   if (e.fim) return e
   e.tempo += dt
   if (e.pausa > 0) {
@@ -139,6 +143,7 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
   }
 
   e.controlado = maisPertoDaBola(e, 'sol')
+  e.controladoGelo = entGelo ? maisPertoDaBola(e, 'gelo') : -1
   const { bola } = e
 
   e.jogadores.forEach((j, i) => {
@@ -147,11 +152,12 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     let dy = 0
     let velocidade = VEL_COMPUTADOR[nivel]
     let quer_chutar = false
-    if (j.equipe === 'sol' && i === e.controlado) {
-      dx = (ent.direita ? 1 : 0) - (ent.esquerda ? 1 : 0)
-      dy = (ent.baixo ? 1 : 0) - (ent.cima ? 1 : 0)
+    const humano = j.equipe === 'sol' ? (i === e.controlado ? ent : null) : entGelo && i === e.controladoGelo ? entGelo : null
+    if (humano) {
+      dx = (humano.direita ? 1 : 0) - (humano.esquerda ? 1 : 0)
+      dy = (humano.baixo ? 1 : 0) - (humano.cima ? 1 : 0)
       velocidade = VEL_JOGADOR
-      quer_chutar = ent.chute
+      quer_chutar = humano.chute
     } else {
       // computador
       const meu = maisPertoDaBola(e, j.equipe) === i
