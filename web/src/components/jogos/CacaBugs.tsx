@@ -7,6 +7,7 @@ import {
   ALTURA,
   CHAO,
   CONFIG,
+  ESCADAS,
   LARGURA,
   alvoDaCamera,
   metaDeBugs,
@@ -80,6 +81,9 @@ function cenario(ctx: CanvasRenderingContext2D, tempo: number) {
 }
 
 const BASE = `${import.meta.env.BASE_URL}sprites/cacabugs/`
+/** Centros das luzinhas verdes do fundo (mundo inteiro, altura 44). */
+const LUZES = [40,82,166,207,249,292,334,378,420,502,544,564,606,690,731,775,816,858,902,944,1026,1068,1088,1130,1214,1255,1300,1340,1384,1426,1468,1550,1592,1612,1654,1738,1779,1821,1864,1906,1950,1992,2074,2116,2136,2178,2262,2303,2347,2388,2430,2474,2516]
+
 const TOCHAS: Array<[number, number]> = [[96, 40], [200, 69], [80, 100], [276, 11], [176, 141]]
 // Piscada do chefão: quadros da folha (0 = olho aberto, 3 a 5 = fechando e abrindo) e quanto dura cada passo.
 const PISCADA = [0, 0, 0, 0, 0, 3, 4, 5, 0, 0, 0, 0]
@@ -89,6 +93,7 @@ interface Arte {
   fundo: HTMLImageElement | null
   /** Fase inteira, 2560×180. */
   fase: HTMLImageElement | null
+  escada: HTMLImageElement | null
   tocha: HTMLImageElement | null
   chefe: HTMLImageElement | null
 }
@@ -148,6 +153,9 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
       ArrowUp: 'pulo',
       w: 'pulo',
       W: 'pulo',
+      ArrowDown: 'baixo',
+      s: 'baixo',
+      S: 'baixo',
       ' ': 'tiro',
       x: 'tiro',
       X: 'tiro',
@@ -172,10 +180,11 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     let quadro = 0
     let ultimo = performance.now()
     let acumulado = 0
-    const arte: Arte = { fundo: null, fase: null, tocha: null, chefe: null }
+    const arte: Arte = { fundo: null, fase: null, escada: null, tocha: null, chefe: null }
     const camera = { atual: 0, pronta: false }
     carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
     carregar(`${BASE}fase.png`, (i) => (arte.fase = i))
+    carregar(`${BASE}escada.png`, (i) => (arte.escada = i))
     carregar(`${BASE}tocha.png`, (i) => (arte.tocha = i))
     carregar(`${BASE}chefe.png`, (i) => (arte.chefe = i))
     const ctx = canvas.current?.getContext('2d') ?? null
@@ -219,6 +228,30 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
             })
           }
         }
+        // escadas de madeira: o fundo não as traz mais, elas valem de verdade
+        if (arte.escada) {
+          for (const es of ESCADAS) {
+            const ex = Math.round((es.x0 + es.x1) / 2) - 7 - cam
+            if (ex < -16 || ex > LARGURA + 2) continue
+            for (let y = es.cima; y < es.baixo; y += 8) {
+              c.drawImage(arte.escada, 0, 0, 14, Math.min(8, es.baixo - y), ex, y, 14, Math.min(8, es.baixo - y))
+            }
+          }
+        }
+        // luzinhas verdes respirando, com fumacinha subindo em volta
+        LUZES.forEach((lx, i) => {
+          const mx = lx - cam
+          if (mx < -20 || mx > LARGURA + 20) return
+          const pulso = 0.5 + 0.5 * Math.sin(e.tempo * 2.2 + i * 1.7)
+          brilho(c, mx, 44, 12 + pulso * 4, '90,255,170', 0.04 + pulso * 0.05)
+          for (let k = 0; k < 3; k++) {
+            const fase = (e.tempo * 0.45 + k / 3 + i * 0.37) % 1
+            const fx = mx + Math.round(Math.sin(fase * 7 + k * 2 + i) * 3) + (k - 1) * 3
+            const fy = 40 - Math.round(fase * 22)
+            c.fillStyle = `rgba(150,255,200,${(1 - fase) * 0.35})`
+            c.fillRect(fx, fy, fase < 0.5 ? 2 : 1, fase < 0.5 ? 2 : 1)
+          }
+        })
         // porta da sala do chefão: fechada até achar bugs; fecha de novo atrás de quem entra
         const px = PORTA - cam
         if (px > -20 && px < LARGURA + 20) {
@@ -238,20 +271,29 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
           c.fillStyle = e.portaAberta && !e.naSala ? '#34d399' : '#ff5078'
           c.fillRect(px - 1, topo - 3, 3, 3)
         }
-        // corações no chão
-        e.coracoes.forEach((cx) => {
-          const hx = Math.round(cx - cam)
-          if (hx < -10 || hx > LARGURA + 10) return
-          const hy = CHAO - 12 + Math.round(Math.sin(e.tempo * 4 + cx) * 2)
-          c.fillStyle = '#ff5078'
-          c.fillRect(hx - 4, hy, 3, 2)
-          c.fillRect(hx + 1, hy, 3, 2)
-          c.fillRect(hx - 5, hy + 2, 10, 3)
-          c.fillRect(hx - 3, hy + 5, 6, 2)
-          c.fillRect(hx - 1, hy + 7, 2, 1)
-          c.fillStyle = '#ffb3c4'
-          c.fillRect(hx - 4, hy + 1, 2, 1)
-        })
+        // estrelas e corações nas plataformas
+        for (const it of e.itens) {
+          const hx = Math.round(it.x - cam)
+          if (hx < -10 || hx > LARGURA + 10) continue
+          const hy = it.y - 14 + Math.round(Math.sin(e.tempo * 4 + it.x) * 2)
+          if (it.tipo === 'coracao') {
+            c.fillStyle = '#ff5078'
+            c.fillRect(hx - 4, hy, 3, 2)
+            c.fillRect(hx + 1, hy, 3, 2)
+            c.fillRect(hx - 5, hy + 2, 10, 3)
+            c.fillRect(hx - 3, hy + 5, 6, 2)
+            c.fillRect(hx - 1, hy + 7, 2, 1)
+            c.fillStyle = '#ffb3c4'
+            c.fillRect(hx - 4, hy + 1, 2, 1)
+          } else {
+            c.fillStyle = '#ffd25a'
+            c.fillRect(hx - 1, hy, 3, 9)
+            c.fillRect(hx - 4, hy + 3, 9, 3)
+            c.fillRect(hx - 3, hy + 2, 7, 5)
+            c.fillStyle = '#fff4b0'
+            c.fillRect(hx - 1, hy + 2, 2, 2)
+          }
+        }
       } else cenario(c, e.tempo)
       // monstros
       for (const m of e.monstros) {
@@ -374,9 +416,10 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
         {botao('esquerda', '◀')}
         {botao('direita', '▶')}
         {botao('pulo', 'Pular')}
+        {botao('baixo', '▼')}
         {botao('tiro', 'Atirar')}
       </div>
-      <p className="jogos-nota">Setas ou A/D andam, seta para cima pula, Espaço atira. Caminhe pela fase inteira, ache bugs para abrir a porta e enfrente o chefão. Atire só nos monstros com código errado: acertar um código certo custa uma vida. Corações no chão devolvem vidas.</p>
+      <p className="jogos-nota">Setas ou A/D andam, seta para cima pula e sobe escadas, seta para baixo desce, Espaço atira. Caminhe pela fase inteira, ache bugs para abrir a porta e enfrente o chefão. Atire só nos monstros com código errado: acertar um código certo custa uma vida. Corações no chão devolvem vidas.</p>
     </div>
   )
 }
