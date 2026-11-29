@@ -54,9 +54,11 @@ export interface Entrada {
   cima: boolean
   baixo: boolean
   chute: boolean
+  /** Toca a bola para o colega mais bem posicionado. */
+  passe: boolean
 }
 
-export const SEM_ENTRADA: Entrada = { esquerda: false, direita: false, cima: false, baixo: false, chute: false }
+export const SEM_ENTRADA: Entrada = { esquerda: false, direita: false, cima: false, baixo: false, chute: false, passe: false }
 
 const FORMACAO: Record<Equipe, Array<[number, number]>> = {
   sol: [[70, 60], [110, 25], [110, 95]],
@@ -95,6 +97,7 @@ const VEL_COMPUTADOR: Record<NivelDoJogo, number> = { facil: 44, medio: 54, difi
 const ERRO_DE_MIRA: Record<NivelDoJogo, number> = { facil: 260, medio: 150, dificil: 70 }
 const FORCA_DO_CHUTE = 190
 const ALCANCE = 9
+const FORCA_DO_PASSE = 120
 
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by)
 
@@ -125,6 +128,28 @@ function chutar(j: Jogador, e: Estado, dx: number, dy: number, forca: number, re
   e.bola.vx = (dx / n) * forca
   e.bola.vy = (dy / n) * forca
   j.recarga = recarga
+}
+
+/** Toca a bola para o colega mais bem posicionado: o que está mais para a frente do lado em que o jogador olha. */
+function passarBola(e: Estado, j: Jogador) {
+  let alvo: Jogador | null = null
+  let melhor = -Infinity
+  for (const c of e.jogadores) {
+    if (c === j || c.equipe !== j.equipe) continue
+    // pontua quem está na direção do olhar e perto o bastante
+    const dx = c.x - j.x
+    const dy = c.y - j.y
+    const n = Math.hypot(dx, dy) || 1
+    const frente = (dx * j.fx + dy * j.fy) / n
+    const ponto = frente * 100 - n * 0.4
+    if (ponto > melhor) {
+      melhor = ponto
+      alvo = c
+    }
+  }
+  if (!alvo) return
+  // mira um pouco à frente de onde o colega está indo
+  chutar(j, e, alvo.x + alvo.vx * 0.25 - j.x, alvo.y + alvo.vy * 0.25 - j.y, FORCA_DO_PASSE, 0.3)
 }
 
 /** Avança o jogo `dt` segundos. Muda o estado e o devolve. */
@@ -163,12 +188,14 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     let dy = 0
     let velocidade = VEL_COMPUTADOR[nivel]
     let quer_chutar = false
+    let quer_passar = false
     const humano = j.equipe === 'sol' ? (i === e.controlado ? ent : null) : entGelo && i === e.controladoGelo ? entGelo : null
     if (humano) {
       dx = (humano.direita ? 1 : 0) - (humano.esquerda ? 1 : 0)
       dy = (humano.baixo ? 1 : 0) - (humano.cima ? 1 : 0)
       velocidade = VEL_JOGADOR
       quer_chutar = humano.chute
+      quer_passar = humano.passe
     } else {
       // computador
       const meu = maisPertoDaBola(e, j.equipe) === i
@@ -220,7 +247,8 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
 
     const d = dist(j.x, j.y, bola.x, bola.y)
     if (d < ALCANCE && j.recarga === 0) {
-      if (quer_chutar) chutar(j, e, j.fx, j.fy, FORCA_DO_CHUTE)
+      if (quer_passar) passarBola(e, j)
+      else if (quer_chutar) chutar(j, e, j.fx, j.fy, FORCA_DO_CHUTE)
       else if (i === dono && (n > 0 || Math.hypot(bola.vx, bola.vy) < 25)) {
         // conduz a bola: ela fica presa aos pés, na frente de quem corre, em qualquer direção
         const alvoX = j.x + j.fx * 5

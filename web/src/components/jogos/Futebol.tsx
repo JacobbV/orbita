@@ -34,6 +34,7 @@ export function Futebol({ nivel, aoTerminar, escolhas, sorteio = Math.random }: 
       ArrowUp: 'cima', w: 'cima', W: 'cima',
       ArrowDown: 'baixo', s: 'baixo', S: 'baixo',
       ' ': 'chute', x: 'chute', X: 'chute',
+      z: 'passe', Z: 'passe',
     }
     const aperta = (valor: boolean) => (ev: KeyboardEvent) => {
       const k = teclas[ev.key]
@@ -114,14 +115,19 @@ export function Futebol({ nivel, aoTerminar, escolhas, sorteio = Math.random }: 
         role="img"
         aria-label="Campo de futebol espacial, 3 contra 3: você joga com a equipe Sol"
       />
-      <div className="cacabugs-controles" role="group" aria-label="Controles">
-        {botao('esquerda', '◀')}
-        {botao('cima', '▲')}
-        {botao('baixo', '▼')}
-        {botao('direita', '▶')}
-        {botao('chute', 'Chutar')}
+      <div className="futebol-controles" role="group" aria-label="Controles">
+        <div className="futebol-cruzeta">
+          <span className="futebol-cima">{botao('cima', '▲')}</span>
+          <span className="futebol-esquerda">{botao('esquerda', '◀')}</span>
+          <span className="futebol-direita">{botao('direita', '▶')}</span>
+          <span className="futebol-baixo">{botao('baixo', '▼')}</span>
+        </div>
+        <div className="futebol-acoes">
+          {botao('chute', 'Chutar')}
+          {botao('passe', 'Passar')}
+        </div>
       </div>
-      <p className="jogos-nota">Setas ou WASD andam e Espaço chuta. Você controla o jogador do Sol mais perto da bola; correr com ela a conduz. Chute para o gol da direita.</p>
+      <p className="jogos-nota">Setas ou WASD andam, Espaço chuta e Z passa para o colega. Você controla o jogador do Sol mais perto da bola; correr com ela a conduz. Chute para o gol da direita.</p>
     </div>
   )
 }
