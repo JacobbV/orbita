@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { CenaDaForca } from './CenaDaForca'
 import {
   ERROS_DA_FORCA,
   dicaDaPalavra,
@@ -57,24 +58,15 @@ export function Forca({ nivel, aoTerminar, sorteio = Math.random }: Props) {
 
   return (
     <div className="forca">
-      <p className="jogo-placar" aria-live="polite">
+      <p className="jogo-placar sr-only" aria-live="polite">
         Palavra {indice + 1} de {PALAVRAS_POR_PARTIDA} · Pontos: {pontos}
       </p>
-      <div className="forca-vidas" role="img" aria-label={`${ERROS_DA_FORCA - estado.erros} vidas restantes de ${ERROS_DA_FORCA}`}>
-        {Array.from({ length: ERROS_DA_FORCA }, (_, i) => (
-          <span key={i} className={`forca-vida${i < estado.erros ? ' forca-vida-perdida' : ''}`} aria-hidden="true" />
-        ))}
-      </div>
+      <CenaDaForca erros={estado.erros} mascara={estado.mascara} palavraNumero={indice + 1} pontos={pontos} ganhou={estado.ganhou} />
+      <p className="sr-only" role="img" aria-label={`${ERROS_DA_FORCA - estado.erros} vidas restantes de ${ERROS_DA_FORCA}`} />
       <p className="forca-dica">
         <span className="forca-assunto">{assunto}</span> Dica: {dica}
       </p>
-      <p className="forca-palavra pixel" aria-label={estado.mascara.map((m) => m ?? 'letra escondida').join(' ')}>
-        {estado.mascara.map((m, i) => (
-          <span key={i} className="forca-letra" aria-hidden="true">
-            {m ?? '_'}
-          </span>
-        ))}
-      </p>
+      <p className="sr-only">{estado.mascara.map((m) => m ?? 'letra escondida').join(' ')}</p>
       {fim ? (
         <div className="forca-fim" role="status">
           <p>{estado.ganhou ? 'Acertou!' : <>Era <strong>{palavra}</strong>.</>}</p>

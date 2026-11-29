@@ -1,9 +1,10 @@
-// Prévia isolada da Forca do código na nova arte Super 16-bit (480×270).
-// Não é usada pelo jogo no ar: serve para aprovar o visual antes da troca.
+// Cena da Forca do código na arte Super 16-bit (480×270): fundo, estação, astronauta,
+// cabo com elos, HUD de oxigênio e caixa da palavra. Desenhada por código sobre as folhas
+// de public/sprites/forca/.
 import { ALTURA, carregarSprite, gerarEstrelas, LARGURA, pintarEstrelas, prepararPixelado, ret, type Contexto } from '../canvas'
 import { moldura, barraSegmentada } from '../hudPixel'
 import { halo } from '../iluminacao'
-import { PoolDeParticulas } from '../particulas'
+import { PoolDeParticulas, tremor } from '../particulas'
 import { TOKENS } from '../paleta'
 
 export interface ArteDaForca {
@@ -20,13 +21,17 @@ export async function carregarArteDaForca(): Promise<ArteDaForca> {
   return { fundo, estacao, astronauta }
 }
 
-export interface EstadoDaPreviaForca {
+export interface EstadoDaCenaDaForca {
   erros: number
   /** Letras da palavra: a letra ou null se escondida. */
   mascara: (string | null)[]
   palavraNumero: number
   pontos: number
   tempo: number
+  /** Intensidade do tremor de tela (0 = nenhum), em pixels. */
+  tremor?: number
+  /** 0 a 1: brilho verde de acerto na caixa da palavra. */
+  brilhoDeAcerto?: number
 }
 
 const ESTRELAS = gerarEstrelas(11, 110)
@@ -122,10 +127,13 @@ function letraComAcento(ctx: Contexto, letra: string, cx: number, base: number, 
   })
 }
 
-export function desenharPreviaDaForca(ctx: Contexto, e: EstadoDaPreviaForca, particulas: PoolDeParticulas, arte: ArteDaForca) {
+export function desenharCenaDaForca(ctx: Contexto, e: EstadoDaCenaDaForca, particulas: PoolDeParticulas, arte: ArteDaForca) {
   prepararPixelado(ctx)
   const t = e.tempo
-  ret(ctx, 0, 0, LARGURA, ALTURA, TOKENS.espaco)
+  ctx.save()
+  const sacudida = tremor(e.tremor ?? 0, t)
+  ctx.translate(sacudida.x, sacudida.y)
+  ret(ctx, -4, -4, LARGURA + 8, ALTURA + 8, TOKENS.espaco)
   if (arte.fundo) ctx.drawImage(arte.fundo, 0, 0, LARGURA, ALTURA)
   pintarEstrelas(ctx, ESTRELAS.filter((est) => est.camada === 2), t)
   lua(ctx)
@@ -166,7 +174,7 @@ export function desenharPreviaDaForca(ctx: Contexto, e: EstadoDaPreviaForca, par
   const bw = 312
   const bx = LARGURA - bw - 8
   const by = 196
-  moldura(ctx, bx, by, bw, 70)
+  moldura(ctx, bx, by, bw, 70, (e.brilhoDeAcerto ?? 0) > 0 ? { borda: '#34d399', rebite: '#a7f3d0' } : {})
   ctx.font = '7px "Press Start 2P", monospace'
   ctx.fillStyle = TOKENS.textoSuave
   ctx.fillText(`PALAVRA ${e.palavraNumero}/5`, bx + 14, by + 10)
@@ -182,4 +190,5 @@ export function desenharPreviaDaForca(ctx: Contexto, e: EstadoDaPreviaForca, par
     if (m) letraComAcento(ctx, m, cx, by + 30, '#ffffff')
     ret(ctx, cx - 13, by + 54, 26, 3, i % 2 ? TOKENS.estrela : TOKENS.ciano)
   })
+  ctx.restore()
 }
