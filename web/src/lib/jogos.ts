@@ -9,6 +9,10 @@ import { supabase } from './supabase'
 export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor' | 'castelo'
 export type NivelDoJogo = 'facil' | 'medio' | 'dificil'
 
+/** Fases extras do Caça-bugs, depois do difícil. Valem como difícil no ranking. */
+export type FaseExtra = 'gelo' | 'selva'
+export const NOME_DA_FASE: Record<FaseExtra, string> = { gelo: 'Gelo', selva: 'Selva' }
+
 export const NIVEIS: NivelDoJogo[] = ['facil', 'medio', 'dificil']
 export const NOME_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
 
