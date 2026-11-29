@@ -432,3 +432,214 @@
 .impostor-falas {
   padding-left: 1.1rem;
 }
+
+/* Modo jogo: tela cheia, fora da moldura do site */
+.forca-dica {
+  text-align: center;
+  color: var(--texto-suave);
+  margin: 0;
+}
+
+.forca-assunto {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #2a3160;
+  color: var(--ciano-claro);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.caca-lista li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.caca-lista-dica {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  color: var(--texto-suave);
+  max-width: 220px;
+  text-align: center;
+}
+
+.modo-jogo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: radial-gradient(ellipse at 20% 0%, rgba(58, 63, 143, 0.55), transparent 55%), rgba(8, 10, 24, 0.97);
+}
+
+.mj-barra {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px var(--margem);
+  background: rgba(11, 14, 31, 0.95);
+  border-bottom: 2px solid var(--borda);
+}
+
+.mj-titulo {
+  margin: 0;
+  font-size: clamp(0.8rem, 0.6rem + 1vw, 1.2rem);
+  color: var(--estrela);
+  text-align: center;
+}
+
+.mj-aviso {
+  padding: 12px var(--margem) 0;
+}
+
+.mj-inicio {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px var(--margem) 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mj-colunas {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 980px) {
+  .mj-colunas {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+
+  .mj-lateral {
+    position: sticky;
+    top: 72px;
+  }
+}
+
+.mj-cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+
+.mj-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 16px;
+  overflow: hidden;
+}
+
+.mj-card > :not(.mj-faixa) {
+  margin-inline: 16px;
+}
+
+.mj-faixa {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 84px;
+  margin-bottom: 4px;
+  font-size: 2.2rem;
+  color: rgba(255, 255, 255, 0.85);
+  border-bottom: 2px solid var(--borda);
+}
+
+.mj-selo {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--plasma);
+  color: #14123a;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.mj-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mj-estatisticas,
+.mj-lateral .jogos-ranking {
+  padding: 16px;
+}
+
+.mj-estatisticas dl {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+}
+
+.mj-estatisticas dt {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.mj-estatisticas dd {
+  margin: 0;
+  color: var(--estrela);
+  font-size: 1rem;
+}
+
+.mj-credito {
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.mj-palco {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 1000px;
+  margin: 12px auto;
+  padding: 16px;
+}
+
+.mj-jogo[inert] {
+  filter: blur(3px) brightness(0.6);
+}
+
+.mj-fundo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 8, 20, 0.55);
+}
+
+.mj-caixa {
+  width: min(420px, 100%);
+  padding: 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-color: var(--ciano);
+}
+
+.mj-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

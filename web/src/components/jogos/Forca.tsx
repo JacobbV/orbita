@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ERROS_DA_FORCA,
+  dicaDaPalavra,
   estadoDaForca,
   normalizar,
   PALAVRAS_POR_PARTIDA,
@@ -30,6 +31,7 @@ export function Forca({ nivel, aoTerminar, sorteio = Math.random }: Props) {
   const palavra = palavras[indice] as string
   const estado = estadoDaForca(palavra, tentativas)
   const fim = estado.ganhou || estado.perdeu
+  const { assunto, dica } = dicaDaPalavra(palavra)
 
   function tentar(letra: string) {
     if (fim || tentativas.includes(letra)) return
@@ -63,6 +65,9 @@ export function Forca({ nivel, aoTerminar, sorteio = Math.random }: Props) {
           <span key={i} className={`forca-vida${i < estado.erros ? ' forca-vida-perdida' : ''}`} aria-hidden="true" />
         ))}
       </div>
+      <p className="forca-dica">
+        <span className="forca-assunto">{assunto}</span> Dica: {dica}
+      </p>
       <p className="forca-palavra pixel" aria-label={estado.mascara.map((m) => m ?? 'letra escondida').join(' ')}>
         {estado.mascara.map((m, i) => (
           <span key={i} className="forca-letra" aria-hidden="true">

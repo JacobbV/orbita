@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   celulasDaPalavra,
+  dicaDaPalavra,
   gerarCacaPalavras,
   normalizar,
   palavraMarcada,
@@ -90,7 +91,12 @@ export function CacaPalavras({ nivel, aoTerminar, sorteio = Math.random }: Props
       <ul className="caca-lista" aria-label="Palavras para achar">
         {jogo.palavras.map((p) => (
           <li key={p.palavra} className={achadas.includes(p.palavra) ? 'caca-lista-achada' : ''}>
-            {achadas.includes(p.palavra) ? p.palavra : normalizar(p.palavra).replace(/./g, (ch, i) => (i === 0 ? ch : '•'))}
+            <span className="caca-lista-palavra">
+              {achadas.includes(p.palavra) ? p.palavra : normalizar(p.palavra).replace(/./g, (ch, i) => (i === 0 ? ch : '•'))}
+            </span>
+            <span className="caca-lista-dica">
+              <span className="forca-assunto">{dicaDaPalavra(p.palavra).assunto}</span> {dicaDaPalavra(p.palavra).dica}
+            </span>
           </li>
         ))}
       </ul>
