@@ -829,3 +829,19 @@
 .mj-card .jogos-nivel-botao > span:not(.jogos-melhor) {
   display: none;
 }
+
+/* Em jogo, segurar um botão ou arrastar não seleciona texto nem abre o menu de copiar do celular */
+.mj-jogo,
+.cacabugs,
+.futebol-controles {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mj-jogo canvas {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

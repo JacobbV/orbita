@@ -14,8 +14,102 @@ export const MUNDO = LARGURA * TELAS
 export const PORTA = MUNDO - LARGURA
 export const ZONAS = 7
 const PESO_DAS_ZONAS = [1, 1, 2, 2, 2, 3, 3]
-/** Onde ficam os corações que devolvem uma vida (zonas 4 e 6). */
-const POSICOES_DOS_CORACOES = [LARGURA * 3 + 170, LARGURA * 5 + 150]
+
+// -----------------------------------------------------------------------------
+// Cenário jogável: as plataformas e escadas do fundo (public/sprites/cacabugs/fase.png).
+// O fundo repete um trecho de 262 px, espelhando um sim, um não; estas medidas vêm desse
+// trecho (x a partir do começo dele, y em pixels da tela de 180).
+// -----------------------------------------------------------------------------
+const INICIO_DO_TRECHO = 31
+const LARGURA_DO_TRECHO = 262
+const PAREDE_DIREITA = 27
+
+/** [x inicial, x final, y da superfície] dentro do trecho. */
+const PLATAFORMAS_DO_TRECHO: ReadonlyArray<readonly [number, number, number]> = [
+  [17, 105, 57],
+  [169, 241, 33],
+  [129, 217, 89],
+  [17, 108, 121],
+]
+/** [x inicial, x final, y de cima, y de baixo] dentro do trecho. */
+const ESCADAS_DO_TRECHO: ReadonlyArray<readonly [number, number, number, number]> = [
+  [16, 29, 57, 121],
+  [110, 122, 89, CHAO],
+  [221, 235, 33, 89],
+]
+
+export interface Plataforma {
+  x0: number
+  x1: number
+  y: number
+}
+export interface Escada {
+  x0: number
+  x1: number
+  /** Onde a escada termina em cima e embaixo (altura dos pés). */
+  cima: number
+  baixo: number
+}
+
+function montarCenario() {
+  const plataformas: Plataforma[] = []
+  const escadas: Escada[] = []
+  const trechos: Array<{ inicio: number; largura: number; espelhado: boolean }> = []
+  let x = INICIO_DO_TRECHO
+  for (let k = 0; x < MUNDO - PAREDE_DIREITA; k++) {
+    const largura = Math.min(LARGURA_DO_TRECHO, MUNDO - PAREDE_DIREITA - x)
+    trechos.push({ inicio: x, largura, espelhado: k % 2 === 1 })
+    x += LARGURA_DO_TRECHO
+  }
+  // converte um intervalo do trecho (de a até b) para o mundo, espelhando quando preciso
+  const mundo = (t: (typeof trechos)[number], a: number, b: number): [number, number] | null => {
+    const xa = t.espelhado ? LARGURA_DO_TRECHO - b : a
+    const xb = t.espelhado ? LARGURA_DO_TRECHO - a : b
+    if (xb > t.largura) return null
+    return [t.inicio + xa, t.inicio + xb]
+  }
+  for (const t of trechos) {
+    for (const [a, b, y] of PLATAFORMAS_DO_TRECHO) {
+      const m = mundo(t, a, b)
+      if (m) plataformas.push({ x0: m[0], x1: m[1], y })
+    }
+    for (const [a, b, cima, baixo] of ESCADAS_DO_TRECHO) {
+      const m = mundo(t, a, b)
+      if (m) escadas.push({ x0: m[0], x1: m[1], cima, baixo })
+    }
+  }
+  return { plataformas, escadas, trechos, mundo }
+}
+
+const CENARIO = montarCenario()
+export const PLATAFORMAS: readonly Plataforma[] = CENARIO.plataformas
+export const ESCADAS: readonly Escada[] = CENARIO.escadas
+
+export interface ItemDoChao {
+  tipo: 'coracao' | 'estrela'
+  x: number
+  y: number
+}
+
+/** Recompensas em cima das plataformas: estrelas valem pontos e os corações devolvem vidas. */
+function montarItens(): ItemDoChao[] {
+  const itens: ItemDoChao[] = []
+  CENARIO.trechos.forEach((t, k) => {
+    if (t.inicio + t.largura > PORTA - 40 || k === 0) return
+    const meio = (a: number, b: number) => {
+      const m = CENARIO.mundo(t, a, b)
+      return m ? (m[0] + m[1]) / 2 : null
+    }
+    // a plataforma mais alta guarda o coração (em dois trechos) ou uma estrela
+    const alta = meio(169, 241)
+    if (alta !== null) itens.push({ tipo: k === 2 || k === 5 ? 'coracao' : 'estrela', x: alta, y: 33 })
+    const media = meio(129, 217)
+    if (media !== null) itens.push({ tipo: 'estrela', x: media, y: 89 })
+    const baixa = meio(17, 108)
+    if (baixa !== null && k % 2 === 1) itens.push({ tipo: 'estrela', x: baixa, y: 121 })
+  })
+  return itens
+}
 export const JOGADOR = { largura: 10, altura: 17 }
 
 /** [linha certa, linha com erro] */
@@ -101,8 +195,10 @@ export interface Estado {
   portaAberta: boolean
   /** Já entrou na sala do chefão: a porta fecha atrás e a câmera trava. */
   naSala: boolean
-  /** Corações ainda no chão (posição x no mundo). */
-  coracoes: number[]
+  /** Estrelas e corações que ainda estão nas plataformas. */
+  itens: ItemDoChao[]
+  /** Subindo ou descendo uma escada. */
+  escalando: boolean
   derrotados: number
   tirosErrados: number
   pontos: number
@@ -115,10 +211,12 @@ export interface Entrada {
   esquerda: boolean
   direita: boolean
   pulo: boolean
+  /** Desce a escada. */
+  baixo: boolean
   tiro: boolean
 }
 
-export const SEM_ENTRADA: Entrada = { esquerda: false, direita: false, pulo: false, tiro: false }
+export const SEM_ENTRADA: Entrada = { esquerda: false, direita: false, pulo: false, baixo: false, tiro: false }
 
 export function novoEstado(nivel: NivelDoJogo): Estado {
   return {
@@ -141,7 +239,8 @@ export function novoEstado(nivel: NivelDoJogo): Estado {
     zonas: Array.from({ length: ZONAS }, () => 0),
     portaAberta: false,
     naSala: false,
-    coracoes: [...POSICOES_DOS_CORACOES],
+    itens: montarItens(),
+    escalando: false,
     derrotados: 0,
     tirosErrados: 0,
     pontos: 0,
@@ -175,6 +274,7 @@ export function alvoDaCamera(e: Estado): number {
 }
 
 const VELOCIDADE = 80
+const VEL_ESCADA = 55
 const PULO = -230
 const GRAVIDADE = 640
 const VEL_TIRO = 240
@@ -227,11 +327,39 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
   // limites: a porta fechada barra o caminho; dentro da sala a porta fecha atrás
   const minimo = e.naSala ? PORTA + 12 : 8
   const maximo = e.naSala ? MUNDO - 120 : e.portaAberta ? MUNDO - 120 : PORTA - 12
-  e.x = Math.max(minimo, Math.min(maximo, e.x + e.vx * VELOCIDADE * dt))
-  if (ent.pulo && e.y >= CHAO) e.vy = PULO
-  e.vy += GRAVIDADE * dt
-  e.y = Math.min(CHAO, e.y + e.vy * dt)
-  if (e.y >= CHAO) e.vy = 0
+  const escada = ESCADAS.find((l) => e.x >= l.x0 - 2 && e.x <= l.x1 + 2 && e.y >= l.cima - 2 && e.y <= l.baixo + 2)
+  const quer = (ent.pulo ? -1 : 0) + (ent.baixo ? 1 : 0)
+  // agarra a escada com cima ou baixo; sai dela andando para o lado
+  if (!e.escalando && escada && quer !== 0 && (quer < 0 || e.y < escada.baixo - 1)) {
+    e.escalando = true
+    e.vy = 0
+  }
+  if (e.escalando && (!escada || (e.vx !== 0 && quer === 0))) e.escalando = false
+  if (e.escalando && escada) {
+    e.x += ((escada.x0 + escada.x1) / 2 - e.x) * Math.min(1, dt * 12)
+    e.y = Math.max(escada.cima, Math.min(escada.baixo, e.y + quer * VEL_ESCADA * dt))
+    e.vy = 0
+    if (e.y >= escada.baixo && quer > 0) e.escalando = false
+  } else {
+    e.x = Math.max(minimo, Math.min(maximo, e.x + e.vx * VELOCIDADE * dt))
+    const apoiado = e.y >= CHAO || PLATAFORMAS.some((p) => Math.abs(e.y - p.y) < 0.6 && e.x >= p.x0 - 4 && e.x <= p.x1 + 4)
+    if (ent.pulo && apoiado && !escada) e.vy = PULO
+    const antes = e.y
+    e.vy += GRAVIDADE * dt
+    e.y = Math.min(CHAO, e.y + e.vy * dt)
+    // as plataformas seguram por cima (dá para atravessar subindo)
+    if (e.vy >= 0) {
+      for (const p of PLATAFORMAS) {
+        if (e.x >= p.x0 - 4 && e.x <= p.x1 + 4 && antes <= p.y + 0.01 && e.y >= p.y) {
+          e.y = p.y
+          e.vy = 0
+          break
+        }
+      }
+    }
+    if (e.y >= CHAO) e.vy = 0
+  }
+  e.x = Math.max(minimo, Math.min(maximo, e.x))
   e.recarga = Math.max(0, e.recarga - dt)
   if (ent.tiro && e.recarga === 0) {
     e.recarga = RECARGA
@@ -269,9 +397,15 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     e.proximoDoChefe = e.tempo + 2
     e.aviso = 'Chefão!'
   }
-  // corações no chão devolvem uma vida
-  e.coracoes = e.coracoes.filter((cx) => {
-    if (Math.abs(cx - e.x) > 10 || e.vidas >= cfg.vidas) return true
+  // estrelas valem pontos e corações devolvem uma vida (só se faltar alguma)
+  e.itens = e.itens.filter((it) => {
+    if (Math.abs(it.x - e.x) > 11 || Math.abs(it.y - e.y) > 16) return true
+    if (it.tipo === 'estrela') {
+      e.pontos += 50
+      e.aviso = 'Estrela! +50'
+      return false
+    }
+    if (e.vidas >= cfg.vidas) return true
     e.vidas += 1
     e.aviso = 'Ganhou uma vida!'
     return false
