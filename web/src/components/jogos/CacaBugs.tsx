@@ -149,6 +149,9 @@ function faixaDeParallax(ctx: CanvasRenderingContext2D, img: HTMLImageElement, d
 }
 
 /** Caça-bugs: tiro com rolagem lateral. Atire só nos monstros com erro de código. */
+// Cada nível tem um cenário. O difícil repete a caverna até chegar o terceiro.
+const TEMA_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'caverna', medio: 'espaco', dificil: 'caverna' }
+
 export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const estado = useRef<Estado>(novoEstado(nivel))
@@ -202,11 +205,12 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     let acumulado = 0
     const arte: Arte = { fundo: null, fase: null, longe: null, meio: null, frente: null, escada: null, esgoto: null, tocha: null, chefe: null }
     const camera = { atual: 0, pronta: false }
+    const tema = TEMA_DO_NIVEL[nivel]
     carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
-    carregar(`${BASE}caverna/mundo.png`, (i) => (arte.fase = i))
-    carregar(`${BASE}caverna/fundo.png`, (i) => (arte.longe = i))
-    carregar(`${BASE}caverna/meio.png`, (i) => (arte.meio = i))
-    carregar(`${BASE}caverna/frente.png`, (i) => (arte.frente = i))
+    carregar(`${BASE}${tema}/mundo.png`, (i) => (arte.fase = i))
+    carregar(`${BASE}${tema}/fundo.png`, (i) => (arte.longe = i))
+    carregar(`${BASE}${tema}/meio.png`, (i) => (arte.meio = i))
+    carregar(`${BASE}${tema}/frente.png`, (i) => (arte.frente = i))
     carregar(`${BASE}esgoto.png`, (i) => (arte.esgoto = i))
     carregar(`${BASE}escada.png`, (i) => (arte.escada = i))
     carregar(`${BASE}tocha.png`, (i) => (arte.tocha = i))
