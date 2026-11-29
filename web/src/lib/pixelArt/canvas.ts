@@ -81,3 +81,14 @@ export function carregarSprite(url: string): Promise<HTMLImageElement | null> {
   }
   return p
 }
+
+/** Desenha uma matriz de pixels (cor ou null) com escala inteira; `espelhar` vira da esquerda para a direita. */
+export function desenharPixels(ctx: Contexto, pixels: ReadonlyArray<ReadonlyArray<string | null>>, x: number, y: number, escala = 1, espelhar = false) {
+  pixels.forEach((linha, j) => {
+    linha.forEach((cor, i) => {
+      if (!cor) return
+      const ii = espelhar ? linha.length - 1 - i : i
+      ret(ctx, x + ii * escala, y + j * escala, escala, escala, cor)
+    })
+  })
+}

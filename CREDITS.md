@@ -44,3 +44,11 @@ Hospedadas no próprio site (pacotes Fontsource), sem CDN.
 ---
 
 Desenvolvido por **QYUDEV.** — https://jacobbv.github.io
+
+## Arte gerada (prévia da Forca)
+
+| Recurso | Autor | Link | Licença | Uso |
+| --- | --- | --- | --- | --- |
+| Folhas `web/public/sprites/forca/` (nebulosa, estação e astronauta) | Geradas no SpriteCook a partir de descrições do projeto (modelos pixel-engine-image-v1 e gemini-nano-banana-2.1), conta do mantenedor | https://spritecook.ai | Conforme os termos do SpriteCook para o plano em uso (a confirmar pelo mantenedor antes de publicar) | Prévia da nova Forca do código; ainda não usada no jogo |
+| Folha `web/public/sprites/cacabugs/borda.png` (borda de tijolos com musgo) | Gerada no SpriteCook (modelo pixel-engine-image-v1), conta do mantenedor | https://spritecook.ai | Conforme os termos do SpriteCook para o plano em uso (a confirmar pelo mantenedor antes de publicar) | Prévia do novo Caça-bugs; ainda não usada no jogo. O chefão olho roxo (`cenas/chefeRoxo.ts`) foi desenhado no Pixelwright, arte própria do projeto |
+| Sprites de cena em `web/src/lib/pixelArt/cenas/spritesPixelwright.ts` (console de tarefa, infecção, bola, bandeirinha, luminária de porta) e `chefeRoxo.ts` (chefão) | Desenhados à mão no Pixelwright para o projeto | Pixelwright (conector do estúdio de pixel art) | Arte própria do projeto (sem imagem de terceiros) | Prévias do Impostor, Futebol e Caça-bugs |

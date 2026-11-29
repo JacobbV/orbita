@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { aplicarLuzesDaEscola } from '../lib/pixelArt/cenas/escola'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
@@ -57,6 +58,7 @@ function pintarAndar(andar: Andar): HTMLCanvasElement {
       ctx.fillStyle = cor
       ctx.fillRect(x, y, w, h)
     })
+    aplicarLuzesDaEscola(ctx, andar)
     desenharPlacas(ctx, andar)
   }
   return cv

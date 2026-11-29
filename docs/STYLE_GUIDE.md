@@ -32,7 +32,7 @@ Usado em: Memória galáctica, Caça-palavras e Xadrez espacial, e em cartas, em
 | `iluminacao.ts` | Sombra de contato, halo, vinheta, feixe de porta |
 | `particulas.ts` | Pool de partículas e tremor de tela |
 | `hudPixel.ts` | Moldura chanfrada, corações, barra segmentada |
-| `previas/` | Prévias isoladas para aprovação (não entram no jogo) |
+| `cenas/` | Cena completa de cada jogo (a da Forca já está no ar) |
 
 ## Peso e desempenho
 - Meta: 60 fps no celular simples e site leve no GitHub Pages (que também serve o Pyodide).
@@ -40,7 +40,7 @@ Usado em: Memória galáctica, Caça-palavras e Xadrez espacial, e em cartas, em
 - O Realtime dos jogos ao vivo manda cerca de 10 a 15 mensagens por segundo: a arte não pode disputar CPU com ele.
 
 ## Fluxo de aprovação
-Cada jogo ganha primeiro uma prévia isolada (`previas/`), vista e aprovada pelo professor. Só depois o jogo no ar é trocado, em um PR pequeno por jogo.
+Cada jogo ganha primeiro uma prévia isolada, vista e aprovada pelo professor. Só depois o jogo no ar é trocado, em um PR pequeno por jogo.
 
 ## Ordem
 1. Forca do código 2. Caça-bugs 3. Escola virtual 4. Impostor 5. Futebol 6. Xadrez 7. Memória e Caça-palavras.
