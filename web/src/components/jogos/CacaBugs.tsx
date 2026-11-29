@@ -84,6 +84,9 @@ const BASE = `${import.meta.env.BASE_URL}sprites/cacabugs/`
 /** Centros das luzinhas verdes do fundo (mundo inteiro, altura 44). */
 const LUZES = [40,82,166,207,249,292,334,378,420,502,544,564,606,690,731,775,816,858,902,944,1026,1068,1088,1130,1214,1255,1300,1340,1384,1426,1468,1550,1592,1612,1654,1738,1779,1821,1864,1906,1950,1992,2074,2116,2136,2178,2262,2303,2347,2388,2430,2474,2516]
 
+/** Esgoto ao fundo (só um na fase, num trecho livre da parede). */
+const ESGOTO_X = 1253
+
 const TOCHAS: Array<[number, number]> = [[96, 40], [200, 69], [80, 100], [276, 11], [176, 141]]
 // Piscada do chefão: quadros da folha (0 = olho aberto, 3 a 5 = fechando e abrindo) e quanto dura cada passo.
 const PISCADA = [0, 0, 0, 0, 0, 3, 4, 5, 0, 0, 0, 0]
@@ -94,6 +97,7 @@ interface Arte {
   /** Fase inteira, 2560×180. */
   fase: HTMLImageElement | null
   escada: HTMLImageElement | null
+  esgoto: HTMLImageElement | null
   tocha: HTMLImageElement | null
   chefe: HTMLImageElement | null
 }
@@ -180,10 +184,11 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
     let quadro = 0
     let ultimo = performance.now()
     let acumulado = 0
-    const arte: Arte = { fundo: null, fase: null, escada: null, tocha: null, chefe: null }
+    const arte: Arte = { fundo: null, fase: null, escada: null, esgoto: null, tocha: null, chefe: null }
     const camera = { atual: 0, pronta: false }
     carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
     carregar(`${BASE}fase.png`, (i) => (arte.fase = i))
+    carregar(`${BASE}esgoto.png`, (i) => (arte.esgoto = i))
     carregar(`${BASE}escada.png`, (i) => (arte.escada = i))
     carregar(`${BASE}tocha.png`, (i) => (arte.tocha = i))
     carregar(`${BASE}chefe.png`, (i) => (arte.chefe = i))
@@ -226,6 +231,14 @@ export function CacaBugs({ nivel, aoTerminar, escolhas, sorteio = Math.random }:
               brilho(c, mx, ty - 6, 26 + (quadro % 3) * 2, '255,178,60', 0.07 + (quadro % 2) * 0.02)
               c.drawImage(arte.tocha!, quadro * 16, 0, 16, 32, mx - 8, ty - 16, 16, 32)
             })
+          }
+        }
+        // esgoto ao fundo: apagado, com olhos vermelhos que piscam de vez em quando
+        if (arte.esgoto) {
+          const ex = ESGOTO_X - cam
+          if (ex > -34 && ex < LARGURA + 2) {
+            const pisca = e.tempo % 3.4 > 3.24 ? 32 : 0
+            c.drawImage(arte.esgoto, pisca, 0, 32, 36, ex, CHAO - 36, 32, 36)
           }
         }
         // escadas de madeira: o fundo não as traz mais, elas valem de verdade
