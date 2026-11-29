@@ -7,19 +7,19 @@ import { figuraPixels } from '../../../arte/jogos'
 import { ALTURA, carregarSprite, desenharPixels, LARGURA, prepararPixelado, ret, type Contexto } from '../canvas'
 import { coracao, moldura } from '../hudPixel'
 import { halo, sombraDeContato, vinheta } from '../iluminacao'
+import { spriteDoChefe } from './chefeRoxo'
 import { PoolDeParticulas } from '../particulas'
 import { TOKENS } from '../paleta'
 
 export interface ArteDoCacaBugs {
-  chefe: HTMLImageElement | null
   borda: HTMLImageElement | null
 }
 
 const BASE = `${import.meta.env.BASE_URL}sprites/cacabugs/`
 
 export async function carregarArteDoCacaBugs(): Promise<ArteDoCacaBugs> {
-  const [chefe, borda] = await Promise.all([carregarSprite(`${BASE}chefe.png`), carregarSprite(`${BASE}borda.png`)])
-  return { chefe, borda }
+  const borda = await carregarSprite(`${BASE}borda.png`)
+  return { borda }
 }
 
 export interface EstadoDaCenaDoCacaBugs {
@@ -132,19 +132,10 @@ function escada(ctx: Contexto, x: number, y: number, altura: number) {
   }
 }
 
-function monstro(ctx: Contexto, id: number, x: number, y: number, t: number, rotulo: string) {
+function monstro(ctx: Contexto, id: number, x: number, y: number, t: number) {
   const bob = Math.round(Math.sin(t * 3 + id) * 1)
   sombraDeContato(ctx, x + 16, y + 33, 22)
   desenharPixels(ctx, figuraPixels(id), x, y + bob, 2)
-  // etiqueta com a linha de código que ele carrega
-  ctx.font = '6px "Press Start 2P", monospace'
-  const w = Math.ceil(ctx.measureText(rotulo).width) + 8
-  ret(ctx, x + 16 - w / 2, y - 12, w, 10, '#0f1330')
-  ret(ctx, x + 16 - w / 2, y - 12, w, 1, TOKENS.borda)
-  ret(ctx, x + 16 - w / 2, y - 3, w, 1, TOKENS.borda)
-  ctx.fillStyle = '#e5e7f5'
-  ctx.textBaseline = 'top'
-  ctx.fillText(rotulo, x + 16 - w / 2 + 4, y - 10)
 }
 
 export function desenharCenaDoCacaBugs(ctx: Contexto, e: EstadoDaCenaDoCacaBugs, particulas: PoolDeParticulas, arte: ArteDoCacaBugs, cores?: CoresMini) {
@@ -161,38 +152,36 @@ export function desenharCenaDoCacaBugs(ctx: Contexto, e: EstadoDaCenaDoCacaBugs,
   // plataformas ao fundo e escadas
   plataforma(ctx, arte, 60, 112, 150)
   plataforma(ctx, arte, 250, 150, 140)
-  plataforma(ctx, arte, 330, 76, 140)
+  plataforma(ctx, arte, 330, 100, 140)
   escada(ctx, 70, 144, 84)
-  escada(ctx, 410, 108, 100)
+  escada(ctx, 440, 124, 84)
   if (Math.floor(t * 12) % 3 === 0) particulas.emitir(62 + (Math.floor(t * 12) % 6) * 70, 80, 1, ['#34d399', '#a7f3d0'], { velocidade: 8, vida: 1.2, gravidade: 14 })
   tocha(ctx, 150, 160, t, particulas)
   tocha(ctx, 330, 120, t, particulas)
-  tocha(ctx, 440, 80, t, particulas)
+  tocha(ctx, 470, 96, t, particulas)
 
   // chão
   plataforma(ctx, arte, 0, 232, LARGURA)
   ret(ctx, 0, 250, LARGURA, 20, '#3a2418')
   for (let x = 0; x < LARGURA; x += 24) ret(ctx, x, 252, 22, 8, '#4a2e1e')
 
-  // chefão sobre a plataforma de cima
-  if (arte.chefe) {
-    const by = 56 + Math.round(Math.sin(t * 1.6) * 3)
-    sombraDeContato(ctx, 395, 110, 44)
-    halo(ctx, 396, by + 40, 54, '167,139,250', 4, 0.1)
-    ctx.drawImage(arte.chefe, 356, by)
-  }
+  // chefão olho roxo, centrado na plataforma de cima e com os pés na borda dela
+  const bob = Math.round(Math.sin(t * 1.6) * 2)
+  sombraDeContato(ctx, 396, 107, 50)
+  halo(ctx, 396, 70, 54, '167,139,250', 4, 0.1)
+  ctx.drawImage(spriteDoChefe(), 364, 42 + bob, 64, 64)
 
   // monstros com código errado
-  monstro(ctx, 24, 112, 79, t, 'x = = 5')
-  monstro(ctx, 20, 262, 113, t, 'prit("oi")')
-  monstro(ctx, 28, 372, 198, t, 'else:')
+  monstro(ctx, 24, 112, 84, t)
+  monstro(ctx, 20, 262, 122, t)
+  monstro(ctx, 28, 372, 205, t)
 
   // herói com as cores do Hangar (escala 2) e tiro
   const heroi = miniBonecoPixels(cores ?? coresDoMini(avatarPadrao('aluno')), 'direita', Math.floor(t * 6) % 2 === 0 ? 1 : 2)
-  sombraDeContato(ctx, 78, 233, 22)
-  desenharPixels(ctx, heroi, 66, 233 - heroi.length * 2, 2)
+  sombraDeContato(ctx, 78, 239, 22)
+  desenharPixels(ctx, heroi, 66, 239 - heroi.length * 2, 2)
   const hx = 94
-  const hy = 214
+  const hy = 220
   ret(ctx, hx, hy - 1, 280, 4, '#22d3ee')
   ret(ctx, hx, hy, 280, 2, '#d8faff')
   ret(ctx, hx - 2, hy - 2, 6, 6, '#a5f3fc')
