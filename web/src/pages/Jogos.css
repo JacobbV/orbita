@@ -501,9 +501,62 @@
   padding: 12px var(--margem) 0;
 }
 
+.mj-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  flex: 1;
+}
+
+.mj-menu {
+  display: flex;
+  gap: 6px;
+  padding: 8px var(--margem);
+  overflow-x: auto;
+  background: var(--casco);
+  border-bottom: 2px solid var(--borda);
+}
+
+.mj-menu-item {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mj-menu-item[aria-current='page'] {
+  background: rgba(34, 211, 238, 0.14);
+  color: var(--ciano);
+}
+
+@media (min-width: 900px) {
+  .mj-corpo {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .mj-menu {
+    flex-direction: column;
+    padding: 16px 12px;
+    border-bottom: 0;
+    border-right: 2px solid var(--borda);
+    overflow: visible;
+  }
+
+  .mj-menu-item {
+    width: 100%;
+  }
+}
+
 .mj-inicio {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1500px;
   margin: 0 auto;
   padding: 16px var(--margem) 32px;
   display: flex;
@@ -511,28 +564,70 @@
   gap: 16px;
 }
 
-.mj-colunas {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
+.mj-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-@media (min-width: 980px) {
-  .mj-colunas {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    align-items: start;
-  }
+.mj-aba {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
 
-  .mj-lateral {
-    position: sticky;
-    top: 72px;
-  }
+.mj-aba[aria-pressed='true'] {
+  background: var(--ciano);
+  border-color: var(--ciano);
+  color: var(--espaco);
+  font-weight: 700;
+}
+
+.mj-destaque {
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(200px, 32vw, 340px);
+  border: 2px solid var(--borda);
+  border-radius: 16px;
+  background-color: var(--casco);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.mj-destaque > div {
+  width: 100%;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  background: linear-gradient(transparent, rgba(11, 14, 31, 0.95));
+}
+
+.mj-destaque h2 {
+  font-size: clamp(1.4rem, 1rem + 1.6vw, 2.2rem);
+  margin: 0;
+}
+
+.mj-destaque p {
+  margin: 0;
+}
+
+.mj-rotulo {
+  font-size: 0.65rem;
+  color: var(--estrela);
 }
 
 .mj-cards {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 
 .mj-card {
@@ -543,42 +638,50 @@
   overflow: hidden;
 }
 
-.mj-card > :not(.mj-faixa) {
+.mj-card > :not(.mj-arte) {
   margin-inline: 16px;
 }
 
-.mj-faixa {
+.mj-card h2,
+.mj-card p {
+  margin-block: 0;
+}
+
+.mj-arte {
   position: relative;
-  display: grid;
-  place-items: center;
-  height: 84px;
+  aspect-ratio: 16 / 9;
   margin-bottom: 4px;
-  font-size: 2.2rem;
-  color: rgba(255, 255, 255, 0.85);
+  background-color: var(--espaco);
+  background-size: cover;
+  background-position: center;
   border-bottom: 2px solid var(--borda);
+  image-rendering: pixelated;
 }
 
 .mj-selo {
   position: absolute;
   top: 8px;
   right: 8px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: var(--plasma);
   color: #14123a;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-style: normal;
   font-weight: 800;
 }
 
-.mj-lateral {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.mj-selo-categoria {
+  right: auto;
+  left: 8px;
+  background: rgba(11, 14, 31, 0.8);
+  border: 1px solid var(--borda);
+  color: var(--ciano);
+  font-weight: 600;
 }
 
 .mj-estatisticas,
-.mj-lateral .jogos-ranking {
+.mj-inicio .jogos-ranking {
   padding: 16px;
 }
 
@@ -652,4 +755,25 @@
   border: 2px solid var(--borda);
   border-radius: 8px;
   background: #0b0e1f;
+}
+
+/* Níveis em três botões lado a lado; a descrição de cada um aparece ao passar o mouse. */
+.mj-card .jogos-niveis {
+  flex-direction: row;
+  margin-top: auto;
+}
+
+.mj-card .jogos-nivel-botao {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  min-height: 52px;
+  text-align: center;
+}
+
+.mj-card .jogos-nivel-botao > span:not(.jogos-melhor) {
+  display: none;
 }

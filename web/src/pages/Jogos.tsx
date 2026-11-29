@@ -19,6 +19,9 @@ import { mensagemDeErro } from '../lib/erros'
 import {
   carregarMinhasPontuacoes,
   carregarRankingDoJogo,
+  CATEGORIAS,
+  CATEGORIA_DO_JOGO,
+  type CategoriaDoJogo,
   JOGOS,
   NIVEIS,
   NOME_DO_NIVEL,
@@ -51,15 +54,20 @@ interface Fim {
   erro: string | null
 }
 
-const COR_DO_JOGO: Record<JogoId, { de: string; ate: string; glifo: string }> = {
-  'caca-bugs': { de: '#2a6b3c', ate: '#0f2a22', glifo: '✦' },
-  impostor: { de: '#7a2a4a', ate: '#1c0f26', glifo: '☠' },
-  futebol: { de: '#1f6e48', ate: '#0e2a24', glifo: '●' },
-  xadrez: { de: '#3a3f8f', ate: '#14123a', glifo: '♞' },
-  memoria: { de: '#6a3f9f', ate: '#1a123a', glifo: '◆' },
-  forca: { de: '#8f5a1f', ate: '#2a1a0e', glifo: 'A' },
-  'caca-palavras': { de: '#1f6f8f', ate: '#0e2030', glifo: '≡' },
-}
+const ARTE = (id: string) => `${import.meta.env.BASE_URL}sprites/jogos/${id}.webp`
+
+type Secao = 'jogos' | 'aovivo' | 'estatisticas' | 'ranking'
+const SECOES: Array<{ id: Secao; nome: string; icone: string }> = [
+  { id: 'jogos', nome: 'Todos os jogos', icone: '🎮' },
+  { id: 'aovivo', nome: 'Ao vivo', icone: '⚡' },
+  { id: 'estatisticas', nome: 'Minhas estatísticas', icone: '📊' },
+  { id: 'ranking', nome: 'Ranking', icone: '🏆' },
+]
+
+const AO_VIVO = [
+  { id: 'xadrez' as const, nome: 'Xadrez ao vivo', categoria: 'estrategia' as CategoriaDoJogo, arte: 'xadrez', texto: 'Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.' },
+  { id: 'futebol' as const, nome: 'Futebol ao vivo', categoria: 'esporte' as CategoriaDoJogo, arte: 'futebol', texto: 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.' },
+]
 
 const PROXIMO_NIVEL: Record<NivelDoJogo, NivelDoJogo | null> = { facil: 'medio', medio: 'dificil', dificil: null }
 
@@ -79,6 +87,8 @@ export function Jogos() {
   const [melhores, setMelhores] = useState<Pontuacao[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<Escolhas | null>(null)
+  const [secao, setSecao] = useState<Secao>('jogos')
+  const [categoria, setCategoria] = useState<CategoriaDoJogo | 'todas'>('todas')
   const [rkJogo, setRkJogo] = useState<JogoId>('memoria')
   const [rkNivel, setRkNivel] = useState<NivelDoJogo>('facil')
   const [telaCheia, setTelaCheia] = useState(false)
@@ -147,7 +157,7 @@ export function Jogos() {
     setRkJogo(jogo)
     setRkNivel(nivel)
     voltarAoModoJogo()
-    setTimeout(() => document.getElementById('mj-ranking')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    setSecao('ranking')
   }
 
   async function alternarTelaCheia() {
@@ -251,43 +261,73 @@ export function Jogos() {
           )}
         </section>
       ) : (
-        <main className="mj-inicio" id="conteudo">
-          <p className="jogos-intro">Jogue para se divertir. Jogo não dá XP nem nota; só guarda sua melhor pontuação.</p>
-          <div className="mj-colunas">
-            <div className="mj-cards">
-              {(['xadrez', 'futebol'] as const).map((id) => (
-                <section key={id} className="cartao mj-card" aria-label={id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}>
-                  <div className="mj-faixa" style={{ background: `linear-gradient(135deg, ${COR_DO_JOGO[id].de}, ${COR_DO_JOGO[id].ate})` }} aria-hidden="true">
-                    <span className="pixel">{COR_DO_JOGO[id].glifo}</span>
-                    <em className="mj-selo">Ao vivo</em>
-                  </div>
-                  <h2>{id === 'xadrez' ? 'Xadrez ao vivo' : 'Futebol ao vivo'}</h2>
-                  <p>{id === 'xadrez' ? 'Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.' : 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.'}</p>
-                  <button type="button" className="botao botao-primario" disabled={ninja || !perfilId} onClick={() => setAoVivo(id)}>
-                    {ninja ? 'Indisponível no Modo Ninja' : 'Entrar no saguão'}
-                  </button>
-                </section>
-              ))}
-              {JOGOS.map((j) => (
-                <section key={j.id} className="cartao mj-card" aria-label={j.nome}>
-                  <div className="mj-faixa" style={{ background: `linear-gradient(135deg, ${COR_DO_JOGO[j.id].de}, ${COR_DO_JOGO[j.id].ate})` }} aria-hidden="true">
-                    <span className="pixel">{COR_DO_JOGO[j.id].glifo}</span>
-                  </div>
-                  <h2>{j.nome}</h2>
-                  <p>{j.descricao}</p>
-                  <div className="jogos-niveis">
-                    {NIVEIS.map((n) => (
-                      <button key={n} type="button" className="botao jogos-nivel-botao" onClick={() => iniciar(j.id, n)}>
-                        <strong>{NOME_DO_NIVEL[n]}</strong>
-                        <span>{j.niveis[n]}</span>
-                        {melhorDe(j.id, n) !== undefined && <span className="jogos-melhor">Melhor: {melhorDe(j.id, n)}</span>}
+        <div className="mj-corpo">
+          <nav className="mj-menu" aria-label="Menu da sala de jogos">
+            {SECOES.map((o) => (
+              <button key={o.id} type="button" className="mj-menu-item" aria-current={secao === o.id ? 'page' : undefined} onClick={() => setSecao(o.id)}>
+                <span aria-hidden="true">{o.icone}</span> {o.nome}
+              </button>
+            ))}
+          </nav>
+          <main className="mj-inicio" id="conteudo">
+            {secao === 'jogos' && (
+              <>
+                <p className="jogos-intro">Jogue para se divertir. Jogo não dá XP nem nota; só guarda sua melhor pontuação.</p>
+                <div className="mj-abas" role="group" aria-label="Categorias">
+                  {[{ id: 'todas' as const, nome: 'Todos' }, ...CATEGORIAS].map((c) => (
+                    <button key={c.id} type="button" className="mj-aba" aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>
+                      {c.nome}
+                    </button>
+                  ))}
+                </div>
+                {categoria === 'todas' && (
+                  <section className="mj-destaque" aria-label="Em destaque" style={{ backgroundImage: `url(${ARTE('impostor')})` }}>
+                    <div>
+                      <p className="mj-rotulo pixel">Em destaque</p>
+                      <h2>Impostor na nave</h2>
+                      <p>Tarefas de código no escuro. Descubra o impostor antes que sobre só você.</p>
+                      <button type="button" className="botao botao-primario" onClick={() => iniciar('impostor', 'facil')}>
+                        Jogar agora
                       </button>
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-            <aside className="mj-lateral">
+                    </div>
+                  </section>
+                )}
+                <div className="mj-cards">
+                  {JOGOS.filter((j) => categoria === 'todas' || CATEGORIA_DO_JOGO[j.id] === categoria).map((j) => (
+                    <section key={j.id} className="cartao mj-card" aria-label={j.nome}>
+                      <div className="mj-arte" style={{ backgroundImage: `url(${ARTE(j.id)})` }} aria-hidden="true">
+                        <em className="mj-selo mj-selo-categoria">{CATEGORIAS.find((c) => c.id === CATEGORIA_DO_JOGO[j.id])?.nome}</em>
+                      </div>
+                      <h2>{j.nome}</h2>
+                      <p>{j.descricao}</p>
+                      <div className="jogos-niveis">
+                        {NIVEIS.map((n) => (
+                          <button key={n} type="button" className="botao jogos-nivel-botao" title={j.niveis[n]} onClick={() => iniciar(j.id, n)}>
+                            <strong>{NOME_DO_NIVEL[n]}</strong>
+                            <span>{j.niveis[n]}</span>
+                            {melhorDe(j.id, n) !== undefined && <span className="jogos-melhor">Melhor: {melhorDe(j.id, n)}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                  {AO_VIVO.filter((v) => categoria === 'todas' || v.categoria === categoria).map((v) => (
+                    <CartaoAoVivo key={v.id} v={v} desligado={ninja || !perfilId} ninja={ninja} aoEntrar={() => setAoVivo(v.id)} />
+                  ))}
+                </div>
+              </>
+            )}
+            {secao === 'aovivo' && (
+              <>
+                <p className="jogos-intro">Jogue na hora com um colega de verdade.</p>
+                <div className="mj-cards">
+                  {AO_VIVO.map((v) => (
+                    <CartaoAoVivo key={v.id} v={v} desligado={ninja || !perfilId} ninja={ninja} aoEntrar={() => setAoVivo(v.id)} />
+                  ))}
+                </div>
+              </>
+            )}
+            {secao === 'estatisticas' && (
               <section className="cartao mj-estatisticas" aria-label="Suas estatísticas">
                 <h2>Suas estatísticas</h2>
                 {guarda ? (
@@ -311,18 +351,39 @@ export function Jogos() {
                   <p className="jogos-nota">Nesta conta a pontuação não é guardada.</p>
                 )}
               </section>
-              {guarda && <RankingDosJogos jogo={rkJogo} nivel={rkNivel} aoMudar={(j, n) => { setRkJogo(j); setRkNivel(n) }} />}
-            </aside>
-          </div>
-          <p className="mj-credito">
-            Desenvolvido por{' '}
-            <a href="https://jacobbv.github.io" className="qyudev" rel="noopener">
-              QYUDEV.
-            </a>
-          </p>
-        </main>
+            )}
+            {secao === 'ranking' &&
+              (guarda ? (
+                <RankingDosJogos jogo={rkJogo} nivel={rkNivel} aoMudar={(j, n) => { setRkJogo(j); setRkNivel(n) }} />
+              ) : (
+                <p className="jogos-nota">Nesta conta não há ranking de jogos.</p>
+              ))}
+            <p className="mj-credito">
+              Desenvolvido por{' '}
+              <a href="https://jacobbv.github.io" className="qyudev" rel="noopener">
+                QYUDEV.
+              </a>
+            </p>
+          </main>
+        </div>
       )}
     </div>
+  )
+}
+
+function CartaoAoVivo({ v, desligado, ninja, aoEntrar }: { v: (typeof AO_VIVO)[number]; desligado: boolean; ninja: boolean; aoEntrar: () => void }) {
+  return (
+    <section className="cartao mj-card" aria-label={v.nome}>
+      <div className="mj-arte" style={{ backgroundImage: `url(${ARTE(v.arte)})` }} aria-hidden="true">
+        <em className="mj-selo mj-selo-categoria">{CATEGORIAS.find((c) => c.id === v.categoria)?.nome}</em>
+        <em className="mj-selo">Ao vivo</em>
+      </div>
+      <h2>{v.nome}</h2>
+      <p>{v.texto}</p>
+      <button type="button" className="botao botao-primario" disabled={desligado} onClick={aoEntrar}>
+        {ninja ? 'Indisponível no Modo Ninja' : 'Entrar no saguão'}
+      </button>
+    </section>
   )
 }
 
