@@ -127,3 +127,18 @@ describe('Impostor (tela)', () => {
     expect(screen.getByRole('button', { name: /Usar \/ Relatar/ })).toBeInTheDocument()
   })
 })
+
+describe('Xadrez ao vivo (tela)', () => {
+  it('abre o saguão e mostra o botão de criar desafio', async () => {
+    vi.doMock('../../lib/xadrez-ao-vivo', async (original) => ({
+      ...(await original<typeof import('../../lib/xadrez-ao-vivo')>()),
+      entrarNoXadrez: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, lance() {}, sair() {}, fechar() {} }),
+    }))
+    const { XadrezAoVivo } = await import('./XadrezAoVivo')
+    render(<XadrezAoVivo meuId="u1" apelido="Cometa Veloz" aoSair={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Criar desafio' }))
+    expect(screen.getByText(/Esperando um colega aceitar/)).toBeInTheDocument()
+    expect(screen.getByText(/Nenhum colega desafiando/)).toBeInTheDocument()
+    vi.doUnmock('../../lib/xadrez-ao-vivo')
+  })
+})
