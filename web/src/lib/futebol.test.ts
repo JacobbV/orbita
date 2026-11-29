@@ -53,6 +53,18 @@ describe('Futebol espacial', () => {
     expect(e.pausa).toBeGreaterThan(1)
   })
 
+  it('bola lenta na boca do gol não quica na linha: cruza e vale gol', () => {
+    for (const lado of [1, -1]) {
+      const e = novoEstado()
+      e.pausa = 0
+      e.jogadores = []
+      e.bola = { x: lado > 0 ? CAMPO.largura - 3 : 3, y: (GOL.de + GOL.ate) / 2, vx: 30 * lado, vy: 0 }
+      const s = sorteioComSemente(1)
+      for (let t = 0; t < 120 && e.sol + e.gelo === 0; t++) passo(e, SEM_ENTRADA, DT, 'medio', s)
+      expect(lado > 0 ? e.sol : e.gelo).toBe(1)
+    }
+  })
+
   it('bola que bate na trave ou na lateral volta para o campo', () => {
     const e = novoEstado()
     e.pausa = 0
