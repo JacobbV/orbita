@@ -6,7 +6,7 @@ import type { NivelDoJogo, Sorteio } from './jogos'
 
 export const LARGURA = 320
 export const ALTURA = 180
-export const CHAO = 140
+export const CHAO = 164
 export const JOGADOR = { largura: 10, altura: 17 }
 
 /** [linha certa, linha com erro] */
