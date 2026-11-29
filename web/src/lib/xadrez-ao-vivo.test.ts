@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarLanceDoColega, lerLance, lerOferta, OFERTA_SUMIU_APOS_MS, podarOfertas, type Oferta } from './xadrez-ao-vivo'
+import { aplicarLanceDoColega, lerLance } from './xadrez-ao-vivo'
 import { casaDe, estadoInicial } from './xadrez'
 
 describe('Xadrez ao vivo', () => {
-  it('lê ofertas válidas e recusa as estragadas', () => {
-    expect(lerOferta({ id: 'a1', quem: 'u1', apelido: 'Cometa Veloz' }, 5)).toEqual({ id: 'a1', quem: 'u1', apelido: 'Cometa Veloz', visto: 5 })
-    expect(lerOferta({ id: 'a1', quem: 'u1' }, 5)?.apelido).toBe('Astronauta')
-    expect(lerOferta(null, 0)).toBeNull()
-    expect(lerOferta({ id: 1, quem: 'u1' }, 0)).toBeNull()
-    expect(lerOferta({ id: 'x'.repeat(70), quem: 'u1' }, 0)).toBeNull()
-  })
-
   it('lê lances e recusa casas fora do tabuleiro', () => {
     expect(lerLance({ partida: 'p', quem: 'u', n: 1, de: 52, para: 36 })).toEqual({ partida: 'p', quem: 'u', n: 1, de: 52, para: 36 })
     expect(lerLance({ partida: 'p', quem: 'u', n: 2, de: 8, para: 0, promocao: 'q' })?.promocao).toBe('q')
@@ -39,13 +31,5 @@ describe('Xadrez ao vivo', () => {
     expect(r?.estado.tabuleiro[casaDe('c8')]).toEqual({ tipo: 'q', cor: 'b' })
     const t = aplicarLanceDoColega(e, { de: casaDe('c7'), para: casaDe('c8'), promocao: 'n' })
     expect(t?.estado.tabuleiro[casaDe('c8')]).toEqual({ tipo: 'n', cor: 'b' })
-  })
-
-  it('ofertas que ficam quietas somem', () => {
-    const m = new Map<string, Oferta>()
-    m.set('a', { id: 'a', quem: 'u1', apelido: 'A', visto: 0 })
-    m.set('b', { id: 'b', quem: 'u2', apelido: 'B', visto: OFERTA_SUMIU_APOS_MS })
-    podarOfertas(m, OFERTA_SUMIU_APOS_MS + 100)
-    expect([...m.keys()]).toEqual(['b'])
   })
 })

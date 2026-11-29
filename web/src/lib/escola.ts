@@ -222,6 +222,8 @@ export function acaoDaSala(sala: Sala): AcaoDaSala {
       return { tipo: 'exercicios', titulo: 'Exercícios das aulas liberadas' }
     case 'leitura':
       return { tipo: 'link', titulo: 'Sua estante', para: '/medalhas', rotulo: 'Ver minhas medalhas' }
+    case 'jogos':
+      return { tipo: 'link', titulo: 'Pátio de jogos', para: '/jogos', rotulo: 'Ir para os jogos' }
     case 'coordenacao':
       return sala.id === 'coped'
         ? { tipo: 'link', titulo: 'Coordenação dos alunos', para: '/ponte', rotulo: 'Ir para a ponte de comando' }
