@@ -55,6 +55,7 @@ const ALUNO = {
 
 beforeAll(prepararNavegadorFalso)
 beforeEach(() => {
+  localStorage.clear()
   falso.melhores = []
   falso.ranking = []
   falso.salvos = []
@@ -90,8 +91,55 @@ describe('Jogos', () => {
     await userEvent.click(within(memoria).getByRole('button', { name: /Fácil/ }))
     expect(await screen.findAllByRole('button', { name: /virada para baixo/ })).toHaveLength(16)
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Voltar ao modo jogo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar e sair' }))
     expect(await screen.findByRole('heading', { name: 'Jogos da escola' })).toBeInTheDocument()
+  })
+
+  it('forca: sai no meio, a partida fica salva e continua de onde parou', async () => {
+    abrir('/jogos', ALUNO)
+    const forca = await screen.findByRole('region', { name: 'Forca do código' })
+    await userEvent.click(within(forca).getByRole('button', { name: /Fácil/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Q' }))
+    await userEvent.click(screen.getByRole('button', { name: 'W' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(screen.getByText(/A partida fica salva/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar e sair' }))
+
+    const salvas = await screen.findByRole('region', { name: 'Continuar de onde parou' })
+    expect(within(salvas).getByText('Forca do código')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Forca do código' })).getByText('Partida salva')).toBeInTheDocument()
+
+    // Pelo botão do nível: pergunta se quer continuar
+    await userEvent.click(within(screen.getByRole('region', { name: 'Forca do código' })).getByRole('button', { name: /Fácil/ }))
+    const pergunta = await screen.findByRole('dialog', { name: 'Partida salva' })
+    await userEvent.click(within(pergunta).getByRole('button', { name: 'Continuar partida' }))
+    expect(await screen.findByRole('button', { name: 'Q' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'W' })).toBeDisabled()
+
+    // Recomeçar apaga a partida salva e começa do zero
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Recomeçar' }))
+    expect(await screen.findByRole('button', { name: 'Q' })).toBeEnabled()
+  })
+
+  it('começar nova apaga a partida salva', async () => {
+    localStorage.setItem(
+      'orbita:partidas:aluno:a1',
+      JSON.stringify({ 'memoria|facil|': { estado: { baralho: [], achadas: [], erros: 0, segundos: 0 }, atualizadoEm: new Date().toISOString() } }),
+    )
+    abrir('/jogos', ALUNO)
+    const memoria = await screen.findByRole('region', { name: 'Memória galáctica' })
+    expect(await within(memoria).findByText('Partida salva')).toBeInTheDocument()
+    await userEvent.click(within(memoria).getByRole('button', { name: /Fácil/ }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Partida salva' })).getByRole('button', { name: 'Começar nova' }))
+    expect(await screen.findAllByRole('button', { name: /virada para baixo/ })).toHaveLength(16)
+    expect(localStorage.getItem('orbita:partidas:aluno:a1')).toBeNull()
+  })
+
+  it('jogos curtos não salvam: o futebol não pergunta nem mostra "Salvar e sair"', async () => {
+    abrir('/jogos', ALUNO)
+    const futebol = await screen.findByRole('region', { name: 'Futebol espacial' })
+    expect(within(futebol).queryByText('Partida salva')).not.toBeInTheDocument()
   })
 
   it('forca: ao perder as palavras mostra o resultado, sem salvar pontuação zero', async () => {

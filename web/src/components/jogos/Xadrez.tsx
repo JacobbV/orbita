@@ -14,6 +14,7 @@ import {
   type Lance,
   type Tipo,
 } from '../../lib/xadrez'
+import type { SalvoDoXadrez } from '../../lib/estadosSalvos'
 
 const NOME_DA_EQUIPE: Record<Cor, string> = { b: 'Sol', p: 'Gelo' }
 
@@ -22,13 +23,28 @@ interface Props {
   aoTerminar: (pontos: number, resumo: string) => void
   apelido?: string
   sorteio?: Sorteio
+  /** Partida salva para continuar. */
+  salvo?: SalvoDoXadrez | null
+  /** Avisa a cada lance, para salvar a partida. */
+  aoMudar?: (s: SalvoDoXadrez) => void
 }
 
 /** Xadrez espacial contra o computador. Você joga com a equipe Sol (brancas). */
-export function Xadrez({ nivel, aoTerminar, apelido = 'Você', sorteio = Math.random }: Props) {
-  const [estado, setEstado] = useState<Estado>(estadoInicial)
+export function Xadrez({ nivel, aoTerminar, apelido = 'Você', sorteio = Math.random, salvo, aoMudar }: Props) {
+  const [estado, setEstado] = useState<Estado>(() => salvo?.estado ?? estadoInicial())
   const [selecionada, setSelecionada] = useState<number | null>(null)
-  const [ultimo, setUltimo] = useState<Lance | null>(null)
+  const [ultimo, setUltimo] = useState<Lance | null>(() => salvo?.ultimo ?? null)
+  const aoMudarRef = useRef(aoMudar)
+
+  useEffect(() => {
+    aoMudarRef.current = aoMudar
+  }, [aoMudar])
+
+  // Salva a cada lance (o lance do computador também).
+  useEffect(() => {
+    if (!ultimo) return
+    aoMudarRef.current?.({ estado, ultimo })
+  }, [estado, ultimo])
   const [pensando, setPensando] = useState(false)
   const terminou = useRef(false)
   const aoTerminarRef = useRef(aoTerminar)
