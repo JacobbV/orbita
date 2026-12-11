@@ -120,6 +120,9 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
   - tela nova com abas e grupos, bolinhas de cor, quadradinhos só com a peça e o boneco grande mudando na hora (preso no topo no celular);
   - bonecos já salvos continuam iguais, pixel por pixel (teste com a arte antiga congelada).
 - [ ] Bloco 5: escola virtual 2D por degraus (mapa, colegas, frases prontas); chat livre só depois de conversar com a coordenação.
+  - [x] Colegas mais rápidos (11/12): o boneco desliza entre os pontos recebidos, com passos animados no próprio aparelho; posição só enquanto anda; Presença do Realtime mostra na hora quem já está na escola.
+  - [x] Colegas "off" (11/12): o banco guarda o último lugar de cada um; quem está offline aparece apagado nesse lugar, e cada um volta de onde parou.
+  - [ ] Chat geral entre turmas: plano em revisão (filtro, denunciar/silenciar, moderação do professor).
 
 ## Fase 4: provas (branch `fase-4-provas`, em revisão)
 
