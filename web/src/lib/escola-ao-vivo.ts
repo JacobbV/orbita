@@ -1,5 +1,8 @@
-// Escola ao vivo: posição dos colegas pelo Realtime (Broadcast, canal privado "escola").
-// Nada é gravado no banco. A mensagem leva só apelido, cores do boneco e posição.
+// Escola ao vivo: posição dos colegas pelo Realtime (canal privado "escola").
+// * Broadcast: a posição só enquanto o boneco anda (até 5 vezes por segundo).
+// * Presença: onde cada um está parado. Quem entra recebe a lista na hora, e
+//   quem sai some na hora (vira "off" no último lugar).
+// A mensagem leva só apelido, cores do boneco e posição (nunca nome ou e-mail).
 
 import type { CoresMini } from '../arte/escola-boneco'
 import type { Andar } from '../arte/escola'
@@ -19,10 +22,29 @@ export interface Colega {
   sentado: boolean
   /** performance.now() local da última mensagem. */
   visto: number
+  /** Pontos recebidos, para a tela deslizar o boneco entre eles. */
+  amostras?: Amostra[]
+  /** Está na Presença do canal (parado, mas online). */
+  presente?: boolean
+  /** Offline: aparece apagado no último lugar guardado no banco. */
+  off?: boolean
 }
 
-/** Quanto tempo sem notícia até o colega sumir do mapa. */
-export const SUMIU_APOS_MS = 5000
+export interface Amostra {
+  t: number
+  x: number
+  y: number
+}
+
+/** Quanto tempo sem notícia até o colega (fora da Presença) sumir do mapa. */
+export const SUMIU_APOS_MS = 15000
+/** A tela mostra o colega um pouco no passado, para sempre ter dois pontos entre os quais deslizar. */
+export const ATRASO_MS = 220
+/** Depois do último ponto, continua andando na mesma direção por no máximo esse tempo. */
+const PREVER_MS = 150
+/** Salto maior que isso (escada, volta de outro lugar) não desliza: vai direto. */
+const SALTO_MAX = 64
+const MAX_AMOSTRAS = 8
 /** Mais colegas que isso na tela não cabem: o resto some para o aparelho aguentar. */
 export const MAX_COLEGAS = 60
 
@@ -59,11 +81,66 @@ export function lerColega(bruto: unknown, agora: number): Colega | null {
   }
 }
 
-/** Tira quem ficou quieto por tempo demais e limita a quantidade. */
+/**
+ * Junta uma posição nova ao colega que já está no mapa, guardando os pontos
+ * para a tela deslizar entre eles. Mudou de andar ou saltou longe: começa de novo.
+ */
+export function receberColega(colegas: Map<string, Colega>, novo: Colega): Colega {
+  const antes = colegas.get(novo.id)
+  const ponto: Amostra = { t: novo.visto, x: novo.x, y: novo.y }
+  let amostras: Amostra[] = [ponto]
+  if (antes && !antes.off && antes.andar === novo.andar && antes.amostras && antes.amostras.length > 0) {
+    const ultimo = antes.amostras[antes.amostras.length - 1]
+    if (ultimo && Math.hypot(ultimo.x - novo.x, ultimo.y - novo.y) <= SALTO_MAX && novo.visto >= ultimo.t) {
+      amostras = [...antes.amostras, ponto].slice(-MAX_AMOSTRAS)
+    }
+  }
+  const junto: Colega = { ...novo, amostras, presente: novo.presente ?? antes?.presente ?? false, off: false }
+  colegas.set(novo.id, junto)
+  return junto
+}
+
+/** Onde desenhar o colega agora: entre os dois pontos recebidos em volta de (agora - ATRASO_MS). */
+export function posicaoNaTela(c: Colega, agora: number): { x: number; y: number } {
+  const a = c.amostras
+  if (!a || a.length === 0 || c.off) return { x: c.x, y: c.y }
+  const t = agora - ATRASO_MS
+  const primeiro = a[0]
+  if (!primeiro || t <= primeiro.t) return primeiro ? { x: primeiro.x, y: primeiro.y } : { x: c.x, y: c.y }
+  for (let i = 1; i < a.length; i++) {
+    const p = a[i - 1]
+    const q = a[i]
+    if (p && q && t <= q.t) {
+      const f = q.t > p.t ? (t - p.t) / (q.t - p.t) : 1
+      return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f }
+    }
+  }
+  // Passou do último ponto: segue um pouco na mesma direção e para.
+  const q = a[a.length - 1]
+  const p = a[a.length - 2]
+  if (!q) return { x: c.x, y: c.y }
+  if (!p || q.t <= p.t) return { x: q.x, y: q.y }
+  const alem = Math.min(t - q.t, PREVER_MS)
+  // Sem notícia por mais que um intervalo de envio: o colega parou.
+  if (t - q.t > PREVER_MS * 2) return { x: q.x, y: q.y }
+  const vx = (q.x - p.x) / (q.t - p.t)
+  const vy = (q.y - p.y) / (q.t - p.t)
+  return { x: q.x + vx * alem, y: q.y + vy * alem }
+}
+
+/** Saiu do canal: fica "off" no lugar onde estava. */
+export function marcarOff(colegas: Map<string, Colega>, id: string): void {
+  const c = colegas.get(id)
+  if (!c) return
+  colegas.set(id, { ...c, off: true, presente: false, quadro: 0, amostras: [] })
+}
+
+/** Tira quem ficou quieto por tempo demais e limita a quantidade. Quem está na Presença ou "off" fica. */
 export function podarColegas(colegas: Map<string, Colega>, agora: number): void {
-  for (const [id, c] of colegas) if (agora - c.visto > SUMIU_APOS_MS) colegas.delete(id)
+  for (const [id, c] of colegas) if (!c.presente && !c.off && agora - c.visto > SUMIU_APOS_MS) colegas.delete(id)
   if (colegas.size > MAX_COLEGAS) {
-    const ordem = [...colegas.values()].sort((a, b) => a.visto - b.visto)
+    // Os "off" saem primeiro, depois os mais quietos.
+    const ordem = [...colegas.values()].sort((a, b) => Number(b.off ?? false) - Number(a.off ?? false) || a.visto - b.visto)
     for (const c of ordem.slice(0, colegas.size - MAX_COLEGAS)) colegas.delete(c.id)
   }
 }
@@ -99,7 +176,10 @@ export interface MinhaPosicao {
 }
 
 export interface CanalDaEscola {
+  /** Enquanto anda: posição por Broadcast. */
   enviar: (p: MinhaPosicao) => void
+  /** Parou ou sentou: atualiza a Presença (no máximo uma vez por segundo). */
+  parar: (p: MinhaPosicao) => void
   /** Professor: sinal da aula ao vivo (repetir a cada poucos segundos). */
   enviarAula: (aulaId: number, sala: string) => void
   fechar: () => void
@@ -111,9 +191,12 @@ export function entrarNaEscola(
   aoReceber: (c: Colega) => void,
   falar: boolean,
   aoReceberAula: (a: AulaAoVivo) => void = () => {},
+  aoSair: (id: string) => void = () => {},
 ): CanalDaEscola {
   const cliente = supabase()
-  const canal = cliente.channel('escola', { config: { private: true, broadcast: { self: false } } })
+  const canal = cliente.channel('escola', {
+    config: { private: true, broadcast: { self: false }, presence: { key: meuId } },
+  })
   canal.on('broadcast', { event: 'pos' }, ({ payload }) => {
     const c = lerColega(payload, performance.now())
     if (c && c.id !== meuId) aoReceber(c)
@@ -122,21 +205,117 @@ export function entrarNaEscola(
     const a = lerAula(payload, performance.now())
     if (a) aoReceberAula(a)
   })
+  // Presença: quem está parado (e a lista completa para quem acabou de entrar).
+  // Só repassa o que mudou: assim um colega andando não volta para o ponto antigo da Presença.
+  const naPresenca = new Map<string, string>()
+  canal.on('presence', { event: 'sync' }, () => {
+    const agora = performance.now()
+    for (const [chave, lista] of Object.entries(canal.presenceState())) {
+      const ultimo = lista[lista.length - 1]
+      const texto = JSON.stringify(ultimo)
+      if (chave === meuId || naPresenca.get(chave) === texto) continue
+      const c = lerColega(ultimo, agora)
+      if (c && c.id === chave) {
+        naPresenca.set(chave, texto)
+        aoReceber({ ...c, presente: true })
+      }
+    }
+  })
+  canal.on('presence', { event: 'leave' }, ({ key }) => {
+    if (typeof key !== 'string' || key === meuId) return
+    naPresenca.delete(key)
+    aoSair(key)
+  })
   let pronto = false
+  let parado: MinhaPosicao | null = null
+  let ultimoTrack = 0
+  let espera = 0
+  const marcar = () => {
+    espera = 0
+    if (!falar || !pronto || !parado) return
+    ultimoTrack = performance.now()
+    void canal.track({ ...parado })
+  }
   canal.subscribe((estado) => {
     pronto = estado === 'SUBSCRIBED'
+    if (pronto) marcar()
   })
   return {
     enviar: (p) => {
       if (!falar || !pronto) return
       void canal.send({ type: 'broadcast', event: 'pos', payload: p })
     },
+    parar: (p) => {
+      if (!falar) return
+      parado = p
+      if (!pronto) return
+      // Também manda o ponto final por Broadcast, para o boneco parar no lugar certo.
+      void canal.send({ type: 'broadcast', event: 'pos', payload: p })
+      const falta = 1000 - (performance.now() - ultimoTrack)
+      if (falta <= 0) marcar()
+      else if (!espera) espera = window.setTimeout(marcar, falta)
+    },
     enviarAula: (aulaId, sala) => {
       if (!pronto) return
       void canal.send({ type: 'broadcast', event: 'aula', payload: { aulaId, sala } })
     },
     fechar: () => {
+      if (espera) window.clearTimeout(espera)
       void cliente.removeChannel(canal)
     },
   }
+}
+
+// -----------------------------------------------------------------------------
+// Último lugar na escola (banco): voltar de onde parou e ver os colegas "off".
+// -----------------------------------------------------------------------------
+
+export interface LugarSalvo {
+  andar: Andar
+  x: number
+  y: number
+  direcao: Direcao
+  sentado: boolean
+}
+
+function lerLugar(l: { andar: string; x: number; y: number; direcao: string; sentado: boolean }): LugarSalvo | null {
+  if (l.andar !== 'terreo' && l.andar !== 'superior') return null
+  if (!DIRECOES.includes(l.direcao)) return null
+  return { andar: l.andar, x: l.x, y: l.y, direcao: l.direcao as Direcao, sentado: l.sentado }
+}
+
+export async function meuLugarNaEscola(): Promise<LugarSalvo | null> {
+  const { data, error } = await supabase().rpc('meu_lugar_escola')
+  if (error) throw error
+  const l = data?.[0]
+  return l ? lerLugar(l) : null
+}
+
+export async function salvarLugarNaEscola(l: LugarSalvo): Promise<void> {
+  const { error } = await supabase().rpc('salvar_lugar_escola', {
+    p_andar: l.andar,
+    p_x: Math.round(Math.max(0, Math.min(928, l.x))),
+    p_y: Math.round(Math.max(0, Math.min(784, l.y))),
+    p_direcao: l.direcao,
+    p_sentado: l.sentado,
+  })
+  if (error) throw error
+}
+
+export interface ColegaOff {
+  id: string
+  apelido: string
+  escolhas: unknown
+  lugar: LugarSalvo
+}
+
+export async function colegasOffNaEscola(): Promise<ColegaOff[]> {
+  const { data, error } = await supabase().rpc('colegas_off_escola')
+  if (error) throw error
+  const lista: ColegaOff[] = []
+  for (const c of data ?? []) {
+    const lugar = lerLugar(c)
+    if (lugar) lista.push({ id: c.id, apelido: c.apelido, escolhas: c.escolhas, lugar })
+  }
+  return lista
 }
