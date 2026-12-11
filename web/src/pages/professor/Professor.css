@@ -1168,3 +1168,58 @@ h3.painel-unidade-nome {
   cursor: pointer;
   max-width: 100%;
 }
+
+/* Chefe da unidade (dentro do cartão da unidade) */
+
+.painel-chefe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--estrela) 55%, var(--borda));
+  border-radius: var(--raio-pequeno);
+  background: color-mix(in srgb, var(--estrela) 6%, var(--espaco));
+}
+
+.painel-chefe-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.painel-chefe-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.painel-chefe-rotulo {
+  font-size: 0.625rem;
+  color: var(--estrela);
+}
+
+.painel-chefe-nome {
+  font-weight: 700;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.painel-chefe-estado {
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .painel-chefe-topo {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .painel-chefe-topo .painel-botoes {
+    flex-shrink: 0;
+  }
+}

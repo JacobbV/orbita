@@ -124,6 +124,14 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
   - [x] Colegas "off" (11/12): o banco guarda o último lugar de cada um; quem está offline aparece apagado nesse lugar, e cada um volta de onde parou.
   - [ ] Chat geral entre turmas: plano em revisão (filtro, denunciar/silenciar, moderação do professor).
 
+## Chefe da unidade (11/12, por etapas)
+
+Desafio final de cada unidade: um exercício de código maior. Quem acerta todos os testes derrota o chefe e ganha 100 XP (a confirmar até a reconferência do professor). Não vale nota.
+
+- [x] C1 banco e painel: chefe por unidade (nome e exercício do desafio), ligar e desligar por turma (só com a aula do desafio liberada), registro de quem venceu e XP que acompanha a reconferência; bloco "Chefe da unidade" no cartão da unidade, na aba Aulas.
+- [ ] C2 aluno: chefe no mapa (cadeado, ligado, derrotado), tela de luta com barra de vida, animação da derrota e medalha "Chefe derrotado".
+- [ ] C3 arte: os 4 chefes de Algoritmos e as 4 peças raras desenhados à mão, com prévia para aprovação antes de ligar ao Hangar.
+
 ## Fase 4: provas (branch `fase-4-provas`, em revisão)
 
 - [x] P1 banco: provas, questões com peso, tentativas, respostas, saídas da aba e segunda chamada, com regras de acesso e horário conferidos no banco.
