@@ -6,7 +6,7 @@
 // Anda para baixo, para cima e para os lados, com dois passos cada.
 // =============================================================================
 
-import { escurecer, geometria, montarPixels, peca, LADO, type Escolhas } from './avatar'
+import { escurecer, geometria, montarPixels, peca, soOBoneco, LADO, type Escolhas } from './avatar'
 
 export const LARGURA_MINI = 12
 export const ALTURA_MINI = 17
@@ -40,7 +40,7 @@ function moda(cores: (string | null | undefined)[], fora: Set<string>): string |
 
 /** Lê as cores do boneco grande, olhando as regiões da cabeça, do tronco e das pernas. */
 export function coresDoMini(escolhas: Escolhas): CoresMini {
-  const g = montarPixels(escolhas)
+  const g = montarPixels(soOBoneco(escolhas))
   const corPele = peca(escolhas.pele)?.cores
   const pele = corPele?.p ?? '#e8b48a'
   const cheia = (y: number) => (g[y] ?? []).some((c) => c && c !== CONTORNO)
