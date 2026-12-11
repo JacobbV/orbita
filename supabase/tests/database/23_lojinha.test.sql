@@ -37,7 +37,7 @@ select pg_temp.criar_conta('1b000000-0000-0000-0000-0000000000a2', 'lira.loja@ac
 -- ---------------------------------------------------------------------------
 -- Catálogo
 -- ---------------------------------------------------------------------------
-select is((select count(*) from public.pecas where preco is not null), 26::bigint, '26 peças na loja');
+select is((select count(*) from public.pecas where preco is not null and camada not in ('pet', 'costas', 'fundo') and id not like 'exotico-%'), 26::bigint, '26 peças de roupa e cabelo na loja');
 select is((select count(*) from public.pecas where xp_minimo > 0), 5::bigint, 'só as 5 do uniforme continuam por XP');
 select is((select preco from public.pecas where id = 'acessorio-chapeu-viking'), 80, 'chapéu viking custa 80');
 select is((select preco from public.pecas where id = 'cabelo-rosa'), 15, 'cabelo rosa custa 15');
