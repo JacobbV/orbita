@@ -17,6 +17,7 @@ import {
   definirProfessorNaEscola,
   assentosDo,
   aulasLiberadas,
+  apostilasDaBiblioteca,
   avisosDoQuadro,
   caminho,
   escadaNoPonto,
@@ -494,11 +495,9 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     if (!sala) return
     setTransmitindo((t) => (t && t.aulaId === aulaId && t.sala === sala.id ? null : { aulaId, sala: sala.id }))
   }
-  // Sentou na biblioteca: oferece a apostila da aula liberada mais nova.
-  const apostilaDaVez = useMemo(() => {
-    const novas = disciplinas.map((d) => aulasLiberadas(d)[0]).filter((a): a is NonNullable<typeof a> => Boolean(a))
-    return novas[0] ?? null
-  }, [disciplinas])
+  // Sentou na biblioteca: oferece a apostila da aula liberada mais nova e a lista das outras.
+  const estante = useMemo(() => apostilasDaBiblioteca(disciplinas), [disciplinas])
+  const apostilaDaVez = estante[0]?.aulas[0] ?? null
   const aulaDoConvite = useMemo(() => {
     if (!aulaAoVivo || !sala || sala.id !== aulaAoVivo.sala) return null
     for (const d of disciplinas) {
@@ -619,6 +618,23 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
           <Link className="botao botao-primario" to={`/aula/${apostilaDaVez.id}?ver=apostila`}>
             Abrir a apostila
           </Link>
+          <details className="escola-estante">
+            <summary>Outras apostilas</summary>
+            {estante.map((g) => (
+              <div key={g.disciplina}>
+                <h3>{g.disciplina}</h3>
+                <ul>
+                  {g.aulas.map((a) => (
+                    <li key={a.id}>
+                      <Link to={`/aula/${a.id}?ver=apostila`}>
+                        <span className="escola-estante-rotulo">{a.rotulo}</span> {a.titulo}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </details>
         </section>
       )}
       {aulaDoConvite && !professor && (

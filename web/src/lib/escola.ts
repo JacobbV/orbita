@@ -247,6 +247,13 @@ export function aulasLiberadas(d: DisciplinaDaPonte): AulaDaEscola[] {
     .map(({ u, a }) => ({ id: a.id, rotulo: `Unidade ${u.numero} · Aula ${a.numero}`, titulo: a.titulo }))
 }
 
+/** Biblioteca: apostilas de todas as aulas liberadas, por disciplina, da mais nova para a mais antiga. */
+export function apostilasDaBiblioteca(disciplinas: DisciplinaDaPonte[]): { disciplina: string; aulas: AulaDaEscola[] }[] {
+  return disciplinas
+    .map((d) => ({ disciplina: d.oferta.disciplina.nome, aulas: aulasLiberadas(d) }))
+    .filter((g) => g.aulas.length > 0)
+}
+
 export interface ExercicioDaEscola {
   id: number
   titulo: string
