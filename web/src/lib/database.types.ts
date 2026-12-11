@@ -509,6 +509,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"partidas_salvas": {
+                  Row: {
+                    "aluno_id": string,"atualizado_em": string,"estado": Json,"fase": string,"jogo": string,"nivel": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aluno_id": string,"atualizado_em"?: string,"estado": Json,"fase"?: string,"jogo": string,"nivel": string
+                  }
+                  Update: {
+                    "aluno_id"?: string,"atualizado_em"?: string,"estado"?: Json,"fase"?: string,"jogo"?: string,"nivel"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partidas_salvas_aluno_id_fkey"
+      columns: ["aluno_id"]
+isOneToOne: false
+      referencedRelation: "perfis"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"perfis": {
                   Row: {
                     "apelido": string | null,"criado_em": string,"email": string,"id": string,"nome": string,"papel": string
@@ -1185,6 +1205,9 @@ isOneToOne: false
                            },
 "salvar_exercicio":
 { Args: { "p_aula_id": number,"p_codigo_inicial": string,"p_conferencia"?: string,"p_dicas"?: (string)[],"p_dificuldade": number,"p_enunciado": string,"p_id": number,"p_linguagem"?: string,"p_palavras_extras"?: string,"p_testes": Json,"p_titulo": string }; Returns: number
+                           },
+"salvar_partida":
+{ Args: { "p_estado": Json,"p_fase": string,"p_jogo": string,"p_nivel": string }; Returns: string
                            },
 "salvar_prova":
 { Args: { "p_abre_em": string,"p_duracao_min": number,"p_fecha_em": string,"p_id": number,"p_instrucoes": string,"p_questoes": Json,"p_saidas_para_encerrar": number,"p_titulo": string,"p_turma_disciplina_id": number }; Returns: number

@@ -845,3 +845,64 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* Salvar e jogar depois */
+.mj-corpo > .mj-fundo {
+  position: fixed;
+  z-index: 20;
+}
+
+.jogos-salva {
+  color: var(--ciano);
+  font-size: 0.7rem;
+}
+
+.mj-card .jogos-nivel-botao > span.jogos-salva {
+  display: inline;
+}
+
+.mj-salvas {
+  padding: 16px;
+  margin-bottom: 16px;
+  border-color: var(--ciano);
+}
+
+.mj-salvas h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.mj-salvas ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .mj-salvas ul {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+}
+
+.mj-salvas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--casco);
+}
+
+.mj-salvas li small {
+  display: block;
+  color: var(--texto-suave);
+}
+
+.mj-salvas li .botao {
+  min-height: 44px;
+}

@@ -156,3 +156,37 @@ describe('Futebol ao vivo (tela)', () => {
     vi.doUnmock('../../lib/ao-vivo')
   })
 })
+
+describe('Continuar partida salva', () => {
+  it('memória volta com os pares achados e os erros, e avisa a cada jogada', async () => {
+    const baralho = criarBaralho('facil', sorteioComSemente(9))
+    const j = baralho.findIndex((f, k) => k !== 0 && f === baralho[0])
+    const aoMudar = vi.fn()
+    render(<Memoria nivel="facil" aoTerminar={() => {}} salvo={{ baralho, achadas: [0, j], erros: 3, segundos: 40 }} aoMudar={aoMudar} esperaDoErro={10} />)
+    expect(screen.getByText(/Pares: 1 de 8 · Erros: 3/)).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /virada para baixo/ })).toHaveLength(14)
+    const a = baralho.findIndex((_, k) => k !== 0 && k !== j)
+    const b = baralho.findIndex((f, k) => k !== a && k !== 0 && k !== j && f !== baralho[a])
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Carta ${a + 1},`) }))
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Carta ${b + 1},`) }))
+    await waitFor(() => expect(aoMudar).toHaveBeenCalled())
+    const ultimo = aoMudar.mock.calls.at(-1)?.[0] as { erros: number; segundos: number; baralho: number[] }
+    expect(ultimo.erros).toBe(4)
+    expect(ultimo.segundos).toBeGreaterThanOrEqual(40)
+    expect(ultimo.baralho).toEqual(baralho)
+  })
+
+  it('forca volta na mesma palavra com as letras já tentadas', () => {
+    render(
+      <Forca
+        nivel="facil"
+        aoTerminar={() => {}}
+        salvo={{ palavras: ['PRINT', 'INPUT', 'WHILE', 'LISTA', 'TEXTO'], indice: 2, tentativas: ['W', 'Z'], pontos: 120, acertos: 2, contada: false }}
+      />,
+    )
+    expect(screen.getByText(/Palavra 3 de 5 · Pontos: 120/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'W' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Z' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'A' })).toBeEnabled()
+  })
+})
