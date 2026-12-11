@@ -114,6 +114,9 @@
   top: 8px;
   right: 8px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 16px);
   gap: 6px;
 }
 

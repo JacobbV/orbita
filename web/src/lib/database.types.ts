@@ -918,9 +918,17 @@ isOneToOne: false
 "salvar_horario_de_atendimento":
 { Args: { "p_texto": string }; Returns: undefined
                            },
+"apagar_mensagem_escola":
+{ Args: { "p_mensagem_id": number }; Returns: undefined
+                           },
 "cadeiras_ocupadas":
 { Args: Record<PropertyKey, never>; Returns: {
               "assento": string,"minha": boolean
+            }[]
+                           },
+"chat_escola":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "apelido": string,"autor_id": string,"criada_em": string,"denuncias": number | null,"id": number,"minha": boolean,"nome": string | null,"texto": string
             }[]
                            },
 "colegas_off_escola":
@@ -1002,6 +1010,17 @@ isOneToOne: false
 "escolher_apelido":
 { Args: { "p_apelido": string }; Returns: string
                            },
+"denunciar_mensagem_escola":
+{ Args: { "p_mensagem_id": number }; Returns: undefined
+                           },
+"enviar_mensagem_escola":
+{ Args: { "p_texto": string }; Returns: number
+                           },
+"estado_chat_escola":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ligado": boolean,"silenciado_ate": string | null
+            }[]
+                           },
 "escolher_cadeira":
 { Args: { "p_assento": string,"p_sala": string }; Returns: undefined
                            },
@@ -1014,6 +1033,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "andar": string,"direcao": string,"sentado": boolean,"x": number,"y": number
             }[]
+                           },
+"ligar_chat_escola":
+{ Args: { "p_ligado": boolean }; Returns: undefined
                            },
 "liberar_segunda_chamada":
 { Args: { "p_abre_em": string,"p_aluno_id": string,"p_fecha_em": string,"p_prova_id": number }; Returns: undefined
@@ -1174,6 +1196,9 @@ isOneToOne: false
                            },
 "salvar_lugar_escola":
 { Args: { "p_andar": string,"p_direcao": string,"p_sentado": boolean,"p_x": number,"p_y": number }; Returns: undefined
+                           },
+"silenciar_no_chat":
+{ Args: { "p_minutos": number,"p_perfil_id": string }; Returns: undefined
                            },
 "soltar_cadeira":
 { Args: Record<PropertyKey, never>; Returns: undefined

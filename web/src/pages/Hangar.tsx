@@ -87,6 +87,16 @@ const ABAS: Aba[] = [
       { camada: 'acessorio-corpo', titulo: 'Corpo e mãos' },
     ],
   },
+  {
+    id: 'extras',
+    rotulo: 'Pets e fundos',
+    submenu: true,
+    grupos: [
+      { camada: 'pet', titulo: 'Pet' },
+      { camada: 'costas', titulo: 'Costas' },
+      { camada: 'fundo', titulo: 'Fundo' },
+    ],
+  },
 ]
 
 /** Cor de fundo da bolinha: a cor da pele, a do cabelo ou o degradê do cabelo. */
@@ -223,7 +233,7 @@ export function Hangar() {
       <div className="hangar-oficina">
         <section className="cartao hangar-previa" aria-label="Prévia do boneco">
           <div className="hangar-palco">
-            <Avatar escolhas={escolhas} tamanho={192} rotulo={ninja ? 'Prévia do seu ninja' : 'Prévia do seu boneco'} />
+            <Avatar escolhas={escolhas} tamanho={192} rotulo={ninja ? 'Prévia do seu ninja' : 'Prévia do seu boneco'} comFundo />
           </div>
           <div className="hangar-acoes">
             <button

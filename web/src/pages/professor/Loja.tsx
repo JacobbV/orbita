@@ -276,7 +276,7 @@ function LinhaDePreco({ peca, atual }: { peca: Peca; atual: PrecoDaPeca }) {
 
   return (
     <li className="loja-painel-peca">
-      <Avatar escolhas={{ ...PADRAO_ALUNO, [peca.camada]: peca.id }} tamanho={48} rotulo="" />
+      <Avatar escolhas={{ ...PADRAO_ALUNO, [peca.camada]: peca.id }} tamanho={48} rotulo="" comFundo />
       <span className="loja-painel-nome">{peca.nome}</span>
       <label className="loja-painel-preco">
         <Moeda tamanho={14} />

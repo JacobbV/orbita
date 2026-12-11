@@ -26,6 +26,9 @@ const TITULOS: Partial<Record<Camada, string>> = {
   'acessorio-cabeca': 'Acessório de cabeça',
   'acessorio-rosto': 'Acessório de rosto',
   'acessorio-corpo': 'Acessório de corpo',
+  pet: 'Pets',
+  costas: 'Costas',
+  fundo: 'Fundos do retrato',
 }
 
 /** Para o quadradinho: cor do cabelo e pele aparecem melhor na cabeça. */
