@@ -42,7 +42,7 @@ reset role;
 select pg_temp.entrar('fb000000-0000-0000-0000-0000000000a2');
 set local role authenticated;
 select is((select atual from public.progresso_das_medalhas() where medalha = 'cobra-criada'), 0, 'entrega que não confere não conta');
-select is((select count(*) from public.progresso_das_medalhas()), 11::bigint, 'onze medalhas de contagem');
+select is((select count(*) from public.progresso_das_medalhas()), 20::bigint, 'vinte medalhas de contagem');
 reset role;
 
 select * from finish();
