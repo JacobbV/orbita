@@ -192,9 +192,9 @@ export const IMAGENS_IA: Credito[] = [
   },
   {
     nome: 'Campo do Futebol espacial',
-    autor: 'Gerado com IA no Gemini (Google), com etapa no Canva',
+    autor: 'Gerado com IA no Gemini (Google), editado no Canva',
     link: 'https://policies.google.com/terms',
-    licenca: 'Termos do Google e termos de produtos de IA do Canva (confirmação do mantenedor pendente)',
+    licenca: 'Termos do Google (conta pessoal, plano grátis): o Google não reivindica a propriedade do conteúdo gerado; a imagem deve ser identificada como feita por IA. O Canva foi usado só para editar',
     uso: 'Fundo do Futebol espacial (treino e ao vivo)',
   },
 ]
