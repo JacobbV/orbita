@@ -4,8 +4,10 @@ import { embaralhar, type NivelDoJogo, type Sorteio } from './jogos'
 // de código, fuja do impostor (um dos 4 colegas, controlado pelo computador),
 // relate corpos e vote na reunião. Regras puras, sem tela, para poder testar.
 
-export const LARGURA = 320
-export const ALTURA = 180
+// Mapa grande (480×300 passos): 11 salas em 3 fileiras, ligadas por corredores largos.
+// A tela mostra só um pedaço e a câmera segue o jogador (veja lib/pixelArt/cenas/impostor.ts).
+export const LARGURA = 480
+export const ALTURA = 300
 export const VELOCIDADE = 46
 export const ALCANCE_TAREFA = 14
 export const ALCANCE_CORPO = 22
@@ -24,32 +26,62 @@ export interface Sala {
   id: string
   nome: string
   area: Retangulo
-  /** Ponto onde fica a tarefa. */
+  /** Ponto onde fica o console da tarefa. */
   tarefa: { x: number; y: number }
   /** Ponto de parada dos tripulantes na sala. */
   no: string
 }
 
+// Colunas (x): 10, 135, 260, 385, com 80 de largura. Fileiras (y): 15, 125, 235, com 50 de altura.
+// O Refeitório ocupa as duas colunas do meio da fileira do centro e é onde todos começam.
+function sala(id: string, nome: string, x: number, y: number, w: number, h: number, tx: number, ty: number): Sala {
+  return { id, nome, area: { x, y, w, h }, tarefa: { x: x + tx, y: y + ty }, no: id }
+}
+
 export const SALAS: Sala[] = [
-  { id: 'lab', nome: 'Laboratório', area: { x: 10, y: 15, w: 80, h: 50 }, tarefa: { x: 26, y: 26 }, no: 'lab' },
-  { id: 'ponte', nome: 'Ponte', area: { x: 120, y: 10, w: 80, h: 40 }, tarefa: { x: 140, y: 20 }, no: 'ponte' },
-  { id: 'eletrica', nome: 'Elétrica', area: { x: 230, y: 15, w: 80, h: 50 }, tarefa: { x: 294, y: 26 }, no: 'eletrica' },
-  { id: 'refeitorio', nome: 'Refeitório', area: { x: 120, y: 70, w: 80, h: 40 }, tarefa: { x: 186, y: 100 }, no: 'refeitorio' },
-  { id: 'motor', nome: 'Motor', area: { x: 10, y: 120, w: 80, h: 50 }, tarefa: { x: 26, y: 158 }, no: 'motor' },
-  { id: 'enfermaria', nome: 'Enfermaria', area: { x: 230, y: 120, w: 80, h: 50 }, tarefa: { x: 294, y: 158 }, no: 'enfermaria' },
+  sala('lab', 'Laboratório', 10, 15, 80, 50, 16, 11),
+  sala('ponte', 'Ponte', 135, 15, 80, 50, 64, 11),
+  sala('comunicacao', 'Comunicação', 260, 15, 80, 50, 16, 11),
+  sala('eletrica', 'Elétrica', 385, 15, 80, 50, 64, 11),
+  sala('armazem', 'Armazém', 10, 125, 80, 50, 16, 40),
+  sala('refeitorio', 'Refeitório', 135, 120, 205, 60, 186, 48),
+  sala('escudos', 'Escudos', 385, 125, 80, 50, 64, 40),
+  sala('motor', 'Motor', 10, 235, 80, 50, 16, 40),
+  sala('reator', 'Reator', 135, 235, 80, 50, 64, 40),
+  sala('oxigenio', 'Oxigênio', 260, 235, 80, 50, 16, 40),
+  sala('enfermaria', 'Enfermaria', 385, 235, 80, 50, 64, 40),
 ]
 
-const CORREDORES: Retangulo[] = [
-  { x: 90, y: 30, w: 30, h: 12 },
-  { x: 200, y: 30, w: 30, h: 12 },
-  { x: 150, y: 50, w: 20, h: 20 },
-  { x: 40, y: 65, w: 20, h: 55 },
-  { x: 260, y: 65, w: 20, h: 55 },
-  { x: 60, y: 84, w: 60, h: 12 },
-  { x: 200, y: 84, w: 60, h: 12 },
+export const CORREDORES: Retangulo[] = [
+  // fileira de cima
+  { x: 90, y: 30, w: 45, h: 20 },
+  { x: 215, y: 30, w: 45, h: 20 },
+  { x: 340, y: 30, w: 45, h: 20 },
+  // fileira do meio
+  { x: 90, y: 140, w: 45, h: 20 },
+  { x: 340, y: 140, w: 45, h: 20 },
+  // fileira de baixo
+  { x: 90, y: 250, w: 45, h: 20 },
+  { x: 340, y: 250, w: 45, h: 20 },
+  // de cima para o meio
+  { x: 40, y: 65, w: 20, h: 60 },
+  { x: 165, y: 65, w: 20, h: 55 },
+  { x: 290, y: 65, w: 20, h: 55 },
+  { x: 415, y: 65, w: 20, h: 60 },
+  // do meio para baixo
+  { x: 40, y: 175, w: 20, h: 60 },
+  { x: 165, y: 180, w: 20, h: 55 },
+  { x: 290, y: 180, w: 20, h: 55 },
+  { x: 415, y: 175, w: 20, h: 60 },
 ]
 
-export const AREAS_ANDAVEIS: Retangulo[] = [...SALAS.map((s) => s.area), ...CORREDORES]
+// Onde dá para pisar: a faixa de cima de cada sala é a parede (o boneco não sobe nela) e os
+// corredores verticais entram um pouco na sala de baixo para continuar ligados.
+const PAREDE_DE_CIMA = 7
+export const AREAS_ANDAVEIS: Retangulo[] = [
+  ...SALAS.map(({ area: a }) => ({ x: a.x, y: a.y + PAREDE_DE_CIMA, w: a.w, h: a.h - PAREDE_DE_CIMA })),
+  ...CORREDORES.map((c) => (c.h > c.w ? { ...c, h: c.h + PAREDE_DE_CIMA + 1 } : c)),
+]
 
 interface No {
   x: number
@@ -57,16 +89,29 @@ interface No {
   vizinhos: string[]
 }
 
+// Um nó no centro de cada sala; o Refeitório ganha dois nós extras na boca dos corredores (rB e rC).
 const NOS: Record<string, No> = {
-  lab: { x: 50, y: 36, vizinhos: ['ponte', 'jlm'] },
-  ponte: { x: 160, y: 36, vizinhos: ['lab', 'eletrica', 'jpr'] },
-  eletrica: { x: 270, y: 36, vizinhos: ['ponte', 'jre'] },
-  jpr: { x: 160, y: 60, vizinhos: ['ponte', 'refeitorio'] },
-  refeitorio: { x: 160, y: 90, vizinhos: ['jpr', 'jlm', 'jre'] },
-  jlm: { x: 50, y: 90, vizinhos: ['lab', 'motor', 'refeitorio'] },
-  jre: { x: 270, y: 90, vizinhos: ['eletrica', 'enfermaria', 'refeitorio'] },
-  motor: { x: 50, y: 145, vizinhos: ['jlm'] },
-  enfermaria: { x: 270, y: 145, vizinhos: ['jre'] },
+  lab: { x: 50, y: 40, vizinhos: ['ponte', 'armazem'] },
+  ponte: { x: 175, y: 40, vizinhos: ['lab', 'comunicacao', 'rB'] },
+  comunicacao: { x: 300, y: 40, vizinhos: ['ponte', 'eletrica', 'rC'] },
+  eletrica: { x: 425, y: 40, vizinhos: ['comunicacao', 'escudos'] },
+  armazem: { x: 50, y: 150, vizinhos: ['lab', 'rB', 'motor'] },
+  refeitorio: { x: 237, y: 150, vizinhos: ['rB', 'rC'] },
+  rB: { x: 175, y: 150, vizinhos: ['refeitorio', 'ponte', 'armazem', 'reator'] },
+  rC: { x: 300, y: 150, vizinhos: ['refeitorio', 'comunicacao', 'escudos', 'oxigenio'] },
+  escudos: { x: 425, y: 150, vizinhos: ['eletrica', 'rC', 'enfermaria'] },
+  motor: { x: 50, y: 260, vizinhos: ['armazem', 'reator'] },
+  reator: { x: 175, y: 260, vizinhos: ['motor', 'rB'] },
+  oxigenio: { x: 300, y: 260, vizinhos: ['rC', 'enfermaria'] },
+  enfermaria: { x: 425, y: 260, vizinhos: ['oxigenio', 'escudos'] },
+}
+
+export function vizinhosDoNo(id: string): string[] {
+  return [...((NOS[id] as No | undefined)?.vizinhos ?? [])]
+}
+
+export function salaPorId(id: string): Sala {
+  return SALAS.find((s) => s.id === id) as Sala
 }
 
 export function posicaoDoNo(id: string): { x: number; y: number } {
@@ -213,6 +258,8 @@ const TEMPO_DE_TRABALHO = 4
 
 export function novoEstado(sorteio: Sorteio): Estado {
   const ordem = embaralhar(PERGUNTAS.map((_, i) => i), sorteio).slice(0, TOTAL_TAREFAS)
+  // As tarefas caem em salas sorteadas a cada partida (nunca no Refeitório, onde todos começam).
+  const salasDasTarefas = embaralhar(SALAS.filter((s) => s.id !== 'refeitorio').map((s) => s.id), sorteio).slice(0, TOTAL_TAREFAS)
   const partida = posicaoDoNo('refeitorio')
   const jogadores: Tripulante[] = ['Você', ...NOMES_DOS_COLEGAS].map((nome, i) => ({
     nome,
@@ -233,7 +280,7 @@ export function novoEstado(sorteio: Sorteio): Estado {
     jogadores,
     impostor: 1 + Math.floor(sorteio() * NOMES_DOS_COLEGAS.length),
     corpos: [],
-    tarefas: SALAS.map((s, i) => ({ sala: s.id, pergunta: ordem[i] as number, feita: false, por: null })),
+    tarefas: salasDasTarefas.map((sala, i) => ({ sala, pergunta: ordem[i] as number, feita: false, por: null })),
     recarga: 12,
     reuniao: null,
     testemunhas: {},
@@ -281,7 +328,7 @@ export function pontosDoImpostor(nivel: NivelDoJogo, desfecho: Desfecho, tarefas
 export function tarefaPerto(e: Estado): number | null {
   const eu = e.jogadores[0] as Tripulante
   if (!eu.vivo) return null
-  const i = e.tarefas.findIndex((t, k) => !t.feita && distancia(eu, (SALAS[k] as Sala).tarefa) <= ALCANCE_TAREFA)
+  const i = e.tarefas.findIndex((t) => !t.feita && distancia(eu, salaPorId(t.sala).tarefa) <= ALCANCE_TAREFA)
   return i >= 0 ? i : null
 }
 
@@ -465,7 +512,7 @@ export function relatarCorpo(e: Estado, sorteio: Sorteio): boolean {
   const i = corpoPerto(e)
   if (i === null) return false
   const corpo = e.corpos[i] as Corpo
-  const sala = (SALAS.find((s) => s.id === corpo.sala) as Sala).nome
+  const sala = salaPorId(corpo.sala).nome
   const falas: Reuniao['falas'] = []
   const imp = e.impostor
   const vivos = tripulantesVivos(e).filter((k) => k !== 0)
