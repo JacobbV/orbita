@@ -319,6 +319,102 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chefes": {
+                  Row: {
+                    "atualizado_em": string,"exercicio_id": number | null,"id": number,"nome": string,"unidade_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "atualizado_em"?: string,"exercicio_id"?: number | null,"id"?: never,"nome": string,"unidade_id": number
+                  }
+                  Update: {
+                    "atualizado_em"?: string,"exercicio_id"?: number | null,"id"?: never,"nome"?: string,"unidade_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chefes_exercicio_id_fkey"
+      columns: ["exercicio_id"]
+isOneToOne: false
+      referencedRelation: "exercicios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chefes_unidade_id_fkey"
+      columns: ["unidade_id"]
+isOneToOne: true
+      referencedRelation: "unidades"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chefes_derrotados": {
+                  Row: {
+                    "aluno_id": string,"chefe_id": number,"derrotado_em": string,"exercicio_id": number | null,"situacao": string,"xp_evento_id": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aluno_id": string,"chefe_id": number,"derrotado_em"?: string,"exercicio_id"?: number | null,"situacao"?: string,"xp_evento_id"?: number | null
+                  }
+                  Update: {
+                    "aluno_id"?: string,"chefe_id"?: number,"derrotado_em"?: string,"exercicio_id"?: number | null,"situacao"?: string,"xp_evento_id"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chefes_derrotados_aluno_id_fkey"
+      columns: ["aluno_id"]
+isOneToOne: false
+      referencedRelation: "perfis"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chefes_derrotados_chefe_id_fkey"
+      columns: ["chefe_id"]
+isOneToOne: false
+      referencedRelation: "chefes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chefes_derrotados_exercicio_id_fkey"
+      columns: ["exercicio_id"]
+isOneToOne: false
+      referencedRelation: "exercicios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chefes_derrotados_xp_evento_id_fkey"
+      columns: ["xp_evento_id"]
+isOneToOne: false
+      referencedRelation: "xp_eventos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chefes_liberados": {
+                  Row: {
+                    "chefe_id": number,"liberado_em": string,"liberado_por": string | null,"turma_disciplina_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chefe_id": number,"liberado_em"?: string,"liberado_por"?: string | null,"turma_disciplina_id": number
+                  }
+                  Update: {
+                    "chefe_id"?: number,"liberado_em"?: string,"liberado_por"?: string | null,"turma_disciplina_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chefes_liberados_chefe_id_fkey"
+      columns: ["chefe_id"]
+isOneToOne: false
+      referencedRelation: "chefes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chefes_liberados_liberado_por_fkey"
+      columns: ["liberado_por"]
+isOneToOne: false
+      referencedRelation: "perfis"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chefes_liberados_turma_disciplina_id_fkey"
+      columns: ["turma_disciplina_id"]
+isOneToOne: false
+      referencedRelation: "turma_disciplinas"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"materiais": {
                   Row: {
                     "aula_id": number,"caminho_storage": string | null,"criado_em": string,"id": number,"ordem": number,"tipo": string,"titulo": string,"url": string | null
@@ -977,6 +1073,20 @@ isOneToOne: false
                            },
 "liberar_segunda_chamada":
 { Args: { "p_abre_em": string,"p_aluno_id": string,"p_fecha_em": string,"p_prova_id": number }; Returns: undefined
+                           },
+"chefes_do_painel":
+{ Args: { "p_turma_disciplina_id": number }; Returns: {
+              "aula_id": number | null,"aula_liberada": boolean,"aula_numero": number | null,"chefe_id": number,"derrotados": number,"exercicio_id": number | null,"exercicio_titulo": string | null,"liberado": boolean,"nome": string,"unidade_id": number
+            }[]
+                           },
+"liberar_chefe":
+{ Args: { "p_chefe_id": number,"p_liberar": boolean,"p_turma_disciplina_id": number }; Returns: undefined
+                           },
+"remover_chefe":
+{ Args: { "p_unidade_id": number }; Returns: undefined
+                           },
+"salvar_chefe":
+{ Args: { "p_exercicio_id": number | null,"p_nome": string,"p_unidade_id": number }; Returns: number
                            },
 "liberar_unidade":
 { Args: { "p_liberar": boolean,"p_turma_disciplina_id": number,"p_unidade_id": number }; Returns: number
