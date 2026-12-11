@@ -2,8 +2,8 @@ import { CAMPO, type Entrada, type Estado, type Equipe } from './futebol'
 import { texto } from './ao-vivo'
 
 // Futebol ao vivo entre dois alunos. O dono da partida (Sol) roda o jogo e
-// manda o estado umas 15 vezes por segundo; o colega (Gelo) só desenha e manda
-// as teclas. O estado viaja em formato curto: números em listas.
+// manda o estado 12 vezes por segundo; o colega (Gelo) só desenha e manda as
+// teclas quando elas mudam (e meio em meio segundo, para dizer que está ali). O estado viaja em formato curto: números em listas.
 
 export interface InstantaneoDoJogo {
   partida: string

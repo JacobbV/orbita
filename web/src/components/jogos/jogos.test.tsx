@@ -132,7 +132,7 @@ describe('Xadrez ao vivo (tela)', () => {
   it('abre o saguão e mostra o botão de criar desafio', async () => {
     vi.doMock('../../lib/ao-vivo', async (original) => ({
       ...(await original<typeof import('../../lib/ao-vivo')>()),
-      entrarNosJogos: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, lance() {}, sair() {}, fechar() {} }),
+      entrarNosJogos: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, fechar() {} }),
     }))
     const { XadrezAoVivo } = await import('./XadrezAoVivo')
     render(<XadrezAoVivo meuId="u1" apelido="Cometa Veloz" aoSair={() => {}} />)
@@ -147,7 +147,7 @@ describe('Futebol ao vivo (tela)', () => {
   it('abre o saguão com o texto do futebol', async () => {
     vi.doMock('../../lib/ao-vivo', async (original) => ({
       ...(await original<typeof import('../../lib/ao-vivo')>()),
-      entrarNosJogos: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, lance() {}, estado() {}, entrada() {}, sair() {}, fechar() {} }),
+      entrarNosJogos: () => ({ oferecer() {}, cancelar() {}, aceitar() {}, fechar() {} }),
     }))
     const { FutebolAoVivo } = await import('./FutebolAoVivo')
     render(<FutebolAoVivo meuId="u1" apelido="Cometa Veloz" aoSair={() => {}} />)
