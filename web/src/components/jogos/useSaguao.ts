@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CoresMini } from '../../arte/escola-boneco'
-import { entrarNosJogos, podarOfertas, type CanalDosJogos, type JogoAoVivo, type Oferta, type OuvintesDosJogos } from '../../lib/ao-vivo'
+import {
+  entrarNaPartida,
+  entrarNosJogos,
+  novaPartida,
+  podarOfertas,
+  type CanalDaPartida,
+  type CanalDoSaguao,
+  type JogoAoVivo,
+  type Oferta,
+  type OuvintesDaPartida,
+} from '../../lib/ao-vivo'
 
 export interface Adversario {
   id: string
@@ -15,27 +25,32 @@ export interface PartidaAoVivo {
   dono: boolean
 }
 
-type OuvintesDaPartida = Pick<OuvintesDosJogos, 'aoLance' | 'aoEstado' | 'aoEntrada' | 'aoSair'>
+type OuvintesDoJogo = Pick<OuvintesDaPartida, 'aoLance' | 'aoEstado' | 'aoEntrada' | 'aoSair'>
 
-function novoId(): string {
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
-}
+/** Tempo para os dois se encontrarem no canal da partida antes de desistir. */
+export const ESPERA_PARA_CONECTAR_MS = 12000
 
 /**
  * Saguão das partidas ao vivo: desafios abertos, criar/aceitar e o aperto de
- * mão que escolhe o adversário. Depois que a partida começa, as mensagens do
- * jogo chegam pelos `ouvintes`.
+ * mão que escolhe o adversário. Depois do aceite, abre o canal só da partida;
+ * as mensagens do jogo chegam pelos `ouvintes` quando os dois já se ouviram
+ * (`conectado`).
  */
-export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minhasCores: CoresMini, ouvintes: OuvintesDaPartida) {
-  const canal = useRef<CanalDosJogos | null>(null)
+export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minhasCores: CoresMini, ouvintes: OuvintesDoJogo) {
+  const saguao = useRef<CanalDoSaguao | null>(null)
+  const canalDaPartida = useRef<CanalDaPartida | null>(null)
   const ofertas = useRef(new Map<string, Oferta>())
   const meuDesafio = useRef<string | null>(null)
+  /** Desafios que eu aceitei, guardados à parte: o "cancelar" do dono pode chegar antes da confirmação. */
+  const aceitos = useRef(new Map<string, Oferta>())
   const partidaRef = useRef<PartidaAoVivo | null>(null)
   const coresRef = useRef(minhasCores)
   const ouvintesRef = useRef(ouvintes)
   const [lista, setLista] = useState<Oferta[]>([])
   const [esperando, setEsperando] = useState(false)
   const [partida, setPartida] = useState<PartidaAoVivo | null>(null)
+  const [conectado, setConectado] = useState(false)
+  const [aviso, setAviso] = useState('')
 
   useEffect(() => {
     coresRef.current = minhasCores
@@ -57,28 +72,49 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
           const id = meuDesafio.current
           meuDesafio.current = null
           setEsperando(false)
-          c.cancelar(id)
           c.aceitar(id, apelido, quem, coresRef.current)
-          const p = { id, adversario: { id: quem, apelido: outroApelido, cores }, dono: true }
-          partidaRef.current = p
-          setPartida(p)
+          c.cancelar(id)
+          comecar({ id, adversario: { id: quem, apelido: outroApelido, cores }, dono: true })
           return
         }
         // Quem fez o desafio confirmou que escolheu a mim.
-        const doDesafio = ofertas.current.get(oferta)
+        const doDesafio = aceitos.current.get(oferta)
         if (com === meuId && doDesafio) {
+          aceitos.current.clear()
           ofertas.current.delete(oferta)
-          const p = { id: oferta, adversario: { id: quem, apelido: outroApelido, cores: cores ?? doDesafio.cores }, dono: false }
-          partidaRef.current = p
-          setPartida(p)
+          comecar({ id: oferta, adversario: { id: quem, apelido: outroApelido, cores: cores ?? doDesafio.cores }, dono: false })
         }
       },
-      aoLance: (b) => ouvintesRef.current.aoLance(b),
-      aoEstado: (b) => ouvintesRef.current.aoEstado(b),
-      aoEntrada: (b) => ouvintesRef.current.aoEntrada(b),
-      aoSair: (id, quem) => ouvintesRef.current.aoSair(id, quem),
     })
-    canal.current = c
+    saguao.current = c
+
+    let espera: ReturnType<typeof setTimeout> | null = null
+    function comecar(p: PartidaAoVivo) {
+      partidaRef.current = p
+      setAviso('')
+      setConectado(false)
+      setPartida(p)
+      canalDaPartida.current = entrarNaPartida(p.id, meuId, p.adversario.id, {
+        aoConectar: () => {
+          if (espera) clearTimeout(espera)
+          if (partidaRef.current?.id === p.id) setConectado(true)
+        },
+        aoLance: (b) => ouvintesRef.current.aoLance(b),
+        aoEstado: (b) => ouvintesRef.current.aoEstado(b),
+        aoEntrada: (b) => ouvintesRef.current.aoEntrada(b),
+        aoSair: () => ouvintesRef.current.aoSair(),
+      })
+      if (espera) clearTimeout(espera)
+      espera = setTimeout(() => {
+        if (partidaRef.current?.id !== p.id) return
+        canalDaPartida.current?.fechar()
+        canalDaPartida.current = null
+        partidaRef.current = null
+        setPartida(null)
+        setAviso(`Não deu para conectar com ${p.adversario.apelido}. Tente de novo.`)
+      }, ESPERA_PARA_CONECTAR_MS)
+    }
+
     const faxina = setInterval(() => {
       podarOfertas(ofertas.current, performance.now())
       setLista([...ofertas.current.values()].sort((a, b) => a.apelido.localeCompare(b.apelido)))
@@ -89,41 +125,56 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
     return () => {
       clearInterval(faxina)
       clearInterval(sinal)
+      if (espera) clearTimeout(espera)
       if (meuDesafio.current) c.cancelar(meuDesafio.current)
-      if (partidaRef.current) c.sair(partidaRef.current.id)
+      if (canalDaPartida.current) {
+        canalDaPartida.current.sair()
+        canalDaPartida.current.fechar()
+        canalDaPartida.current = null
+      }
       c.fechar()
     }
   }, [jogo, meuId, apelido])
 
   const criar = useCallback(() => {
-    const id = novoId()
+    const id = novaPartida()
     meuDesafio.current = id
+    setAviso('')
     setEsperando(true)
-    canal.current?.oferecer(jogo, id, apelido, coresRef.current)
+    saguao.current?.oferecer(jogo, id, apelido, coresRef.current)
   }, [jogo, apelido])
 
   const cancelar = useCallback(() => {
-    if (meuDesafio.current) canal.current?.cancelar(meuDesafio.current)
+    if (meuDesafio.current) saguao.current?.cancelar(meuDesafio.current)
     meuDesafio.current = null
     setEsperando(false)
   }, [])
 
   const aceitar = useCallback(
     (o: Oferta) => {
-      canal.current?.aceitar(o.id, apelido, null, coresRef.current)
+      setAviso('')
+      aceitos.current.set(o.id, o)
+      saguao.current?.aceitar(o.id, apelido, null, coresRef.current)
     },
     [apelido],
   )
 
   /** Sai da partida (avisando o colega, se ainda não acabou) e volta ao saguão. */
   const encerrar = useCallback((avisar: boolean) => {
-    if (partidaRef.current && avisar) canal.current?.sair(partidaRef.current.id)
+    const c = canalDaPartida.current
+    if (c) {
+      if (avisar) c.sair()
+      // Fecha um pouco depois, para o aviso de saída ter tempo de ir.
+      setTimeout(() => c.fechar(), avisar ? 500 : 0)
+    }
+    canalDaPartida.current = null
     partidaRef.current = null
+    setConectado(false)
     setPartida(null)
   }, [])
 
-  /** Canal aberto, para mandar lances, estados e teclas. */
-  const enviar = useCallback(() => canal.current, [])
+  /** Canal da partida, para mandar lances, estados e teclas. */
+  const enviar = useCallback(() => canalDaPartida.current, [])
 
-  return { lista, esperando, partida, criar, cancelar, aceitar, encerrar, enviar }
+  return { lista, esperando, partida, conectado, aviso, criar, cancelar, aceitar, encerrar, enviar }
 }

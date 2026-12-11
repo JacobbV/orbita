@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { coresDoMini } from '../../arte/escola-boneco'
 import type { Escolhas } from '../../arte/avatar'
-import type { CanalDosJogos } from '../../lib/ao-vivo'
+import type { CanalDaPartida } from '../../lib/ao-vivo'
 import { avatarPadrao } from '../../lib/avatar'
 import { aplicar, emXeque, estadoInicial, lancesLegais, situacao, type Cor, type Estado, type Lance } from '../../lib/xadrez'
 import { aplicarLanceDoColega, lerLance } from '../../lib/xadrez-ao-vivo'
 import { Peca, Tabuleiro } from './Tabuleiro'
-import { Saguao } from './Saguao'
+import { Conectando, Saguao } from './Saguao'
 import { useSaguao, type PartidaAoVivo } from './useSaguao'
 
 interface Props {
@@ -20,7 +20,7 @@ const NOME_DA_EQUIPE: Record<Cor, string> = { b: 'Sol', p: 'Gelo' }
 
 interface Ouvinte {
   aoLance: (bruto: unknown) => void
-  aoSair: (id: string, quem: string) => void
+  aoSair: () => void
 }
 
 /** Xadrez ao vivo contra um colega: quem cria o desafio joga de Sol e começa. */
@@ -34,7 +34,7 @@ export function XadrezAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
     aoLance: (b) => ouvinte.current?.aoLance(b),
     aoEstado: () => {},
     aoEntrada: () => {},
-    aoSair: (id, quem) => ouvinte.current?.aoSair(id, quem),
+    aoSair: () => ouvinte.current?.aoSair(),
   })
 
   if (!saguao.partida) {
@@ -43,6 +43,7 @@ export function XadrezAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
         nota="Jogue contra um colega de verdade. Quem cria o desafio joga de Sol (dourado) e começa. Partida ao vivo não vale pontos e não é guardada."
         lista={saguao.lista}
         esperando={saguao.esperando}
+        aviso={saguao.aviso}
         aoCriar={saguao.criar}
         aoCancelar={saguao.cancelar}
         aoAceitar={saguao.aceitar}
@@ -50,6 +51,7 @@ export function XadrezAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
       />
     )
   }
+  if (!saguao.conectado) return <Conectando apelido={saguao.partida.adversario.apelido} aoCancelar={() => saguao.encerrar(true)} />
   return <PartidaDeXadrez key={saguao.partida.id} partida={saguao.partida} apelido={apelido} canal={saguao.enviar} registrar={registrar} aoVoltar={saguao.encerrar} />
 }
 
@@ -62,7 +64,7 @@ function PartidaDeXadrez({
 }: {
   partida: PartidaAoVivo
   apelido: string
-  canal: () => CanalDosJogos | null
+  canal: () => CanalDaPartida | null
   registrar: (o: Ouvinte | null) => void
   aoVoltar: (avisar: boolean) => void
 }) {
@@ -92,9 +94,7 @@ function PartidaDeXadrez({
         setUltimo(r.lance)
         setSelecionada(null)
       },
-      aoSair: (id, quem) => {
-        if (id === partida.id && quem === partida.adversario.id) setSaiu(true)
-      },
+      aoSair: () => setSaiu(true),
     })
     return () => registrar(null)
   }, [partida, minhaCor, registrar])
@@ -111,7 +111,7 @@ function PartidaDeXadrez({
     if (lance) {
       const proximo = aplicar(estado, lance)
       lanceNumero.current += 1
-      canal()?.lance(partida.id, lanceNumero.current, lance)
+      canal()?.lance(lanceNumero.current, lance)
       setEstado(proximo)
       setUltimo(lance)
       setSelecionada(null)
