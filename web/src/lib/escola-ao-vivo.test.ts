@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_COLEGAS, SUMIU_APOS_MS, lerAula, lerColega, podarColegas, type Colega } from './escola-ao-vivo'
+import { ATRASO_MS, MAX_COLEGAS, SUMIU_APOS_MS, lerAula, lerColega, marcarOff, podarColegas, posicaoNaTela, receberColega, type Colega } from './escola-ao-vivo'
 
 const cores = { pele: '#e8b48a', cabelo: '#222222', camisa: '#3e7bf0', calca: '#2a3160', calcado: '#2a2230', longo: false, careca: false, detalhe: null }
 const msg = { id: 'a', apelido: 'Cometa Veloz', cores, andar: 'superior', x: 100, y: 80, direcao: 'baixo', quadro: 1, sentado: false }
@@ -46,5 +46,50 @@ describe('escola ao vivo', () => {
     expect(lerAula({ aulaId: '12', sala: 'sala-7' }, 5)).toBeNull()
     expect(lerAula({ aulaId: 1.5, sala: 'sala-7' }, 5)).toBeNull()
     expect(lerAula({ aulaId: 12, sala: '<img onerror=x>' }, 5)).toBeNull()
+  })
+
+  it('desliza o colega entre os pontos recebidos, um pouco no passado', () => {
+    const mapa = new Map<string, Colega>()
+    const a = lerColega({ ...msg, x: 100, y: 80 }, 1000)
+    const b = lerColega({ ...msg, x: 120, y: 80 }, 1200)
+    if (!a || !b) throw new Error('mensagem inválida')
+    receberColega(mapa, a)
+    const c = receberColega(mapa, b)
+    expect(c.amostras?.length).toBe(2)
+    // no meio do caminho entre os dois pontos
+    expect(posicaoNaTela(c, 1100 + ATRASO_MS).x).toBeCloseTo(110)
+    // antes do primeiro ponto: fica nele
+    expect(posicaoNaTela(c, 900).x).toBe(100)
+    // muito depois do último: parado no último ponto
+    expect(posicaoNaTela(c, 5000).x).toBe(120)
+  })
+
+  it('salto grande ou troca de andar vai direto, sem deslizar', () => {
+    const mapa = new Map<string, Colega>()
+    const a = lerColega({ ...msg, x: 100, y: 80 }, 1000)
+    const longe = lerColega({ ...msg, x: 600, y: 80 }, 1200)
+    if (!a || !longe) throw new Error('mensagem inválida')
+    receberColega(mapa, a)
+    const c = receberColega(mapa, longe)
+    expect(c.amostras?.length).toBe(1)
+    expect(posicaoNaTela(c, 1200).x).toBe(600)
+  })
+
+  it('quem sai fica "off" no lugar e não é podado; quem está na Presença também fica', () => {
+    const mapa = new Map<string, Colega>()
+    const a = lerColega({ ...msg, id: 'saiu' }, 0)
+    const b = lerColega({ ...msg, id: 'parado' }, 0)
+    if (!a || !b) throw new Error('mensagem inválida')
+    receberColega(mapa, a)
+    receberColega(mapa, { ...b, presente: true })
+    marcarOff(mapa, 'saiu')
+    expect(mapa.get('saiu')?.off).toBe(true)
+    podarColegas(mapa, SUMIU_APOS_MS * 10)
+    expect(mapa.has('saiu')).toBe(true)
+    expect(mapa.has('parado')).toBe(true)
+    // voltou: deixa de ser "off"
+    const volta = lerColega({ ...msg, id: 'saiu' }, 1)
+    if (!volta) throw new Error('mensagem inválida')
+    expect(receberColega(mapa, volta).off).toBe(false)
   })
 })
