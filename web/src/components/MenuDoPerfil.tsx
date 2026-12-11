@@ -173,7 +173,7 @@ export function MenuDoPerfil({ perfil, onSair, itens, ninja = false }: Props) {
               <div className="gaveta-quem">
                 <div className="gaveta-boneco">
                   {boneco ? (
-                    <Avatar escolhas={boneco} tamanho={96} rotulo={`Boneco de ${nome}`} />
+                    <Avatar escolhas={boneco} tamanho={96} rotulo={`Boneco de ${nome}`} comFundo />
                   ) : (
                     <span className="gaveta-letra" aria-hidden="true">
                       {inicialDoPerfil(perfil)}
