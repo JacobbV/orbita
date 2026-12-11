@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ALTURA, LADO, PADRAO_ALUNO, PADRAO_NINJA, PADRAO_PROFESSOR, PECAS, geometria, montarPixels, recorteDaCamada, retangulosSvg } from './avatar'
 import hangarNovo from '../../../supabase/migrations/20261127000400_hangar_novo.sql?raw'
+import lojaAmpliada from '../../../supabase/migrations/20261211000200_loja_pets_exoticos_fundos.sql?raw'
 
-// O catálogo completo está na migration do Hangar novo.
-const migration = hangarNovo
+// O catálogo está na migration do Hangar novo e, para pets, exóticos e fundos, na da loja ampliada.
+const migration = hangarNovo + lojaAmpliada
 
 
 describe('arte do avatar', () => {
@@ -80,5 +81,36 @@ describe('arte do avatar', () => {
       expect(r[0]).toBeGreaterThanOrEqual(0)
       expect(r[0] + r[2]).toBeLessThanOrEqual(LADO)
     }
+  })
+
+  it('pets, exóticos e fundos não mudam o boneco de quem não usa', () => {
+    const base = montarPixels(PADRAO_ALUNO)
+    expect(montarPixels({ ...PADRAO_ALUNO, fundo: 'nao-existe', pet: 'nao-existe' })).toEqual(base)
+  })
+
+  it('o fundo só preenche o que está vazio e o pet fica dentro da grade', () => {
+    const base = montarPixels(PADRAO_ALUNO)
+    const comFundo = montarPixels({ ...PADRAO_ALUNO, fundo: 'fundo-nebulosa' })
+    for (let y = 0; y < ALTURA; y++) for (let x = 0; x < LADO; x++) {
+      if (base[y]?.[x]) expect(comFundo[y]?.[x]).toBe(base[y]?.[x])
+      else expect(comFundo[y]?.[x]).not.toBeNull()
+    }
+    for (const corpo of ['corpo-estreito', 'corpo-medio', 'corpo-gordinho', 'corpo-largo']) {
+      for (const pet of PECAS.filter((p) => p.camada === 'pet')) {
+        const g = { ...PADRAO_ALUNO, corpo, pet: pet.id }
+        const rets = pet.desenho?.(geometria(g)) ?? []
+        expect(rets.length).toBeGreaterThan(0)
+        for (const [x, , w] of rets) expect(x + w).toBeLessThanOrEqual(LADO - 1)
+      }
+    }
+  })
+
+  it('as costas ficam atrás do corpo', () => {
+    const base = montarPixels(PADRAO_ALUNO)
+    const comAsas = montarPixels({ ...PADRAO_ALUNO, costas: 'exotico-asas' })
+    // O tronco (meio do boneco, na altura do peito) continua igual.
+    const g = geometria(PADRAO_ALUNO)
+    for (let x = 18; x <= 29; x++) expect(comAsas[g.ombro + 4 + 4]?.[x]).toBe(base[g.ombro + 4 + 4]?.[x])
+    expect(comAsas.flat().filter(Boolean).length).toBeGreaterThan(base.flat().filter(Boolean).length)
   })
 })
