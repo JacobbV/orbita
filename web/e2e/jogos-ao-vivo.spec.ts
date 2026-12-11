@@ -21,9 +21,26 @@ interface Contagem {
   lance: number
 }
 
-async function abrirSaguao(browser: Browser, email: string, jogo: 'Xadrez ao vivo' | 'Futebol ao vivo'): Promise<{ page: Page; conta: Contagem }> {
+/** Liga e desliga a "queda" das mensagens do jogo que chegam a um navegador. */
+interface Corte {
+  ativo: boolean
+}
+
+async function abrirSaguao(browser: Browser, email: string, jogo: 'Xadrez ao vivo' | 'Futebol ao vivo', corte?: Corte): Promise<{ page: Page; conta: Contagem }> {
   const contexto = await browser.newContext()
   const page = await contexto.newPage()
+  if (corte) {
+    // Passa tudo pelo meio do caminho e joga fora o que for do jogo enquanto o corte estiver ativo.
+    await page.routeWebSocket(/\/realtime\//, (ws) => {
+      const servidor = ws.connectToServer()
+      servidor.onMessage((m) => {
+        const texto = typeof m === 'string' ? m : m.toString()
+        if (corte.ativo && texto.includes('partida:') && /(lance|visto|sinal)\{/.test(texto)) return
+        ws.send(m)
+      })
+      ws.onMessage((m) => servidor.send(m))
+    })
+  }
   const conta = contarMensagensDoJogo(page)
   await entrar(page, email)
   await page.goto('jogos')
@@ -85,11 +102,46 @@ test.describe.serial('Partidas ao vivo', () => {
     await b.getByRole('button', { name: 'Desistir e sair' }).click()
     await expect(a.getByText(`${APELIDO_B} saiu da partida. Você venceu!`)).toBeVisible({ timeout: 5_000 })
 
-    expect(noColega.lance).toBe(1)
+    expect(noColega.lance).toBeGreaterThanOrEqual(1)
     expect(noSaguao.lance).toBe(0)
     expect(errosA).toEqual([])
     expect(errosB).toEqual([])
     await Promise.all([a.context().close(), b.context().close(), c.context().close()])
+  })
+
+  test('xadrez: lance perdido chega quando a conexão volta', async ({ browser }) => {
+    const corte: Corte = { ativo: false }
+    const { page: a } = await abrirSaguao(browser, alunoA, 'Xadrez ao vivo')
+    const { page: b } = await abrirSaguao(browser, alunoB, 'Xadrez ao vivo', corte)
+    const errosA = registrarErros(a)
+    const errosB = registrarErros(b)
+
+    await a.getByRole('button', { name: 'Criar desafio' }).click()
+    const desafio = b.getByRole('listitem').filter({ hasText: APELIDO_A })
+    await expect(desafio).toBeVisible({ timeout: 10_000 })
+    await desafio.getByRole('button', { name: 'Aceitar' }).click()
+    await expect(b.getByRole('grid', { name: 'Tabuleiro de xadrez' })).toBeVisible({ timeout: 15_000 })
+    await expect(a.getByText('Sua vez: toque numa peça e depois na casa.')).toBeVisible()
+
+    // B "perde a internet" e A joga.
+    corte.ativo = true
+    await a.getByRole('gridcell', { name: /^e2,/ }).click()
+    await a.getByRole('gridcell', { name: /^e4,/ }).click()
+    await expect(b.getByText(`${APELIDO_A} está sem conexão há`, { exact: false })).toBeVisible({ timeout: 15_000 })
+    await expect(b.getByRole('gridcell', { name: 'e2, peão Sol' })).toBeVisible()
+
+    // A conexão volta: o lance chega pelo reenvio e o aviso some.
+    corte.ativo = false
+    await expect(b.getByRole('gridcell', { name: 'e4, peão Sol' })).toBeVisible({ timeout: 5_000 })
+    await expect(b.getByText('Sua vez: toque numa peça e depois na casa.')).toBeVisible()
+    await expect(b.getByText(/está sem conexão há/)).toBeHidden()
+    await b.getByRole('gridcell', { name: /^d7,/ }).click()
+    await b.getByRole('gridcell', { name: /^d5,/ }).click()
+    await expect(a.getByRole('gridcell', { name: 'd5, peão Gelo' })).toBeVisible({ timeout: 5_000 })
+
+    expect(errosA).toEqual([])
+    expect(errosB).toEqual([])
+    await Promise.all([a.context().close(), b.context().close()])
   })
 
   test('futebol: o colega recebe o jogo e quem está no saguão não recebe nada', async ({ browser }) => {

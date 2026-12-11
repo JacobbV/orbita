@@ -904,5 +904,17 @@
 }
 
 .mj-salvas li .botao {
+
+.xadrez-promocao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.xadrez-promocao .botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   min-height: 44px;
 }

@@ -25,7 +25,7 @@ export interface PartidaAoVivo {
   dono: boolean
 }
 
-type OuvintesDoJogo = Pick<OuvintesDaPartida, 'aoLance' | 'aoEstado' | 'aoEntrada' | 'aoSair'>
+type OuvintesDoJogo = Pick<OuvintesDaPartida, 'aoLance' | 'aoEstado' | 'aoEntrada' | 'aoVisto' | 'aoSinal' | 'aoSair'>
 
 /** Tempo para os dois se encontrarem no canal da partida antes de desistir. */
 export const ESPERA_PARA_CONECTAR_MS = 12000
@@ -102,6 +102,8 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
         aoLance: (b) => ouvintesRef.current.aoLance(b),
         aoEstado: (b) => ouvintesRef.current.aoEstado(b),
         aoEntrada: (b) => ouvintesRef.current.aoEntrada(b),
+        aoVisto: (n) => ouvintesRef.current.aoVisto?.(n),
+        aoSinal: (n) => ouvintesRef.current.aoSinal?.(n),
         aoSair: () => ouvintesRef.current.aoSair(),
       })
       if (espera) clearTimeout(espera)
