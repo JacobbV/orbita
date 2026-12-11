@@ -149,4 +149,52 @@ export const ARTE: Credito[] = [
     licenca: 'Arte original do projeto',
     uso: 'Fundo, ilustração da página inicial, favicon e topo dos e-mails',
   },
+  {
+    nome: 'Bonecos, medalhas, patentes, moedinha e escola virtual',
+    autor: 'QYUDEV.',
+    link: 'https://jacobbv.github.io',
+    licenca: 'Arte original do projeto',
+    uso: 'Hangar, ponte, medalhas, lojinha e escola virtual',
+  },
+  {
+    nome: 'Sprites dos jogos desenhados à mão',
+    autor: 'QYUDEV., no Pixelwright (estúdio de pixel art) e por código',
+    link: 'https://jacobbv.github.io',
+    licenca: 'Arte original do projeto',
+    uso: 'Tochas, chefão, esgoto e escada do Caça-bugs; console e infecção do Impostor; bola e bandeirinha do Futebol; luminária da escola',
+  },
+]
+
+// Imagens geradas com ferramentas de IA. Não são arte original do projeto:
+// o uso segue os termos de cada ferramenta (consultados em 11/12/2026).
+// Detalhes e pendências em CREDITS.md, seção "Imagens geradas com IA".
+export const IMAGENS_IA: Credito[] = [
+  {
+    nome: 'Castelo do Código (heróis, monstros, chão e fundo)',
+    autor: 'Gerado com IA no Pixellab',
+    link: 'https://www.pixellab.ai/termsofservice',
+    licenca: 'Termos do Pixellab: quem gera é dono da imagem e pode usá-la com ou sem fins comerciais',
+    uso: 'Castelo do Código e seu card na sala de jogos',
+  },
+  {
+    nome: 'Forca (nebulosa, estação e astronauta)',
+    autor: 'Gerado com IA no SpriteCook',
+    link: 'https://www.spritecook.ai/terms',
+    licenca: 'Termos do SpriteCook: quem gera pode usar, reproduzir e distribuir a imagem; uso comercial em todos os planos',
+    uso: 'Forca e seu card na sala de jogos',
+  },
+  {
+    nome: 'Cenários do Caça-bugs (masmorra, caverna, espaço, gelo e selva)',
+    autor: 'Gerado com IA no Gemini (Google)',
+    link: 'https://policies.google.com/terms',
+    licenca: 'Termos do Google: o Google não reivindica a propriedade do conteúdo gerado; a imagem deve ser identificada como feita por IA',
+    uso: 'Fundos e plataformas do Caça-bugs',
+  },
+  {
+    nome: 'Campo do Futebol espacial',
+    autor: 'Gerado com IA no Gemini (Google), com etapa no Canva',
+    link: 'https://policies.google.com/terms',
+    licenca: 'Termos do Google e termos de produtos de IA do Canva (confirmação do mantenedor pendente)',
+    uso: 'Fundo do Futebol espacial (treino e ao vivo)',
+  },
 ]
