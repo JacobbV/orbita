@@ -1,4 +1,4 @@
-import { ARTE, BIBLIOTECAS, FONTES, type Credito } from '../data/creditos'
+import { ARTE, BIBLIOTECAS, FONTES, IMAGENS_IA, type Credito } from '../data/creditos'
 import './Creditos.css'
 
 export function Creditos() {
@@ -7,12 +7,18 @@ export function Creditos() {
       <p className="pixel creditos-selo">Tripulação de apoio</p>
       <h1>Créditos e licenças</h1>
       <p className="creditos-intro">
-        O Órbita usa só recursos com licença livre. Aqui estão todos, com autor, link e licença.
+        Aqui estão os recursos de terceiros usados no Órbita, com autor, link e licença, e as
+        imagens geradas com inteligência artificial, com os termos da ferramenta de cada uma.
       </p>
 
       <GrupoCreditos titulo="Fontes" itens={FONTES} />
       <GrupoCreditos titulo="Bibliotecas e ferramentas" itens={BIBLIOTECAS} />
       <GrupoCreditos titulo="Arte" itens={ARTE} />
+      <GrupoCreditos
+        titulo="Imagens geradas com IA"
+        descricao="Criadas com ferramentas de inteligência artificial a partir de descrições do projeto. Não são arte original do projeto: o uso de cada uma segue os termos da ferramenta, consultados em 11/12/2026."
+        itens={IMAGENS_IA}
+      />
 
       <section className="cartao creditos-marca" aria-labelledby="marca-titulo">
         <h2 id="marca-titulo">Quem fez</h2>
@@ -28,10 +34,19 @@ export function Creditos() {
   )
 }
 
-function GrupoCreditos({ titulo, itens }: { titulo: string; itens: Credito[] }) {
+function GrupoCreditos({
+  titulo,
+  descricao,
+  itens,
+}: {
+  titulo: string
+  descricao?: string
+  itens: Credito[]
+}) {
   return (
     <section className="creditos-grupo" aria-label={titulo}>
       <h2>{titulo}</h2>
+      {descricao && <p className="creditos-descricao">{descricao}</p>}
       <ul className="creditos-lista" role="list">
         {itens.map((c) => (
           <li key={c.nome} className="cartao credito">

@@ -1,19 +1,22 @@
-// Impostor na nave (prévia): visão de cima em 480×270, metal com painéis, paredes com borda clara,
+// Impostor na nave: visão de cima em 480×270, metal com painéis, paredes com borda clara,
 // consoles de tarefa que brilham, infecção verde com halo e escuro ao redor de quem joga.
 // Lê o estado de lib/impostor.ts e não mexe em movimento, colisão nem regras.
+//
+// O mapa do jogo tem 480×300 passos; aqui o mundo é 2,25× maior (1080×675 pixels) e a câmera
+// de 480×270 segue o jogador. O cenário que não muda (chão, paredes, nomes) é desenhado uma vez
+// numa camada fora da tela; a cada quadro só se copia o pedaço visível, o que poupa o celular.
 import { miniBonecoPixels, type CoresMini } from '../../../arte/escola-boneco'
-import { AREAS_ANDAVEIS, SALAS, TOTAL_TAREFAS, type Estado, type Retangulo } from '../../impostor'
-import { desenharPixels, prepararPixelado, ret, type Contexto } from '../canvas'
+import { ALTURA, CORREDORES, LARGURA, SALAS, salaPorId, TOTAL_TAREFAS, type Estado, type Retangulo } from '../../impostor'
+import { criarCamada, desenharPixels, prepararPixelado, ret, type Contexto } from '../canvas'
 import { halo, sombraDeContato } from '../iluminacao'
 import { TOKENS } from '../paleta'
 import { CONSOLE, INFECCAO, PALETAS, spriteDaGrade, type Grade } from './spritesPixelwright'
 
-// O jogo usa um mapa de 320×180; aqui o mundo é 2,25× maior (720×405) e a câmera de 480×270 segue o jogador.
-// Os corredores ficam mais largos que a escala pura, sempre em volta do eixo por onde os tripulantes andam.
+export const TELA_L = 480
+export const TELA_A = 270
 const K = 2.25
-const MUNDO_L = 720
-const MUNDO_A = 405
-const CORREDOR_MIN = 46
+export const MUNDO_L = Math.round(LARGURA * K)
+export const MUNDO_A = Math.round(ALTURA * K)
 const r = (n: number) => Math.round(n * K)
 
 type Pixels = (string | null)[][]
@@ -31,43 +34,32 @@ function dirDe(vx: number, vy: number) {
 
 const SEM_ACENTO = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
 
-/** Retângulo no mundo; corredores ganham largura mínima, centrados no mesmo eixo. */
-function geo(a: Retangulo, corredor: boolean) {
-  let x = r(a.x)
-  let y = r(a.y)
-  let w = r(a.w)
-  let h = r(a.h)
-  if (corredor) {
-    if (a.w > a.h && h < CORREDOR_MIN) {
-      y -= Math.round((CORREDOR_MIN - h) / 2)
-      h = CORREDOR_MIN
-    } else if (a.w <= a.h && w < CORREDOR_MIN) {
-      x -= Math.round((CORREDOR_MIN - w) / 2)
-      w = CORREDOR_MIN
-    }
-  }
-  return { x, y, w, h }
+function geo(a: Retangulo) {
+  return { x: r(a.x), y: r(a.y), w: r(a.w), h: r(a.h) }
 }
 
-function chao(ctx: Contexto, de = 0) {
-  for (const [n, a] of AREAS_ANDAVEIS.slice(de).entries()) {
-    const { x, y, w, h } = geo(a, de > 0 || n >= SALAS.length)
-    ret(ctx, x, y, w, h, '#2e3450')
-    for (let ix = 0; ix < w; ix += 12)
-      for (let iy = 0; iy < h; iy += 12) {
-        if (((ix + iy) / 12) % 2 === 0) ret(ctx, x + ix, y + iy, 12, 12, '#343b58')
-        ret(ctx, x + ix, y + iy, 12, 1, '#252a44')
-        ret(ctx, x + ix, y + iy, 1, 12, '#252a44')
-      }
+/** Posição da câmera (canto de cima à esquerda) para um ponto do mapa do jogo. */
+export function camera(x: number, y: number): { cx: number; cy: number } {
+  return {
+    cx: Math.max(0, Math.min(MUNDO_L - TELA_L, r(x) - TELA_L / 2)),
+    cy: Math.max(0, Math.min(MUNDO_A - TELA_A, r(y) - TELA_A / 2)),
   }
+}
+
+function piso(ctx: Contexto, a: Retangulo) {
+  const { x, y, w, h } = geo(a)
+  ret(ctx, x, y, w, h, '#2e3450')
+  for (let ix = 0; ix < w; ix += 12)
+    for (let iy = 0; iy < h; iy += 12) {
+      if (((ix + iy) / 12) % 2 === 0) ret(ctx, x + ix, y + iy, Math.min(12, w - ix), Math.min(12, h - iy), '#343b58')
+      ret(ctx, x + ix, y + iy, Math.min(12, w - ix), 1, '#252a44')
+      ret(ctx, x + ix, y + iy, 1, Math.min(12, h - iy), '#252a44')
+    }
 }
 
 function paredes(ctx: Contexto) {
   for (const s of SALAS) {
-    const x = r(s.area.x)
-    const y = r(s.area.y)
-    const w = r(s.area.w)
-    const h = r(s.area.h)
+    const { x, y, w, h } = geo(s.area)
     // parede de cima (face mais alta), com contorno
     ret(ctx, x - 3, y - 8, w + 6, 8, '#4a5278')
     ret(ctx, x - 3, y - 8, w + 6, 2, '#6c76a6')
@@ -97,44 +89,20 @@ function nomes(ctx: Contexto) {
   }
 }
 
-function infeccao(ctx: Contexto, t: number) {
-  const sprite = spriteDaGrade(INFECCAO, PALETAS.nave)
-  for (const s of SALAS) {
-    const ox = r(s.area.x + 6 + ((s.id.length * 13) % 30))
-    const oy = r(s.area.y + s.area.h - 12)
-    halo(ctx, ox + 16, oy + 4, 30, '80,220,110', 3, 0.12)
-    ctx.drawImage(sprite, ox, oy - 8, sprite.width * 2, sprite.height * 2)
-    if (Math.floor(t * 2 + ox) % 3 === 0) ret(ctx, ox + 22, oy + 2, 2, 2, '#a7f3d0')
-  }
-}
+let cenario: HTMLCanvasElement | null = null
+let fonteProntaNoCenario = false
 
-function consoles(ctx: Contexto, e: Estado) {
-  e.tarefas.forEach((tf, i) => {
-    const p = (SALAS[i] as (typeof SALAS)[number]).tarefa
-    const x = r(p.x)
-    const y = r(p.y)
-    const pisca = Math.floor(e.tempo * 3) % 2 === 0
-    const sprite = spriteDaGrade(CONSOLE[tf.feita ? 2 : pisca ? 0 : 1] as Grade, PALETAS.nave)
-    sombraDeContato(ctx, x, y + 14, 36)
-    ctx.drawImage(sprite, x - sprite.width, y - sprite.height + 8, sprite.width * 2, sprite.height * 2)
-    if (!tf.feita) halo(ctx, x, y - 4, 26, '255,210,90', 3, 0.14)
-  })
-}
-
-export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini, colegas: CoresMini[]) {
-  prepararPixelado(ctx)
-  ret(ctx, 0, 0, 480, 270, '#04040e')
-  const eu = e.jogadores[0]!
-  const cx = Math.max(0, Math.min(MUNDO_L - 480, r(eu.x) - 240))
-  const cy = Math.max(0, Math.min(MUNDO_A - 270, r(eu.y) - 135))
-  ctx.save()
-  ctx.translate(-cx, -cy)
-  chao(ctx)
+/** Chão, paredes e nomes do mapa inteiro, desenhados uma vez só (refeitos quando a fonte pixel chega). */
+function camadaDoCenario(): HTMLCanvasElement {
+  const fontePronta = typeof document !== 'undefined' && document.fonts?.check?.('6px "Press Start 2P"') === true
+  if (cenario && (fonteProntaNoCenario || !fontePronta)) return cenario
+  const { canvas, ctx } = criarCamada(MUNDO_L, MUNDO_A)
+  for (const s of SALAS) piso(ctx, s.area)
   paredes(ctx)
   // corredores por cima das paredes, para as portas ficarem abertas
-  chao(ctx, SALAS.length)
-  for (const a of AREAS_ANDAVEIS.slice(SALAS.length)) {
-    const g = geo(a, true)
+  for (const a of CORREDORES) {
+    piso(ctx, a)
+    const g = geo(a)
     if (a.w > a.h) {
       ret(ctx, g.x, g.y - 1, g.w, 1, TOKENS.contorno)
       ret(ctx, g.x, g.y + g.h, g.w, 1, TOKENS.contorno)
@@ -143,11 +111,77 @@ export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini
       ret(ctx, g.x + g.w, g.y, 1, g.h, TOKENS.contorno)
     }
   }
-  infeccao(ctx, e.tempo)
-  consoles(ctx, e)
   nomes(ctx)
+  cenario = canvas
+  fonteProntaNoCenario = fontePronta
+  return canvas
+}
+
+/** Está dentro da tela (com folga)? Evita desenhar o que a câmera não vê. */
+function visivel(x: number, y: number, cx: number, cy: number, folga = 60) {
+  return x > cx - folga && x < cx + TELA_L + folga && y > cy - folga && y < cy + TELA_A + folga
+}
+
+function infeccao(ctx: Contexto, t: number, cx: number, cy: number) {
+  const sprite = spriteDaGrade(INFECCAO, PALETAS.nave)
+  for (const s of SALAS) {
+    const ox = r(s.area.x + 6 + ((s.id.length * 13) % 30))
+    const oy = r(s.area.y + s.area.h - 12)
+    if (!visivel(ox, oy, cx, cy)) continue
+    halo(ctx, ox + 16, oy + 4, 30, '80,220,110', 3, 0.12)
+    ctx.drawImage(sprite, ox, oy - 8, sprite.width * 2, sprite.height * 2)
+    if (Math.floor(t * 2 + ox) % 3 === 0) ret(ctx, ox + 22, oy + 2, 2, 2, '#a7f3d0')
+  }
+}
+
+function consoles(ctx: Contexto, e: Estado, cx: number, cy: number) {
+  for (const tf of e.tarefas) {
+    const p = salaPorId(tf.sala).tarefa
+    const x = r(p.x)
+    const y = r(p.y)
+    if (!visivel(x, y, cx, cy)) continue
+    const pisca = Math.floor(e.tempo * 3) % 2 === 0
+    const sprite = spriteDaGrade(CONSOLE[tf.feita ? 2 : pisca ? 0 : 1] as Grade, PALETAS.nave)
+    sombraDeContato(ctx, x, y + 14, 36)
+    ctx.drawImage(sprite, x - sprite.width, y - sprite.height + 8, sprite.width * 2, sprite.height * 2)
+    if (!tf.feita) halo(ctx, x, y - 4, 26, '255,210,90', 3, 0.14)
+  }
+}
+
+/** Minimapa no canto: salas, tarefas que faltam e onde você está (nunca os colegas). */
+function minimapa(ctx: Contexto, e: Estado) {
+  const esc = 0.2
+  const l = Math.round(LARGURA * esc)
+  const a = Math.round(ALTURA * esc)
+  const x0 = TELA_L - l - 12
+  const y0 = 6
+  ret(ctx, x0 - 4, y0 - 2, l + 8, a + 6, 'rgba(10,8,30,0.85)')
+  ret(ctx, x0 - 4, y0 - 2, l + 8, 1, '#8a90b8')
+  ret(ctx, x0 - 4, y0 + a + 3, l + 8, 1, '#8a90b8')
+  for (const area of [...SALAS.map((s) => s.area), ...CORREDORES]) ret(ctx, x0 + area.x * esc, y0 + area.y * esc, Math.max(1, area.w * esc), Math.max(1, area.h * esc), '#3a4166')
+  const pisca = Math.floor(e.tempo * 3) % 2 === 0
+  for (const tf of e.tarefas) {
+    if (tf.feita) continue
+    const p = salaPorId(tf.sala).tarefa
+    ret(ctx, x0 + p.x * esc - 1, y0 + p.y * esc - 1, 3, 3, pisca ? '#ffd25a' : '#d8a028')
+  }
+  const eu = e.jogadores[0]!
+  ret(ctx, x0 + eu.x * esc - 1, y0 + eu.y * esc - 1, 3, 3, '#ffffff')
+}
+
+export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini, colegas: CoresMini[]) {
+  prepararPixelado(ctx)
+  ret(ctx, 0, 0, TELA_L, TELA_A, '#04040e')
+  const eu = e.jogadores[0]!
+  const { cx, cy } = camera(eu.x, eu.y)
+  ctx.drawImage(camadaDoCenario(), cx, cy, TELA_L, TELA_A, 0, 0, TELA_L, TELA_A)
+  ctx.save()
+  ctx.translate(-cx, -cy)
+  infeccao(ctx, e.tempo, cx, cy)
+  consoles(ctx, e, cx, cy)
 
   for (const corpo of e.corpos) {
+    if (!visivel(r(corpo.x), r(corpo.y), cx, cy)) continue
     const cores = corpo.de === 0 ? meus : (colegas[corpo.de - 1] as CoresMini)
     const sprite = deitado(miniBonecoPixels(cores, 'baixo', 0))
     sombraDeContato(ctx, r(corpo.x), r(corpo.y) + 14, 30)
@@ -156,7 +190,7 @@ export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini
     halo(ctx, r(corpo.x), r(corpo.y) + 10, 18, '210,60,60', 3, 0.14)
   }
 
-  const ordem = e.jogadores.map((j, i) => ({ j, i })).filter(({ j }) => j.vivo).sort((a, b) => a.j.y - b.j.y)
+  const ordem = e.jogadores.map((j, i) => ({ j, i })).filter(({ j }) => j.vivo && visivel(r(j.x), r(j.y), cx, cy)).sort((a, b) => a.j.y - b.j.y)
   for (const { j, i } of ordem) {
     const mexendo = Math.abs(j.vx) + Math.abs(j.vy) > 0.2
     const quadro = mexendo ? ((Math.floor(e.tempo * 8) % 2) + 1 as 1 | 2) : 0
@@ -175,11 +209,13 @@ export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini
   ctx.restore()
 
   // escuridão ao redor de quem joga
-  const g = ctx.createRadialGradient(r(eu.x) - cx, r(eu.y) - cy, 70, r(eu.x) - cx, r(eu.y) - cy, 170)
+  const ex = r(eu.x) - cx
+  const ey = r(eu.y) - cy
+  const g = ctx.createRadialGradient(ex, ey, 70, ex, ey, 170)
   g.addColorStop(0, 'rgba(4,4,14,0)')
   g.addColorStop(1, 'rgba(4,4,14,0.93)')
   ctx.fillStyle = g
-  ctx.fillRect(0, 0, 480, 270)
+  ctx.fillRect(0, 0, TELA_L, TELA_A)
 
   // barra de tarefas chanfrada
   const feitas = e.tarefas.filter((t) => t.feita).length
@@ -189,4 +225,6 @@ export function desenharCenaDoImpostor(ctx: Contexto, e: Estado, meus: CoresMini
   ret(ctx, 14, 12, 138, 8, '#1b1530')
   ret(ctx, 14, 12, Math.round((feitas / TOTAL_TAREFAS) * 138), 8, '#46c46a')
   ret(ctx, 14, 12, Math.round((feitas / TOTAL_TAREFAS) * 138), 2, '#a7f3d0')
+
+  minimapa(ctx, e)
 }

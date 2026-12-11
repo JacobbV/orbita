@@ -13,6 +13,8 @@ interface Estilo {
   formato?: Formato
   /** Série do Python: pose da cobra desenhada no lugar do ícone. */
   cobra?: keyof typeof COBRAS
+  /** Séries das outras linguagens: mascote desenhado no lugar do ícone. */
+  mascote?: keyof typeof MASCOTES
   /** Cores das duas pontas da fita. */
   fita: [string, string]
   /** Metal: borda, miolo e brilho. */
@@ -39,6 +41,7 @@ const ICONES = {
   camiseta: ['##..##', '######', '.####.', '.####.', '.####.', '.####.'],
   coroa: ['..##..', '..##..', '......', '##..##', '##..##', '......'],
   joia: ['.####.', '#.##.#', '######', '.####.', '..##..', '......'],
+  chaves: ['.#..#.', '.#..#.', '#....#', '.#..#.', '.#..#.', '......'],
 } as const
 
 /** Formato do medalhão: redondo (estudo), losango (código) ou escudo (especiais). */
@@ -63,11 +66,22 @@ const ESTILOS: Record<string, Estilo> = {
   'ninho-de-cobras': { cobra: 'ninho', fita: ['#d6a36a', '#7c4a1e'], metal: ['#7c4a1e', '#e7c9a0', '#fdf6ec'], icone: '#3b2410', desenho: ICONES.estrela },
   'cobra-criada': { cobra: 'enrolada', fita: ['#22c55e', '#14532d'], metal: ['#a16207', '#fde047', '#fefce8'], icone: '#422006', desenho: ICONES.estrela },
   'encantador-de-serpentes': { cobra: 'cesto', fita: ['#c084fc', '#7e22ce'], metal: ['#6b21a8', '#e9d5ff', '#faf5ff'], icone: '#3b0764', desenho: ICONES.estrela },
+  // Série do vaga-lume (JavaScript): o código que acende a página
+  'vaga-lume': { mascote: 'vagalume', fita: ['#fde047', '#a16207'], metal: ['#3f3f46', '#e4e4e7', '#fafafa'], icone: '#18181b', desenho: ICONES.estrela },
+  'pote-de-vaga-lumes': { mascote: 'pote', fita: ['#fde047', '#1d4ed8'], metal: ['#1e3a8a', '#bfdbfe', '#eff6ff'], icone: '#172554', desenho: ICONES.estrela },
+  'lanterna-viva': { mascote: 'lanterna', fita: ['#facc15', '#ca8a04'], metal: ['#a16207', '#fde047', '#fefce8'], icone: '#422006', desenho: ICONES.estrela },
+  'noite-de-vaga-lumes': { mascote: 'noite', fita: ['#fde047', '#312e81'], metal: ['#1e1b4b', '#3730a3', '#a5b4fc'], icone: '#e0e7ff', desenho: ICONES.estrela },
+  // Série do joão-de-barro (HTML e CSS): o passarinho que constrói a própria casa
+  'joao-de-barro': { mascote: 'passaro', fita: ['#fb923c', '#9a3412'], metal: ['#0369a1', '#bae6fd', '#f0f9ff'], icone: '#1c1917', desenho: ICONES.estrela },
+  'casa-de-barro': { mascote: 'casa', fita: ['#d6a36a', '#7c4a1e'], metal: ['#7c4a1e', '#e7c9a0', '#fdf6ec'], icone: '#1c1917', desenho: ICONES.estrela },
+  'mestre-de-obras': { mascote: 'obra', fita: ['#f97316', '#14532d'], metal: ['#a16207', '#fde047', '#fefce8'], icone: '#1c1917', desenho: ICONES.estrela },
+  'casa-pintada': { mascote: 'pintada', fita: ['#f472b6', '#22d3ee'], metal: ['#0e7490', '#cffafe', '#ecfeff'], icone: '#1c1917', desenho: ICONES.estrela },
   // Especiais: escudo
   'disciplina-completa': { formato: 'escudo', fita: ['#e879f9', '#a21caf'], metal: ['#a16207', '#facc15', '#fefce8'], icone: '#713f12', desenho: ICONES.trofeu },
   estilista: { formato: 'escudo', fita: ['#fb7185', '#be123c'], metal: ['#9f1239', '#fda4af', '#fff1f2'], icone: '#4c0519', desenho: ICONES.camiseta },
   'destaque-triplo': { formato: 'escudo', fita: ['#f87171', '#b91c1c'], metal: ['#854d0e', '#fde047', '#fefce8'], icone: '#713f12', desenho: ICONES.coroa },
   'estrela-em-ascensao': { formato: 'escudo', fita: ['#818cf8', '#4338ca'], metal: ['#3730a3', '#a5b4fc', '#eef2ff'], icone: '#1e1b4b', desenho: ICONES.foguete },
+  poliglota: { formato: 'escudo', fita: ['#fbbf24', '#7c3aed'], metal: ['#4c1d95', '#ddd6fe', '#f5f3ff'], icone: '#2e1065', desenho: ICONES.chaves },
   colecionador: { formato: 'escudo', fita: ['#34d399', '#047857'], metal: ['#065f46', '#6ee7b7', '#ecfdf5'], icone: '#022c22', desenho: ICONES.joia },
 }
 
@@ -90,6 +104,46 @@ const CORES_DA_COBRA: Record<keyof typeof COBRAS, [string, string]> = {
   cesto: ['#15803d', '#92400e'],
 }
 
+/**
+ * Mascotes das séries de JavaScript (vaga-lume) e de HTML e CSS (joão-de-barro),
+ * 8×8 no miolo do medalhão, como as cobras. Arte original, sem logos.
+ * Cada letra vira uma cor de "cores"; "#" é o olho (cor do ícone); "." deixa o metal.
+ */
+const MASCOTES = {
+  vagalume: {
+    desenho: ['...WW...', '..WWWW..', '...WWW.A', '..VVVHA.', 'LLVVVHH.', 'LLLVVV..', 'll.V.V..', '........'],
+    cores: { A: '#1e293b', H: '#f97316', V: '#1e293b', W: '#7dd3fc', L: '#fde047', l: '#eab308' },
+  },
+  pote: {
+    desenho: ['.TTTTTT.', '..VVVV..', '.V....V.', 'V.L..L.V', 'V...L..V', 'V.L....V', 'V...L..V', '.VVVVVV.'],
+    cores: { T: '#92400e', V: '#2563eb', L: '#eab308' },
+  },
+  lanterna: {
+    desenho: ['G..WW...', '..WWWW..', 'G..WWW.A', '.lVVVHA.', 'LLVVVHH.', 'LLLVVV..', 'll.V.V..', 'G.G.....'],
+    cores: { A: '#1e293b', H: '#f97316', V: '#1e293b', W: '#7dd3fc', L: '#fefce8', l: '#b45309', G: '#ffffff' },
+  },
+  noite: {
+    desenho: ['......L.', '..MM....', '.MM.....', '.MM...L.', '..MM....', '....L...', '.L.....L', '.....L..'],
+    cores: { M: '#fef9c3', L: '#facc15' },
+  },
+  passaro: {
+    desenho: ['........', '....MMM.', '...MM#MP', '..MMMM..', '.MMMBB..', 'MMMBBB..', '....P...', 'GGGGGGGG'],
+    cores: { M: '#9a3412', B: '#fdba74', P: '#44403c', G: '#3f6212' },
+  },
+  casa: {
+    desenho: ['..BBBB..', '.BbbbbB.', 'BbbbbbbB', 'BbbOObbB', 'BbOOOObB', 'BbOOOObB', 'BBBBBBBB', 'GGGGGGGG'],
+    cores: { B: '#7c2d12', b: '#b45309', O: '#292524', G: '#3f6212' },
+  },
+  obra: {
+    desenho: ['.....MM.', '....M#MP', '..BBMM..', '.BbbbbB.', 'BbbOObbB', 'BbOOOObB', 'BBBBBBBB', 'GGGGGGGG'],
+    cores: { M: '#7c2d12', P: '#44403c', B: '#7c2d12', b: '#b45309', O: '#292524', G: '#3f6212' },
+  },
+  pintada: {
+    desenho: ['..BBBB..', '.BYYYYB.', 'BCCCCCCB', 'BYYOOYYB', 'BCOOOOCB', 'BROOOORB', 'BBBBBBBB', 'GGGGGGGG'],
+    cores: { B: '#9d174d', Y: '#facc15', C: '#22d3ee', R: '#f472b6', O: '#292524', G: '#3f6212' },
+  },
+} as const satisfies Record<string, { desenho: readonly string[]; cores: Record<string, string> }>
+
 const CX = 8.5
 const CY = 13.5
 
@@ -110,6 +164,13 @@ const APAGADA = {
   icone: '#1e293b',
   cobra: ['#1e293b', '#334155'],
 } as const
+
+/** Na medalha que ainda falta, cada cor do mascote vira um cinza de claridade parecida. */
+function cinzaDoMascote(cor: string): string {
+  const n = parseInt(cor.slice(1), 16)
+  const luz = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  return luz > 0.6 ? '#94a3b8' : luz > 0.35 ? '#475569' : '#1e293b'
+}
 
 export function temArteDaMedalha(codigo: string): boolean {
   return codigo in ESTILOS
@@ -160,8 +221,21 @@ export function pixelsDaMedalha(codigo: string, apagada = false): (string | null
     })
   }
 
+  // Séries das outras linguagens: o mascote fica dentro do miolo, como a cobra.
+  if (estilo.mascote) {
+    const mascote = MASCOTES[estilo.mascote]
+    const cores: Record<string, string> = { ...mascote.cores, '#': icone }
+    mascote.desenho.forEach((linha, dy) => {
+      for (let dx = 0; dx < linha.length; dx++) {
+        const letra = linha[dx] ?? '.'
+        const cor = cores[letra]
+        if (cor) pintar(5 + dx, 10 + dy, apagada && letra !== '#' ? cinzaDoMascote(cor) : cor)
+      }
+    })
+  }
+
   // Ícone 6×6 no centro.
-  if (!estilo.cobra) estilo.desenho.forEach((linha, dy) => {
+  if (!estilo.cobra && !estilo.mascote) estilo.desenho.forEach((linha, dy) => {
     for (let dx = 0; dx < linha.length; dx++) if (linha[dx] === '#') pintar(6 + dx, 11 + dy, icone)
   })
 

@@ -32,7 +32,7 @@ export function OpcaoPeca({
       onClick={aoEscolher}
     >
       <span className="hangar-opcao-desenho">
-        <Avatar escolhas={limpa} tamanho={recorte ? 72 : 56} rotulo="" recorte={recorte} />
+        <Avatar escolhas={limpa} tamanho={recorte ? 72 : 56} rotulo="" recorte={recorte} comFundo={camada === 'fundo'} />
       </span>
       <span className="hangar-opcao-nome">{nome}</span>
       {situacao.tipo === 'xp' && <span className="hangar-opcao-cadeado">🔒 {situacao.xp} XP</span>}

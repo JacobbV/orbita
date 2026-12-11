@@ -278,4 +278,47 @@ describe('Caça-bugs', () => {
     rodar(e, 0.5, { direita: true })
     expect(e.escalando).toBe(false)
   })
+
+  it('de cada ponta de escada dá para passar à plataforma vizinha sem cair no vão', () => {
+    let conferidas = 0
+    for (const l of ESCADAS) {
+      for (const y of [l.cima, l.baixo]) {
+        if (y === CHAO) continue
+        // plataforma na mesma altura, até 16 px de distância da escada
+        const vizinha = PLATAFORMAS.find((p) => p.y === y && p.x1 >= l.x0 - 16 && p.x0 <= l.x1 + 16)
+        if (!vizinha) continue
+        const centro = (l.x0 + l.x1) / 2
+        const lado = (vizinha.x0 + vizinha.x1) / 2 < centro ? 'esquerda' : 'direita'
+        const e = novoEstado('facil')
+        e.invencivelAte = 999
+        e.proximoMonstro = 9999
+        e.portaAberta = true
+        e.x = centro
+        e.y = y
+        e.escalando = true
+        rodar(e, 0.3, { [lado]: true })
+        rodar(e, 0.5)
+        expect(e.y).toBe(y)
+        expect(e.x >= vizinha.x0 - 4 && e.x <= vizinha.x1 + 4).toBe(true)
+        conferidas++
+      }
+    }
+    expect(conferidas).toBeGreaterThan(20)
+  })
+
+  it('descendo a escada até o fim, o herói fica no degrau de baixo em vez de cair', () => {
+    const e = novoEstado('facil')
+    e.invencivelAte = 999
+    e.proximoMonstro = 9999
+    // escada cujo pé fica fora da plataforma de baixo (pendurada ao lado dela)
+    const l = ESCADAS.find((q) => {
+      const c = (q.x0 + q.x1) / 2
+      return q.baixo < CHAO && !PLATAFORMAS.some((p) => p.y === q.baixo && c >= p.x0 - 4 && c <= p.x1 + 4)
+    })!
+    e.x = (l.x0 + l.x1) / 2
+    e.y = l.cima
+    rodar(e, 3, { baixo: true })
+    rodar(e, 0.5)
+    expect(e.y).toBe(l.baixo)
+  })
 })
