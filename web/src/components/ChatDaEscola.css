@@ -1,0 +1,121 @@
+/* Chat da escola: embaixo do mapa; em tela cheia, flutua no canto de cima à esquerda. */
+.escola-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.escola-chat-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.escola-chat-topo h2 { margin: 0; flex: 1; }
+
+.escola-chat-regras,
+.escola-chat-aviso {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}
+
+.escola-chat-aviso { color: var(--estrela); }
+
+.escola-chat-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.escola-chat-lista li {
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--espaco) 60%, transparent);
+}
+
+.escola-chat-lista li.minha { border-color: color-mix(in srgb, var(--ciano) 60%, var(--borda)); }
+
+.escola-chat-lista p { margin: 0; overflow-wrap: anywhere; }
+.escola-chat-lista strong { color: var(--ciano); }
+.escola-chat-nome,
+.escola-chat-hora { color: var(--texto-suave); font-size: 0.8125rem; }
+.escola-chat-denuncias { color: var(--plasma); font-size: 0.8125rem; }
+.escola-chat-texto { color: var(--texto); }
+.escola-chat-vazio { color: var(--texto-suave); }
+
+.escola-chat-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.escola-chat-acoes button,
+.escola-chat-link {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.escola-chat-acoes button:hover,
+.escola-chat-link:hover { color: var(--texto); border-color: var(--ciano); }
+
+.escola-chat-form {
+  display: flex;
+  gap: 8px;
+}
+
+.escola-chat-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--espaco);
+  color: var(--texto);
+  font: inherit;
+}
+
+.escola-chat-form input:focus-visible { outline: 2px solid var(--ciano); outline-offset: 1px; }
+
+.escola-palco:fullscreen .escola-chat {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: auto;
+  width: min(380px, calc(100% - 16px));
+  max-height: 55vh;
+  overflow: auto;
+  border-width: 1px;
+  border-radius: var(--raio);
+  background: color-mix(in srgb, var(--casco) 94%, transparent);
+}
+
+.escola-palco:fullscreen .escola-chat .escola-chat-lista { max-height: 30vh; }
+
+.escola-botao .escola-chat-contador {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--plasma);
+  color: var(--espaco);
+  font-weight: 700;
+  font-size: 0.75rem;
+}

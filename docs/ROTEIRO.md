@@ -122,7 +122,7 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
 - [ ] Bloco 5: escola virtual 2D por degraus (mapa, colegas, frases prontas); chat livre só depois de conversar com a coordenação.
   - [x] Colegas mais rápidos (11/12): o boneco desliza entre os pontos recebidos, com passos animados no próprio aparelho; posição só enquanto anda; Presença do Realtime mostra na hora quem já está na escola.
   - [x] Colegas "off" (11/12): o banco guarda o último lugar de cada um; quem está offline aparece apagado nesse lugar, e cada um volta de onde parou.
-  - [ ] Chat geral entre turmas: plano em revisão (filtro, denunciar/silenciar, moderação do professor).
+  - [x] Chat geral entre turmas (11/12): só apelidos, balão sobre a cabeça, filtro de palavrões e dados pessoais no banco, 1 mensagem a cada 3 s, denunciar (3 denúncias escondem a mensagem) e silenciar só para si; o professor vê o nome, apaga, silencia por 30 min ou 1 dia e liga/desliga o chat; guarda só as últimas 50 mensagens por 7 dias.
 
 ## Fase 4: provas (branch `fase-4-provas`, em revisão)
 
