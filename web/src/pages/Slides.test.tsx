@@ -1,7 +1,13 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, configure, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session } from '@supabase/supabase-js'
 import { abrir, prepararNavegadorFalso, SEM_LOGIN } from '../test/renderizar'
+
+// Esta página carrega muita coisa (moldura, ferramentas, marcador). Na CI, com
+// vários arquivos de teste ao mesmo tempo, a primeira aparição dos botões já
+// passou de 3 s. As esperas deste arquivo ganham folga para não falhar por tempo.
+configure({ asyncUtilTimeout: 10_000 })
+vi.setConfig({ testTimeout: 30_000 })
 
 // A resposta falsa fica fora do vi.fn: promessa rejeitada criada pelo vi.fn vira erro solto no Vitest.
 const falso = vi.hoisted(() => ({
@@ -152,7 +158,7 @@ describe('Slides: marcador de página', () => {
     vi.spyOn(moldura.contentWindow!, 'postMessage').mockImplementation(((m: unknown) => void enviadas.push(m)) as typeof window.postMessage)
     slideAberto(moldura, 1)
     // Duas esperas (slides e anotações): sob carga na máquina do GitHub passa de 1 s.
-    expect(await screen.findByText('Você parou no slide 12.', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText('Você parou no slide 12.')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Continuar do slide 12' }))
     expect(enviadas).toEqual([{ orbita: 'ir', n: 12 }])
     expect(screen.queryByText('Você parou no slide 12.')).toBeNull()
@@ -165,7 +171,7 @@ describe('Slides: marcador de página', () => {
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
     slideAberto(moldura, 1)
-    await u.click(await screen.findByRole('button', { name: 'Ficar aqui' }, { timeout: 3000 }))
+    await u.click(await screen.findByRole('button', { name: 'Ficar aqui' }))
     slideAberto(moldura, 2)
     expect(screen.queryByText('Você parou no slide 12.')).toBeNull()
   })
@@ -177,7 +183,7 @@ describe('Slides: marcador de página', () => {
     const moldura = await screen.findByTitle('Slides: Listas')
     slideAberto(moldura, 1)
     // A fita depende de duas esperas (slides e anotações); na máquina do GitHub, sob carga, passou de 1 s.
-    expect(await screen.findByTestId('fita-do-marcador', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByTestId('fita-do-marcador')).toBeInTheDocument()
     expect(screen.queryByText(/Você parou no slide/)).toBeNull()
   })
 
@@ -249,7 +255,7 @@ describe('Slides: lápis, marca-texto, borracha e limpar', () => {
     await u.click(screen.getByRole('button', { name: 'Limpar tela' }))
     await u.click(screen.getByRole('button', { name: 'Sim, limpar o slide' }))
     expect(screen.queryByRole('button', { name: /^Salvar/ })).toBeNull()
-    await waitFor(() => expect(falso.guardadas).toHaveLength(1), { timeout: 4000 })
+    await waitFor(() => expect(falso.guardadas).toHaveLength(1))
     // Só o slide 3 foi limpo; o 4 continua.
     expect(falso.guardadas[0]).toEqual({ usuarioId: 'a1', materialId: 7, parte: { rabiscos: { '4': [traco] } } })
     expect(await screen.findByText(/Rabiscos guardados/)).toBeInTheDocument()
@@ -263,10 +269,10 @@ describe('Slides: lápis, marca-texto, borracha e limpar', () => {
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
     slideAberto(moldura, 2)
-    const desfazer = await screen.findByRole('button', { name: 'Desfazer' }, { timeout: 4000 })
+    const desfazer = await screen.findByRole('button', { name: 'Desfazer' })
     await waitFor(() => expect(desfazer).toBeEnabled())
     await u.click(desfazer)
-    await waitFor(() => expect(falso.guardadas).toHaveLength(1), { timeout: 4000 })
+    await waitFor(() => expect(falso.guardadas).toHaveLength(1))
     expect(falso.guardadas[0]).toEqual({ usuarioId: 'a1', materialId: 7, parte: { rabiscos: { '2': [traco] } } })
   })
 })
