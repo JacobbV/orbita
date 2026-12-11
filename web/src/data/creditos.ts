@@ -161,7 +161,7 @@ export const ARTE: Credito[] = [
     autor: 'QYUDEV., no Pixelwright (estúdio de pixel art) e por código',
     link: 'https://jacobbv.github.io',
     licenca: 'Arte original do projeto',
-    uso: 'Tochas, chefão, esgoto e escada do Caça-bugs; console e infecção do Impostor; bola e bandeirinha do Futebol; luminária da escola',
+    uso: 'Tochas, chefão, monstros, esgoto e escada do Caça-bugs; console e infecção do Impostor; bola e bandeirinha do Futebol; luminária da escola',
   },
 ]
 
