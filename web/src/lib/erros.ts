@@ -97,6 +97,14 @@ const MENSAGENS_DO_BANCO = [
   'Escreva o motivo (até 200 caracteres).',
   'Compra não encontrada.',
   'Aluno não encontrado.',
+  'O chat geral está desligado agora.',
+  'Você está sem poder falar no chat por um tempo.',
+  'Escreva de 1 a 200 caracteres.',
+  'Calma: uma mensagem a cada 3 segundos.',
+  'Sem palavrões, por favor. A escola é de todos.',
+  'Por segurança, não mande telefone, e-mail, links ou @ de redes sociais.',
+  'Mensagem não encontrada.',
+  'Você ainda não foi aprovado em uma turma.',
 ]
 
 // Mensagens do banco com números no meio (passam inteiras).

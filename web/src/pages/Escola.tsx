@@ -49,6 +49,19 @@ import {
   type LugarSalvo,
 } from '../lib/escola-ao-vivo'
 import { cadeirasOcupadas, escolherCadeira, soltarCadeira } from '../lib/cadeiras'
+import {
+  BALAO_MS,
+  alternarSilenciadoPorMim,
+  carregarChat,
+  estadoDoChat,
+  juntarMensagem,
+  lerMensagem,
+  linhasDoBalao,
+  ouvirChatDaEscola,
+  silenciadosPorMim,
+  type MensagemDoChat,
+} from '../lib/chat-escola'
+import { ChatDaEscola } from '../components/ChatDaEscola'
 import { anunciarConquista, registrarPresencaEscola } from '../lib/progresso'
 import { dataHora, minhasProvas, type ProvaDoAluno } from '../lib/provas'
 import { useModoNinja } from '../ninja/ModoNinja'
@@ -247,6 +260,54 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
   const [aulaAoVivo, setAulaAoVivo] = useState<AulaAoVivo | null>(null)
   const [transmitindo, setTransmitindo] = useState<{ aulaId: number; sala: string } | null>(null)
   const [minhaCadeira, setMinhaCadeira] = useState<string | null>(null)
+  // Chat geral: mensagens, balões sobre a cabeça e quem eu silenciei (só para mim).
+  const [chatAberto, setChatAberto] = useState(false)
+  const [mensagens, setMensagens] = useState<MensagemDoChat[]>([])
+  const [naoLidas, setNaoLidas] = useState(0)
+  const [chatLigado, setChatLigado] = useState(true)
+  const [silenciadoAte, setSilenciadoAte] = useState<string | null>(null)
+  const [silenciados, setSilenciados] = useState<Set<string>>(() => silenciadosPorMim())
+  const baloes = useRef(new Map<string, { linhas: string[]; ate: number }>())
+  const chatAbertoRef = useRef(false)
+  const silenciadosRef = useRef(silenciados)
+  useEffect(() => {
+    chatAbertoRef.current = chatAberto
+    silenciadosRef.current = silenciados
+  }, [chatAberto, silenciados])
+  useEffect(() => {
+    if (!meuId) return
+    let ativo = true
+    carregarChat().then((l) => ativo && setMensagens(l), () => {})
+    estadoDoChat().then(
+      (e) => {
+        if (!ativo) return
+        setChatLigado(e.ligado)
+        setSilenciadoAte(e.silenciadoAte)
+      },
+      () => {},
+    )
+    let parar = () => {}
+    try {
+      parar = ouvirChatDaEscola({
+        mensagem: (bruto) => {
+          const m = lerMensagem(bruto, meuId)
+          if (!m) return
+          setMensagens((l) => juntarMensagem(l, m))
+          if (silenciadosRef.current.has(m.autorId)) return
+          baloes.current.set(m.autorId, { linhas: linhasDoBalao(m.texto), ate: performance.now() + BALAO_MS })
+          if (!chatAbertoRef.current && !m.minha) setNaoLidas((n) => n + 1)
+        },
+        apagar: (id) => setMensagens((l) => l.filter((m) => m.id !== id)),
+        estado: setChatLigado,
+      })
+    } catch {
+      // sem Realtime o chat ainda abre, só não atualiza sozinho
+    }
+    return () => {
+      ativo = false
+      parar()
+    }
+  }, [meuId])
   const [avisoCadeira, setAvisoCadeira] = useState<string | null>(null)
 
   const andares = useMemo(() => ({ terreo: pintarAndar('terreo'), superior: pintarAndar('superior') }), [])
@@ -457,6 +518,40 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
       }
       for (const id of spritesColegas.current.keys()) if (!colegas.current.has(id)) spritesColegas.current.delete(id)
       for (const id of passosColegas.current.keys()) if (!colegas.current.has(id)) passosColegas.current.delete(id)
+      // Balões do chat sobre a cabeça de quem falou (o meu também).
+      for (const [autor, balao] of baloes.current) {
+        if (balao.ate < agora) {
+          baloes.current.delete(autor)
+          continue
+        }
+        let px: number | undefined
+        let py: number | undefined
+        if (autor === meuId) {
+          px = j.x
+          py = j.y - (j.sentado ? 3 : 0)
+        } else {
+          const c = colegas.current.get(autor)
+          const pos = passosColegas.current.get(autor)
+          if (c && pos && c.andar === j.andar && !c.off) {
+            px = pos.x
+            py = pos.y - (c.sentado ? 3 : 0)
+          }
+        }
+        if (px === undefined || py === undefined) continue
+        ctx.font = `${Math.round(3.5 * e)}px 'Orbita Pixel Acentos', 'Press Start 2P', monospace`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'bottom'
+        const alturaLinha = 5 * e
+        const largura = Math.max(...balao.linhas.map((l) => ctx.measureText(l).width)) + 4 * e
+        const altura = balao.linhas.length * alturaLinha + 2 * e
+        const bx = Math.round(px * e - camX)
+        const base = Math.round((py - 25) * e - camY)
+        ctx.fillStyle = 'rgba(229,231,245,0.95)'
+        ctx.fillRect(Math.round(bx - largura / 2), base - altura, Math.round(largura), altura)
+        ctx.fillRect(bx - e, base, 2 * e, 2 * e)
+        ctx.fillStyle = '#0B0E1F'
+        balao.linhas.forEach((l, i) => ctx.fillText(l, bx, base - altura + (i + 1) * alturaLinha + e / 2))
+      }
       // Minha posição para os colegas: andando, até 5 vezes por segundo (Broadcast);
       // ao parar ou sentar, um aviso só (Presença). Parado não manda nada.
       const envio = `${j.andar}|${Math.round(j.x)}|${Math.round(j.y)}|${j.direcao}|${j.sentado ? 1 : 0}`
@@ -730,6 +825,13 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
               {minhaCadeira ? 'Marcar ou soltar cadeira' : 'Marcar como minha'}
             </button>
           )}
+          <button type="button" className="escola-botao" onClick={() => {
+            setChatAberto((a) => !a)
+            setNaoLidas(0)
+          }} aria-pressed={chatAberto}>
+            Chat
+            {naoLidas > 0 && !chatAberto && <span className="escola-chat-contador" aria-label={`${naoLidas} novas`}>{naoLidas > 9 ? '9+' : naoLidas}</span>}
+          </button>
           <button type="button" className="escola-botao" onClick={alternarTelaCheia} aria-pressed={telaCheia}>
             {telaCheia ? 'Sair da tela cheia' : 'Tela cheia'}
           </button>
@@ -769,6 +871,20 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
             Entrar na aula
           </Link>
         </section>
+      )}
+      {chatAberto && (
+        <ChatDaEscola
+          mensagens={mensagens}
+          ligado={chatLigado}
+          silenciadoAte={silenciadoAte}
+          silenciados={silenciados}
+          professor={professor}
+          ninja={ninja}
+          aoSilenciarParaMim={(id) => setSilenciados(alternarSilenciadoPorMim(id))}
+          aoMudarLigado={setChatLigado}
+          aoApagar={(id) => setMensagens((l) => l.filter((m) => m.id !== id))}
+          aoFechar={() => setChatAberto(false)}
+        />
       )}
       <PainelDaSala sala={sala} disciplinas={disciplinas} professor={professor} transmitindoId={transmitindo?.sala === sala?.id ? transmitindo?.aulaId ?? null : null} aoTransmitir={alternarTransmissao} />
       </div>
