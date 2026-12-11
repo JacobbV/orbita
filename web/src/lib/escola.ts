@@ -209,6 +209,7 @@ export type AcaoDaSala =
   | { tipo: 'aulas'; titulo: string }
   | { tipo: 'exercicios'; titulo: string }
   | { tipo: 'link'; titulo: string; para: string; rotulo: string }
+  | { tipo: 'recados'; titulo: string }
   | { tipo: 'nada'; texto: string }
 
 export function acaoDaSala(sala: Sala): AcaoDaSala {
@@ -226,7 +227,7 @@ export function acaoDaSala(sala: Sala): AcaoDaSala {
       return { tipo: 'link', titulo: 'Pátio de jogos', para: '/jogos', rotulo: 'Ir para os jogos' }
     case 'coordenacao':
       return sala.id === 'coped'
-        ? { tipo: 'link', titulo: 'Coordenação dos alunos', para: '/ponte', rotulo: 'Ir para a ponte de comando' }
+        ? { tipo: 'recados', titulo: 'Falar com o professor' }
         : { tipo: 'link', titulo: 'Coordenação de informática', para: '/hangar', rotulo: 'Ir para o Hangar' }
     default:
       return { tipo: 'nada', texto: 'Aqui não tem nada por enquanto.' }
@@ -245,6 +246,13 @@ export function aulasLiberadas(d: DisciplinaDaPonte): AulaDaEscola[] {
     .flatMap((u) => u.aulas.filter((a) => a.liberada).map((a) => ({ u, a })))
     .sort((p, q) => (q.a.liberadaEm ?? '').localeCompare(p.a.liberadaEm ?? '') || q.a.id - p.a.id)
     .map(({ u, a }) => ({ id: a.id, rotulo: `Unidade ${u.numero} · Aula ${a.numero}`, titulo: a.titulo }))
+}
+
+/** Biblioteca: apostilas de todas as aulas liberadas, por disciplina, da mais nova para a mais antiga. */
+export function apostilasDaBiblioteca(disciplinas: DisciplinaDaPonte[]): { disciplina: string; aulas: AulaDaEscola[] }[] {
+  return disciplinas
+    .map((d) => ({ disciplina: d.oferta.disciplina.nome, aulas: aulasLiberadas(d) }))
+    .filter((g) => g.aulas.length > 0)
 }
 
 export interface ExercicioDaEscola {

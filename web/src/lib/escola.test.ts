@@ -7,6 +7,7 @@ import {
   andar,
   assentoPerto,
   assentosDo,
+  apostilasDaBiblioteca,
   aulasLiberadas,
   avisosDoQuadro,
   caminho,
@@ -95,12 +96,16 @@ describe('o que cada sala abre', () => {
     expect(acaoDaSala(sala('copa')).tipo).toBe('nada')
   })
 
+  it('a COPED abre os recados ao professor', () => {
+    expect(acaoDaSala(sala('coped')).tipo).toBe('recados')
+  })
+
   it('a sala de jogos leva ao pátio de jogos', () => {
     expect(acaoDaSala(sala('jogos'))).toMatchObject({ tipo: 'link', para: '/jogos' })
   })
 
   const disciplina = {
-    oferta: { id: 1 },
+    oferta: { id: 1, disciplina: { id: 1, sigla: 'ALG', nome: 'Algoritmos' } },
     unidades: [
       {
         id: 1, numero: 1, titulo: 'U1', liberadas: 2,
@@ -116,6 +121,13 @@ describe('o que cada sala abre', () => {
   it('lista só aulas e exercícios liberados, das aulas mais novas para as antigas', () => {
     expect(aulasLiberadas(disciplina).map((a) => a.id)).toEqual([2, 1])
     expect(exerciciosLiberados(disciplina).map((e) => e.id)).toEqual([9])
+  })
+
+  it('a biblioteca lista as apostilas de todas as aulas liberadas, por disciplina', () => {
+    const vazia = { ...disciplina, oferta: { id: 2, disciplina: { id: 2, sigla: 'FUN', nome: 'Fundamentos' } }, unidades: [] } as unknown as DisciplinaDaPonte
+    const estante = apostilasDaBiblioteca([disciplina, vazia])
+    expect(estante.map((g) => g.disciplina)).toEqual(['Algoritmos'])
+    expect(estante[0]?.aulas.map((a) => a.id)).toEqual([2, 1])
   })
 })
 
