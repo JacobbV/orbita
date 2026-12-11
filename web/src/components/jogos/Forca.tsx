@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CenaDaForca } from './CenaDaForca'
 import {
   ERROS_DA_FORCA,
@@ -11,6 +11,7 @@ import {
   type NivelDoJogo,
   type Sorteio,
 } from '../../lib/jogos'
+import type { SalvoDaForca } from '../../lib/estadosSalvos'
 
 const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
@@ -18,16 +19,30 @@ interface Props {
   nivel: NivelDoJogo
   aoTerminar: (pontos: number, resumo: string) => void
   sorteio?: Sorteio
+  /** Partida salva para continuar. */
+  salvo?: SalvoDaForca | null
+  /** Avisa a cada letra, para salvar a partida. */
+  aoMudar?: (s: SalvoDaForca) => void
 }
 
 /** Forca do código: 5 palavras de programação por partida. */
-export function Forca({ nivel, aoTerminar, sorteio = Math.random }: Props) {
-  const palavras = useMemo(() => sortearPalavras(nivel, sorteio), [nivel, sorteio])
-  const [indice, setIndice] = useState(0)
-  const [tentativas, setTentativas] = useState<string[]>([])
-  const [pontos, setPontos] = useState(0)
-  const [acertos, setAcertos] = useState(0)
-  const [contada, setContada] = useState(false)
+export function Forca({ nivel, aoTerminar, sorteio = Math.random, salvo, aoMudar }: Props) {
+  const [palavras] = useState(() => salvo?.palavras ?? sortearPalavras(nivel, sorteio))
+  const [indice, setIndice] = useState(() => salvo?.indice ?? 0)
+  const [tentativas, setTentativas] = useState<string[]>(() => salvo?.tentativas ?? [])
+  const [pontos, setPontos] = useState(() => salvo?.pontos ?? 0)
+  const [acertos, setAcertos] = useState(() => salvo?.acertos ?? 0)
+  const [contada, setContada] = useState(() => salvo?.contada ?? false)
+  const aoMudarRef = useRef(aoMudar)
+
+  useEffect(() => {
+    aoMudarRef.current = aoMudar
+  }, [aoMudar])
+
+  useEffect(() => {
+    if (indice === 0 && tentativas.length === 0) return
+    aoMudarRef.current?.({ palavras, indice, tentativas, pontos, acertos, contada })
+  }, [palavras, indice, tentativas, pontos, acertos, contada])
 
   const palavra = palavras[indice] as string
   const estado = estadoDaForca(palavra, tentativas)

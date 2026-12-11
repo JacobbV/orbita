@@ -10,21 +10,37 @@ import {
   type Posicao,
   type Sorteio,
 } from '../../lib/jogos'
+import type { SalvoDoCaca } from '../../lib/estadosSalvos'
 
 interface Props {
   nivel: NivelDoJogo
   aoTerminar: (pontos: number, resumo: string) => void
   sorteio?: Sorteio
+  /** Partida salva para continuar. */
+  salvo?: SalvoDoCaca | null
+  /** Avisa a cada palavra achada, para salvar a partida. */
+  aoMudar?: (s: SalvoDoCaca) => void
 }
 
 /** Caça-palavras: toque na primeira e na última letra da palavra. */
-export function CacaPalavras({ nivel, aoTerminar, sorteio = Math.random }: Props) {
-  const jogo = useMemo(() => gerarCacaPalavras(nivel, sorteio), [nivel, sorteio])
+export function CacaPalavras({ nivel, aoTerminar, sorteio = Math.random, salvo, aoMudar }: Props) {
+  const [jogo] = useState(() => salvo?.jogo ?? gerarCacaPalavras(nivel, sorteio))
   const [primeira, setPrimeira] = useState<Posicao | null>(null)
-  const [achadas, setAchadas] = useState<string[]>([])
+  const [achadas, setAchadas] = useState<string[]>(() => salvo?.achadas ?? [])
   const [dica, setDica] = useState('')
-  const [inicio] = useState(() => Date.now())
+  // Ao continuar, o tempo já gasto entra na conta; o tempo fora do jogo não conta.
+  const [inicio] = useState(() => Date.now() - (salvo?.segundos ?? 0) * 1000)
   const terminou = useRef(false)
+  const aoMudarRef = useRef(aoMudar)
+
+  useEffect(() => {
+    aoMudarRef.current = aoMudar
+  }, [aoMudar])
+
+  useEffect(() => {
+    if (achadas.length === 0) return
+    aoMudarRef.current?.({ jogo, achadas, segundos: Math.round((Date.now() - inicio) / 1000) })
+  }, [jogo, achadas, inicio])
 
   const celulasAchadas = useMemo(() => {
     const s = new Set<string>()

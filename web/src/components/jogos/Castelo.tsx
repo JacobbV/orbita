@@ -18,11 +18,16 @@ import {
   type TipoDeInimigo,
 } from '../../lib/castelo'
 import type { NivelDoJogo, Sorteio } from '../../lib/jogos'
+import { fotoDaAcao, type SalvoDoCastelo } from '../../lib/estadosSalvos'
 
 interface Props {
   nivel: NivelDoJogo
   aoTerminar: (pontos: number, resumo: string) => void
   sorteio?: Sorteio
+  /** Partida salva (começo de uma sala) para continuar. */
+  salvo?: SalvoDoCastelo | null
+  /** Avisa ao entrar numa sala nova, para salvar a partida. */
+  aoMudar?: (s: SalvoDoCastelo) => void
 }
 
 const BASE = `${import.meta.env.BASE_URL}sprites/castelo/`
@@ -100,17 +105,20 @@ function desenharInimigo(c: CanvasRenderingContext2D, m: Inimigo, img: HTMLImage
 }
 
 /** Castelo do Código: explore salas, golpeie monstros, abra portas e derrote o Guardião do Loop. */
-export function Castelo({ nivel, aoTerminar, sorteio = Math.random }: Props) {
+export function Castelo({ nivel, aoTerminar, sorteio = Math.random, salvo, aoMudar }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const estado = useRef<Estado>(novoEstado(nivel))
+  const [inicial] = useState<Estado>(() => (salvo ? fotoDaAcao(salvo.estado) : novoEstado(nivel)))
+  const estado = useRef<Estado>(inicial)
+  const aoMudarRef = useRef(aoMudar)
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA })
   const terminou = useRef(false)
   const aoTerminarRef = useRef(aoTerminar)
-  const [placar, setPlacar] = useState({ pontos: 0, vidas: CONFIG[nivel].vidas, sala: 1, aviso: '' })
+  const [placar, setPlacar] = useState({ pontos: inicial.pontos, vidas: inicial.vidas, sala: salaDoHeroi(inicial) + 1, aviso: '' })
 
   useEffect(() => {
     aoTerminarRef.current = aoTerminar
-  }, [aoTerminar])
+    aoMudarRef.current = aoMudar
+  }, [aoTerminar, aoMudar])
 
   useEffect(() => {
     const teclas: Record<string, keyof Entrada> = {
@@ -154,6 +162,8 @@ export function Castelo({ nivel, aoTerminar, sorteio = Math.random }: Props) {
       img.src = `${BASE}${nome}.png`
     }
     const camera = { atual: 0, pronta: false }
+    // Salva no começo de cada sala nova: quem continua volta para a entrada dela.
+    let maiorSala = salaDoHeroi(estado.current)
     const ctx = canvas.current?.getContext('2d') ?? null
     if (ctx) ctx.imageSmoothingEnabled = false
 
@@ -167,6 +177,10 @@ export function Castelo({ nivel, aoTerminar, sorteio = Math.random }: Props) {
       }
       if (ctx) pintar(ctx, e)
       const sala = salaDoHeroi(e) + 1
+      if (!e.fim && sala - 1 > maiorSala) {
+        maiorSala = sala - 1
+        aoMudarRef.current?.({ estado: fotoDaAcao(e) })
+      }
       setPlacar((p) => (p.pontos === e.pontos && p.vidas === e.vidas && p.sala === sala && p.aviso === e.aviso ? p : { pontos: e.pontos, vidas: e.vidas, sala, aviso: e.aviso }))
       if (e.fim && !terminou.current) {
         terminou.current = true

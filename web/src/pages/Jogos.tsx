@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
@@ -38,6 +38,20 @@ import {
   type ResultadoSalvo,
 } from '../lib/jogos'
 import { turmasAprovadas } from '../lib/ranking'
+import {
+  apagarPartida,
+  carregarPartidasSalvas,
+  chaveDaVaga,
+  criarGuardador,
+  jogoSalva,
+  textoDeQuando,
+  type EstadoSalvo,
+  type Guarda,
+  type Guardador,
+  type PartidaSalva,
+  type Vaga,
+} from '../lib/partidasSalvas'
+import { lerCacaBugs, lerCaca, lerCastelo, lerForca, lerMemoria, lerXadrez } from '../lib/estadosSalvos'
 import { useModoNinja } from '../ninja/ModoNinja'
 import './Jogos.css'
 
@@ -48,6 +62,8 @@ interface Partida {
   fase?: FaseExtra | undefined
   /** Muda a cada nova partida, para o jogo recomeçar do zero. */
   numero: number
+  /** Partida salva para continuar de onde parou. */
+  salvo?: EstadoSalvo | undefined
 }
 
 interface Fim {
@@ -112,6 +128,11 @@ export function Jogos() {
   const [telaCheia, setTelaCheia] = useState(false)
   const terminadas = useRef(new Set<number>())
   const perfilId = perfil?.id
+  const [salvas, setSalvas] = useState<PartidaSalva[]>([])
+  const [perguntar, setPerguntar] = useState<PartidaSalva | null>(null)
+  const guardador = useRef<Guardador | null>(null)
+  const modo: Guarda['modo'] = ninja ? 'ninja' : perfil?.papel === 'aluno' ? 'aluno' : 'professor'
+  const guardaDasPartidas = useMemo<Guarda | null>(() => (perfilId ? { perfilId, modo } : null), [perfilId, modo])
 
   useEffect(() => {
     if (!perfilId) return
@@ -139,6 +160,36 @@ export function Jogos() {
 
   useEffect(recarregar, [recarregar])
 
+  const recarregarSalvas = useCallback(() => {
+    if (!guardaDasPartidas) return
+    carregarPartidasSalvas(guardaDasPartidas).then(setSalvas, () => {})
+  }, [guardaDasPartidas])
+
+  useEffect(recarregarSalvas, [recarregarSalvas])
+
+  // Uma partida em andamento: grava ao mudar e também ao sair da página ou trocar de aba.
+  const numeroDaPartida = partida?.numero
+  const vagaDaPartida = partida && jogoSalva(partida.jogo) ? chaveDaVaga(partida) : null
+  useEffect(() => {
+    if (!vagaDaPartida || !guardaDasPartidas || !partida) return
+    const g = criarGuardador(guardaDasPartidas, { jogo: partida.jogo, nivel: partida.nivel, fase: partida.fase })
+    guardador.current = g
+    const aoEsconder = () => {
+      if (document.visibilityState === 'hidden') g.descarregar()
+    }
+    document.addEventListener('visibilitychange', aoEsconder)
+    window.addEventListener('pagehide', g.descarregar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoEsconder)
+      window.removeEventListener('pagehide', g.descarregar)
+      g.descarregar()
+      if (guardador.current === g) guardador.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez por partida
+  }, [numeroDaPartida, vagaDaPartida, guardaDasPartidas])
+
+  const aoMudarPartida = useCallback((estado: EstadoSalvo) => guardador.current?.mudar(estado), [])
+
   const terminar = useCallback(
     async (p: Partida, pontos: number, resumo: string) => {
       if (terminadas.current.has(p.numero)) return
@@ -146,6 +197,10 @@ export function Jogos() {
       const base: Fim = { jogo: p.jogo, nivel: p.nivel, fase: p.fase, pontos, resumo, salvo: null, erro: null }
       setMenu(false)
       setFim(base)
+      // A partida acabou: a partida salva some.
+      const g = guardador.current
+      guardador.current = null
+      if (g) void g.encerrar().then(recarregarSalvas)
       if (!guarda || pontos <= 0) return
       try {
         const salvo = await salvarPontuacao(p.jogo, p.nivel, pontos)
@@ -155,20 +210,42 @@ export function Jogos() {
         setFim({ ...base, erro: mensagemDeErro(e) })
       }
     },
-    [guarda, recarregar],
+    [guarda, recarregar, recarregarSalvas],
   )
 
-  function iniciar(jogo: JogoId, nivel: NivelDoJogo, fase?: FaseExtra) {
+  function iniciar(jogo: JogoId, nivel: NivelDoJogo, fase?: FaseExtra, salvo?: EstadoSalvo) {
     setFim(null)
     setMenu(false)
-    setPartida((p) => ({ jogo, nivel, fase, numero: (p?.numero ?? 0) + 1 }))
+    setPerguntar(null)
+    setPartida((p) => ({ jogo, nivel, fase, numero: (p?.numero ?? 0) + 1, salvo }))
+  }
+
+  const salvaDe = (v: Vaga) => salvas.find((s) => chaveDaVaga(s) === chaveDaVaga(v)) ?? null
+
+  /** Escolheu um jogo e nível: se houver partida salva, pergunta se quer continuar. */
+  function escolher(jogo: JogoId, nivel: NivelDoJogo, fase?: FaseExtra) {
+    const salva = jogoSalva(jogo) ? salvaDe({ jogo, nivel, fase }) : null
+    if (salva) setPerguntar(salva)
+    else iniciar(jogo, nivel, fase)
+  }
+
+  /** Começar do zero: apaga a partida salva desta vaga antes. */
+  async function comecarNova(v: Vaga) {
+    const g = guardador.current
+    guardador.current = null
+    if (g) await g.encerrar()
+    else if (guardaDasPartidas) await apagarPartida(guardaDasPartidas, v)
+    setSalvas((l) => l.filter((s) => chaveDaVaga(s) !== chaveDaVaga(v)))
+    iniciar(v.jogo, v.nivel, v.fase)
   }
 
   function voltarAoModoJogo() {
+    guardador.current?.descarregar()
     setPartida(null)
     setFim(null)
     setMenu(false)
     setAoVivo(null)
+    recarregarSalvas()
   }
 
   function verRanking(jogo: JogoId, nivel: NivelDoJogo) {
@@ -244,22 +321,31 @@ export function Jogos() {
       ) : partida ? (
         <section className="cartao mj-palco" aria-label={nomeDoJogo(partida.jogo)}>
           <div className="mj-jogo" inert={fim !== null || menu}>
-            <Jogo key={partida.numero} partida={partida} escolhas={avatar} apelido={perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} />
+            <Jogo key={partida.numero} partida={partida} escolhas={avatar} apelido={perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} aoMudar={aoMudarPartida} />
           </div>
           {menu && !fim && (
             <div className="mj-fundo" role="dialog" aria-modal="true" aria-label="Menu da partida">
               <div className="cartao mj-caixa">
                 <h2>{nomeDoJogo(partida.jogo)}</h2>
                 <p className="jogos-nota">O tempo da partida não para enquanto o menu está aberto.</p>
+                {jogoSalva(partida.jogo) && (
+                  <p className="jogos-nota">
+                    {partida.jogo === 'castelo'
+                      ? 'A partida fica salva no começo de cada sala: dá para sair e continuar depois.'
+                      : partida.jogo === 'caca-bugs'
+                        ? 'A partida fica salva no começo de cada tela: dá para sair e continuar depois.'
+                        : 'A partida fica salva: dá para sair e continuar depois.'}
+                  </p>
+                )}
                 <div className="mj-acoes">
                   <button type="button" className="botao botao-primario" onClick={() => setMenu(false)}>
                     Continuar jogando
                   </button>
-                  <button type="button" className="botao" onClick={() => iniciar(partida.jogo, partida.nivel, partida.fase)}>
+                  <button type="button" className="botao" onClick={() => void comecarNova(partida)}>
                     Recomeçar
                   </button>
                   <button type="button" className="botao" onClick={voltarAoModoJogo}>
-                    Voltar ao modo jogo
+                    {jogoSalva(partida.jogo) ? 'Salvar e sair' : 'Voltar ao modo jogo'}
                   </button>
                 </div>
               </div>
@@ -281,6 +367,28 @@ export function Jogos() {
         </section>
       ) : (
         <div className="mj-corpo">
+          {perguntar && (
+            <div className="mj-fundo" role="dialog" aria-modal="true" aria-label="Partida salva">
+              <div className="cartao mj-caixa">
+                <h2>
+                  {nomeDoJogo(perguntar.jogo)} · {NOME_DO_NIVEL[perguntar.nivel]}
+                  {perguntar.fase ? ` · ${NOME_DA_FASE[perguntar.fase]}` : ''}
+                </h2>
+                <p>Você tem uma partida salva {textoDeQuando(perguntar.atualizadoEm)}.</p>
+                <div className="mj-acoes">
+                  <button type="button" className="botao botao-primario" onClick={() => iniciar(perguntar.jogo, perguntar.nivel, perguntar.fase, perguntar.estado)}>
+                    Continuar partida
+                  </button>
+                  <button type="button" className="botao" onClick={() => void comecarNova(perguntar)}>
+                    Começar nova
+                  </button>
+                  <button type="button" className="botao" onClick={() => setPerguntar(null)}>
+                    Voltar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           <nav className="mj-menu" aria-label="Menu da sala de jogos">
             {SECOES.map((o) => (
               <button key={o.id} type="button" className="mj-menu-item" aria-current={secao === o.id ? 'page' : undefined} onClick={() => setSecao(o.id)}>
@@ -292,6 +400,28 @@ export function Jogos() {
             {secao === 'jogos' && (
               <>
                 <p className="jogos-intro">Jogue para se divertir. Jogo não dá XP nem nota; só guarda sua melhor pontuação.</p>
+                {salvas.length > 0 && (
+                  <section className="cartao mj-salvas" aria-label="Continuar de onde parou">
+                    <h2>Continuar de onde parou</h2>
+                    <ul>
+                      {[...salvas]
+                        .sort((a, b) => Date.parse(b.atualizadoEm) - Date.parse(a.atualizadoEm))
+                        .map((s) => (
+                          <li key={chaveDaVaga(s)}>
+                            <span>
+                              <strong>{nomeDoJogo(s.jogo)}</strong> · {NOME_DO_NIVEL[s.nivel]}
+                              {s.fase ? ` · ${NOME_DA_FASE[s.fase]}` : ''}
+                              <small> salva {textoDeQuando(s.atualizadoEm)}</small>
+                            </span>
+                            <button type="button" className="botao botao-primario" onClick={() => iniciar(s.jogo, s.nivel, s.fase, s.estado)}>
+                              Continuar
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                    <p className="jogos-nota">{modo === 'aluno' ? 'Fica salva na sua conta: dá para continuar em outro aparelho.' : 'Nesta conta a partida fica salva só neste navegador.'} Partida parada há mais de 30 dias é apagada.</p>
+                  </section>
+                )}
                 <div className="mj-abas" role="group" aria-label="Categorias">
                   {[{ id: 'todas' as const, nome: 'Todos' }, ...CATEGORIAS].map((c) => (
                     <button key={c.id} type="button" className="mj-aba" aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>
@@ -305,7 +435,7 @@ export function Jogos() {
                       <p className="mj-rotulo pixel">Em destaque</p>
                       <h2>Impostor na nave</h2>
                       <p>Tarefas de código no escuro. Descubra o impostor antes que sobre só você.</p>
-                      <button type="button" className="botao botao-primario" onClick={() => iniciar('impostor', 'facil')}>
+                      <button type="button" className="botao botao-primario" onClick={() => escolher('impostor', 'facil')}>
                         Jogar agora
                       </button>
                     </div>
@@ -321,8 +451,9 @@ export function Jogos() {
                       <p>{j.descricao}</p>
                       <div className="jogos-niveis">
                         {NIVEIS.map((n) => (
-                          <button key={n} type="button" className="botao jogos-nivel-botao" title={j.niveis[n]} onClick={() => iniciar(j.id, n)}>
+                          <button key={n} type="button" className="botao jogos-nivel-botao" title={j.niveis[n]} onClick={() => escolher(j.id, n)}>
                             <strong>{NOME_DO_NIVEL[n]}</strong>
+                            {jogoSalva(j.id) && salvaDe({ jogo: j.id, nivel: n }) && <span className="jogos-salva">Partida salva</span>}
                             <span>{j.niveis[n]}</span>
                             {melhorDe(j.id, n) !== undefined && <span className="jogos-melhor">Melhor: {melhorDe(j.id, n)}</span>}
                           </button>
@@ -406,15 +537,29 @@ function CartaoAoVivo({ v, desligado, ninja, aoEntrar }: { v: (typeof AO_VIVO)[n
   )
 }
 
-function Jogo({ partida, aoTerminar, escolhas, apelido }: { partida: Partida; aoTerminar: (pontos: number, resumo: string) => void; escolhas: Escolhas | null; apelido: string }) {
-  if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} fase={partida.fase} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
+function Jogo({
+  partida,
+  aoTerminar,
+  aoMudar,
+  escolhas,
+  apelido,
+}: {
+  partida: Partida
+  aoTerminar: (pontos: number, resumo: string) => void
+  aoMudar: (estado: EstadoSalvo) => void
+  escolhas: Escolhas | null
+  apelido: string
+}) {
+  const s = partida.salvo
+  const mudou = aoMudar as (estado: object) => void
+  if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} fase={partida.fase} aoTerminar={aoTerminar} salvo={lerCacaBugs(s)} aoMudar={mudou} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'futebol') return <Futebol nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
-  if (partida.jogo === 'castelo') return <Castelo nivel={partida.nivel} aoTerminar={aoTerminar} />
+  if (partida.jogo === 'castelo') return <Castelo nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerCastelo(s)} aoMudar={mudou} />
   if (partida.jogo === 'impostor') return <Impostor nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
-  if (partida.jogo === 'xadrez') return <Xadrez nivel={partida.nivel} aoTerminar={aoTerminar} apelido={apelido} />
-  if (partida.jogo === 'memoria') return <Memoria nivel={partida.nivel} aoTerminar={aoTerminar} />
-  if (partida.jogo === 'forca') return <Forca nivel={partida.nivel} aoTerminar={aoTerminar} />
-  return <CacaPalavras nivel={partida.nivel} aoTerminar={aoTerminar} />
+  if (partida.jogo === 'xadrez') return <Xadrez nivel={partida.nivel} aoTerminar={aoTerminar} apelido={apelido} salvo={lerXadrez(s)} aoMudar={mudou} />
+  if (partida.jogo === 'memoria') return <Memoria nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerMemoria(s, partida.nivel)} aoMudar={mudou} />
+  if (partida.jogo === 'forca') return <Forca nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerForca(s)} aoMudar={mudou} />
+  return <CacaPalavras nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerCaca(s, partida.nivel)} aoMudar={mudou} />
 }
 
 function Resultado({
