@@ -6,13 +6,14 @@ import { Aviso } from '../components/Aviso'
 import { Carregando } from '../components/Carregando'
 import { ALTURA_MAPA, LARGURA_MAPA, TILE, desenharAndar, salasDo, type Andar, type Sala } from '../arte/escola'
 import { corDaSala, desenharPlacas, nomeNoMapa } from '../arte/escola-placas'
-import { coresDoMini, miniBonecoPixels, type CoresMini } from '../arte/escola-boneco'
+import { coresDoMini, miniBonecoPixels, type CoresMini, type Direcao } from '../arte/escola-boneco'
 import type { Escolhas } from '../arte/avatar'
 import { carregarAvatar, carregarAvatarNinja } from '../lib/avatar'
 import {
   INICIO,
   acaoDaSala,
   andar as andarPasso,
+  podeFicarEm,
   assentoPerto,
   definirProfessorNaEscola,
   assentosDo,
@@ -32,7 +33,21 @@ import {
 import { listarOfertas } from '../lib/api'
 import { mensagemDeErro } from '../lib/erros'
 import { carregarPonte, carregarPonteNinja, type DisciplinaDaPonte } from '../lib/ponte'
-import { AULA_SUMIU_APOS_MS, entrarNaEscola, podarColegas, type AulaAoVivo, type CanalDaEscola, type Colega } from '../lib/escola-ao-vivo'
+import {
+  AULA_SUMIU_APOS_MS,
+  colegasOffNaEscola,
+  entrarNaEscola,
+  marcarOff,
+  meuLugarNaEscola,
+  podarColegas,
+  posicaoNaTela,
+  receberColega,
+  salvarLugarNaEscola,
+  type AulaAoVivo,
+  type CanalDaEscola,
+  type Colega,
+  type LugarSalvo,
+} from '../lib/escola-ao-vivo'
 import { cadeirasOcupadas, escolherCadeira, soltarCadeira } from '../lib/cadeiras'
 import { anunciarConquista, registrarPresencaEscola } from '../lib/progresso'
 import { dataHora, minhasProvas, type ProvaDoAluno } from '../lib/provas'
@@ -156,6 +171,77 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
   // Colegas vistos no mapa (Realtime) e os bonecos já desenhados deles.
   const colegas = useRef(new Map<string, Colega>())
   const spritesColegas = useRef(new Map<string, { chave: string; quadros: Record<string, HTMLCanvasElement> }>())
+  // Onde cada colega foi desenhado no quadro anterior, para animar os passos no próprio aparelho.
+  const passosColegas = useRef(new Map<string, { x: number; y: number; passo: number; direcao: Direcao }>())
+  // Último lugar guardado no banco (para voltar de onde parou). Grava 3 s depois de parar,
+  // e na hora ao sair da tela. Modo Ninja não grava.
+  const ultimoLugarSalvo = useRef('')
+  const lugarPendente = useRef<LugarSalvo | null>(null)
+  const esperaLugar = useRef(0)
+  const gravarLugarAgora = useCallback(() => {
+    window.clearTimeout(esperaLugar.current)
+    esperaLugar.current = 0
+    const l = lugarPendente.current
+    lugarPendente.current = null
+    if (!l || ninja || !meuId) return
+    const texto = `${l.andar}|${Math.round(l.x)}|${Math.round(l.y)}|${l.direcao}|${l.sentado}`
+    if (texto === ultimoLugarSalvo.current) return
+    ultimoLugarSalvo.current = texto
+    salvarLugarNaEscola(l).catch(() => {
+      ultimoLugarSalvo.current = ''
+    })
+  }, [ninja, meuId])
+  const guardarLugar = useRef((l: LugarSalvo) => {
+    void l
+  })
+  useEffect(() => {
+    guardarLugar.current = (l: LugarSalvo) => {
+      lugarPendente.current = l
+      window.clearTimeout(esperaLugar.current)
+      esperaLugar.current = window.setTimeout(gravarLugarAgora, 3000)
+    }
+    const aoEsconder = () => {
+      if (document.visibilityState === 'hidden') gravarLugarAgora()
+    }
+    document.addEventListener('visibilitychange', aoEsconder)
+    window.addEventListener('pagehide', gravarLugarAgora)
+    return () => {
+      document.removeEventListener('visibilitychange', aoEsconder)
+      window.removeEventListener('pagehide', gravarLugarAgora)
+      gravarLugarAgora()
+    }
+  }, [gravarLugarAgora])
+  // Voltar de onde parou: só se ainda não saiu do ponto de partida.
+  useEffect(() => {
+    if (ninja || !meuId) return
+    let ativo = true
+    meuLugarNaEscola().then(
+      (l) => {
+        const j = jogador.current
+        if (!ativo || !l || j.x !== INICIO.x || j.y !== INICIO.y || j.andar !== INICIO.andar) return
+        ultimoLugarSalvo.current = `${l.andar}|${l.x}|${l.y}|${l.direcao}|${l.sentado}`
+        const lugar = l.sentado ? assentoPerto(l.andar, l.x, l.y, 4) : undefined
+        if (lugar) {
+          jogador.current = sentar({ andar: l.andar, x: l.x, y: l.y, direcao: l.direcao }, lugar)
+          setSentado(true)
+        } else if (podeFicarEm(l.andar, l.x, l.y)) {
+          jogador.current = { andar: l.andar, x: l.x, y: l.y, direcao: l.direcao }
+        } else return
+        rota.current = []
+        setAndarAtual(l.andar)
+      },
+      () => {},
+    )
+    return () => {
+      ativo = false
+    }
+  }, [ninja, meuId])
+  const apelidoRef = useRef(apelido)
+  const escolhasRef = useRef(escolhas)
+  useEffect(() => {
+    apelidoRef.current = apelido
+    escolhasRef.current = escolhas
+  }, [apelido, escolhas])
   const canal = useRef<CanalDaEscola | null>(null)
   // Aula ao vivo: o professor transmite uma aula na sala; quem está na sala vê o convite.
   const [aulaAoVivo, setAulaAoVivo] = useState<AulaAoVivo | null>(null)
@@ -176,7 +262,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     let passoTempo = 0
     let ultimo = performance.now()
     let anterior = ''
-    const ultimoEnvio = { texto: '', quando: 0 }
+    const ultimoEnvio = { texto: '', quando: 0, parado: true }
     const minhasCores = coresDoMini(escolhas)
 
     const medir = () => {
@@ -330,11 +416,25 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
           feito = { chave, quadros: pintarQuadrosDeCores(c.cores) }
           spritesColegas.current.set(c.id, feito)
         }
-        const img = feito.quadros[`${c.direcao}${c.quadro}`]
+        // Desliza entre os pontos recebidos e anima os passos aqui mesmo (não espera a rede).
+        const pos = posicaoNaTela(c, agora)
+        const antes = passosColegas.current.get(c.id)
+        const mx = antes ? pos.x - antes.x : 0
+        const my = antes ? pos.y - antes.y : 0
+        const anda = !c.sentado && !c.off && Math.hypot(mx, my) > 0.05
+        let direcaoColega: Direcao = c.direcao
+        if (anda && Math.hypot(mx, my) > 0.3) direcaoColega = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? 'direita' : 'esquerda') : my > 0 ? 'baixo' : 'cima'
+        else if (anda && antes) direcaoColega = antes.direcao
+        const passo = anda ? (antes?.passo ?? 0) + Math.hypot(mx, my) : 0
+        passosColegas.current.set(c.id, { x: pos.x, y: pos.y, passo, direcao: direcaoColega })
+        const quadroColega = anda ? 1 + (Math.floor(passo / 6) % 2) : 0
+        const img = feito.quadros[`${direcaoColega}${quadroColega}`]
         if (!img) continue
-        const cx = Math.round(c.x * e - camX)
-        const cy = Math.round(c.y * e - camY)
+        const cx = Math.round(pos.x * e - camX)
+        const cy = Math.round(pos.y * e - camY)
         if (cx < -40 || cx > w + 40 || cy < -40 || cy > h + 80) continue
+        // Offline: meio apagado, com "off" no nome.
+        ctx.globalAlpha = c.off ? 0.45 : 1
         ctx.fillStyle = 'rgba(0,0,0,0.28)'
         ctx.fillRect(cx - 5 * e, cy - e, 10 * e, 2 * e)
         if (c.sentado) {
@@ -346,20 +446,32 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
         ctx.font = `${Math.round(3.5 * e)}px 'Orbita Pixel Acentos', 'Press Start 2P', monospace`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'bottom'
-        const larg = ctx.measureText(c.apelido).width + 3 * e
+        const rotulo = c.off ? `${c.apelido} · off` : c.apelido
+        const larg = ctx.measureText(rotulo).width + 3 * e
         const ty = cy - img.height * e + 2 * e
         ctx.fillStyle = 'rgba(11,14,31,0.78)'
         ctx.fillRect(Math.round(cx - larg / 2), ty - 6 * e, Math.round(larg), 6 * e)
-        ctx.fillStyle = '#E5E7F5'
-        ctx.fillText(c.apelido, cx, ty - e / 2)
+        ctx.fillStyle = c.off ? '#9CA3C7' : '#E5E7F5'
+        ctx.fillText(rotulo, cx, ty - e / 2)
+        ctx.globalAlpha = 1
       }
       for (const id of spritesColegas.current.keys()) if (!colegas.current.has(id)) spritesColegas.current.delete(id)
-      // Minha posição para os colegas: quando muda, no máximo 4 vezes por segundo, e um sinal a cada 2 s parado.
-      const envio = `${j.andar}|${Math.round(j.x)}|${Math.round(j.y)}|${j.direcao}|${quadro}|${j.sentado ? 1 : 0}`
-      if (meuId && (envio !== ultimoEnvio.texto ? agora - ultimoEnvio.quando > 250 : agora - ultimoEnvio.quando > 2000)) {
-        ultimoEnvio.texto = envio
-        ultimoEnvio.quando = agora
-        canal.current?.enviar({ id: meuId, apelido, cores: minhasCores, andar: j.andar, x: Math.round(j.x), y: Math.round(j.y), direcao: j.direcao, quadro: quadro === 1 || quadro === 2 ? quadro : 0, sentado: Boolean(j.sentado) })
+      for (const id of passosColegas.current.keys()) if (!colegas.current.has(id)) passosColegas.current.delete(id)
+      // Minha posição para os colegas: andando, até 5 vezes por segundo (Broadcast);
+      // ao parar ou sentar, um aviso só (Presença). Parado não manda nada.
+      const envio = `${j.andar}|${Math.round(j.x)}|${Math.round(j.y)}|${j.direcao}|${j.sentado ? 1 : 0}`
+      if (meuId) {
+        const minha = { id: meuId, apelido, cores: minhasCores, andar: j.andar, x: Math.round(j.x), y: Math.round(j.y), direcao: j.direcao, quadro: 0 as const, sentado: Boolean(j.sentado) }
+        if (envio !== ultimoEnvio.texto && agora - ultimoEnvio.quando >= 200) {
+          ultimoEnvio.texto = envio
+          ultimoEnvio.quando = agora
+          ultimoEnvio.parado = false
+          canal.current?.enviar(minha)
+        } else if (!ultimoEnvio.parado && envio === ultimoEnvio.texto && agora - ultimoEnvio.quando >= 200) {
+          ultimoEnvio.parado = true
+          canal.current?.parar(minha)
+          guardarLugar.current({ andar: j.andar, x: j.x, y: j.y, direcao: j.direcao, sentado: Boolean(j.sentado) })
+        }
       }
       const spr = quadros[`${j.direcao}${quadro}`]
       if (spr && j.sentado) {
@@ -462,12 +574,40 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     if (!meuId) return
     let aberto: CanalDaEscola
     try {
-      aberto = entrarNaEscola(meuId, (c) => colegas.current.set(c.id, c), !ninja, setAulaAoVivo)
+      aberto = entrarNaEscola(
+        meuId,
+        (c) => receberColega(colegas.current, c),
+        !ninja,
+        setAulaAoVivo,
+        (id) => marcarOff(colegas.current, id),
+      )
     } catch {
       return // sem Realtime a escola funciona do mesmo jeito, só sem colegas
     }
     canal.current = aberto
     const mapa = colegas.current
+    // Avisa onde estou assim que entro (quem já está na escola me vê na hora).
+    const j = jogador.current
+    aberto.parar({ id: meuId, apelido: apelidoRef.current, cores: coresDoMini(escolhasRef.current), andar: j.andar, x: Math.round(j.x), y: Math.round(j.y), direcao: j.direcao, quadro: 0, sentado: Boolean(j.sentado) })
+    // Colegas offline: aparecem apagados no último lugar onde pararam.
+    colegasOffNaEscola().then(
+      (lista) => {
+        const agora = performance.now()
+        for (const o of lista) {
+          if (mapa.has(o.id)) continue
+          mapa.set(o.id, {
+            id: o.id,
+            apelido: o.apelido.slice(0, 40),
+            cores: coresDoMini((o.escolhas ?? {}) as Escolhas),
+            ...o.lugar,
+            quadro: 0,
+            visto: agora,
+            off: true,
+          })
+        }
+      },
+      () => {},
+    )
     return () => {
       aberto.fechar()
       canal.current = null

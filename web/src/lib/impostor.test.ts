@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sorteioComSemente } from './jogos'
 import {
   AREAS_ANDAVEIS, PERGUNTAS, SALAS, SEM_ENTRADA, TOTAL_TAREFAS, abrirTarefa, caminho, corpoPerto, fecharTarefa, novoEstado, nomeDe,
-  passo, pontosDoImpostor, podeAndar, posicaoDoNo, relatarCorpo, resumoDoImpostor, retomar, tripulantesVivos, votar, type Estado,
+  passo, pontosDoImpostor, podeAndar, posicaoDoNo, relatarCorpo, resumoDoImpostor, retomar, salaPorId, tripulantesVivos, vizinhosDoNo, votar, type Estado,
 } from './impostor'
 
 const DT = 1 / 60
@@ -29,8 +29,37 @@ describe('Impostor na nave', () => {
       expect(podeAndar(p.x, p.y)).toBe(true)
       expect(caminho('refeitorio', s.no).length > 0 || s.no === 'refeitorio').toBe(true)
     }
-    expect(AREAS_ANDAVEIS.length).toBeGreaterThan(6)
-    expect(caminho('motor', 'enfermaria')).toEqual(['jlm', 'refeitorio', 'jre', 'enfermaria'])
+    expect(AREAS_ANDAVEIS.length).toBeGreaterThan(SALAS.length)
+    const rota = caminho('motor', 'enfermaria')
+    expect(rota.at(-1)).toBe('enfermaria')
+    ;['motor', ...rota].forEach((no, i, todos) => {
+      if (i > 0) expect(vizinhosDoNo(todos[i - 1]!)).toContain(no)
+    })
+  })
+
+  it('o mapa grande tem 11 salas e cada ligação entre nós passa só por área andável', () => {
+    expect(SALAS).toHaveLength(11)
+    const nos = new Set(['rB', 'rC', ...SALAS.map((s) => s.no)])
+    for (const de of nos) {
+      for (const para of vizinhosDoNo(de)) {
+        expect(vizinhosDoNo(para)).toContain(de)
+        const a = posicaoDoNo(de)
+        const b = posicaoDoNo(para)
+        for (let k = 0; k <= 40; k++) expect(podeAndar(a.x + ((b.x - a.x) * k) / 40, a.y + ((b.y - a.y) * k) / 40)).toBe(true)
+      }
+    }
+  })
+
+  it('as tarefas caem em salas diferentes, sorteadas, nunca no Refeitório', () => {
+    const vistas = new Set<string>()
+    for (let semente = 1; semente <= 12; semente++) {
+      const e = novoEstado(sorteioComSemente(semente))
+      const salas = e.tarefas.map((t) => t.sala)
+      expect(new Set(salas).size).toBe(TOTAL_TAREFAS)
+      expect(salas).not.toContain('refeitorio')
+      salas.forEach((s) => vistas.add(s))
+    }
+    expect(vistas.size).toBeGreaterThan(TOTAL_TAREFAS)
   })
 
   it('o jogador anda e não atravessa parede', () => {
@@ -45,8 +74,9 @@ describe('Impostor na nave', () => {
   it('responder certo conclui a tarefa e errar não conclui', () => {
     const e = novoEstado(sorteioComSemente(2))
     const eu = e.jogadores[0]!
-    eu.x = SALAS[0]!.tarefa.x
-    eu.y = SALAS[0]!.tarefa.y
+    const sala = salaPorId(e.tarefas[0]!.sala)
+    eu.x = sala.tarefa.x
+    eu.y = sala.tarefa.y
     const t = abrirTarefa(e)
     expect(t).toBe(0)
     expect(e.fase).toBe('tarefa')
@@ -108,18 +138,20 @@ describe('Impostor na nave', () => {
     const imp = e.impostor
     const vitima = imp === 1 ? 2 : 1
     e.jogadores[vitima]!.vivo = false
-    e.corpos.push({ de: vitima, x: 160, y: 90, sala: 'refeitorio' })
+    e.corpos.push({ de: vitima, x: 237, y: 150, sala: 'refeitorio' })
     e.testemunhas[vitima] = [imp, 0]
-    e.jogadores[0]!.x = 160
-    e.jogadores[0]!.y = 92
+    e.jogadores[0]!.x = 237
+    e.jogadores[0]!.y = 152
     expect(corpoPerto(e)).toBe(0)
     expect(relatarCorpo(e, sorteioComSemente(1))).toBe(true)
     expect(e.fase).toBe('reuniao')
     expect(e.reuniao!.falas).toHaveLength(tripulantesVivos(e).length - 1)
-    votar(e, imp, sorteioComSemente(1))
+    votar(e, null, sorteioComSemente(2))
     expect(e.reuniao!.votos).not.toBeNull()
+    expect(e.fase).toBe('reuniao')
     retomar(e)
     expect(e.corpos).toHaveLength(0)
+    expect(e.fase).toBe('jogando')
   })
 
   it('expulsar o impostor vence; expulsar inocente deixa a partida seguir', () => {
