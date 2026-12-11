@@ -37,15 +37,22 @@ export type Camada =
   | 'acessorio-cabeca'
   | 'acessorio-rosto'
   | 'acessorio-corpo'
+  /** Itens da loja (11/12/2026): pet ao lado do boneco, peça presa nas costas e fundo do retrato. */
+  | 'pet'
+  | 'costas'
+  | 'fundo'
 export type Para = 'aluno' | 'professor' | 'ninja' | 'todos'
 
 export const CAMADAS: Camada[] = [
   'base', 'altura', 'corpo', 'pele', 'rosto', 'barba', 'cabelo', 'cor-do-cabelo',
   'roupa', 'parte-de-baixo', 'pes', 'acessorio-cabeca', 'acessorio-rosto', 'acessorio-corpo',
+  'pet', 'costas', 'fundo',
 ]
 
 /** Camadas que podem ficar vazias ("Nenhum"). */
-export const CAMADAS_OPCIONAIS: Camada[] = ['barba', 'acessorio-cabeca', 'acessorio-rosto', 'acessorio-corpo']
+export const CAMADAS_OPCIONAIS: Camada[] = [
+  'barba', 'acessorio-cabeca', 'acessorio-rosto', 'acessorio-corpo', 'pet', 'costas', 'fundo',
+]
 
 /** Cor livre do cabelo, usada quando "cor-do-cabelo" é "cabelo-cor-livre". */
 export const COR_LIVRE = 'cor-livre'
@@ -953,6 +960,298 @@ function desenharAcessorio(id: string, g: Geo): Ret[] {
 // Catálogo
 // -----------------------------------------------------------------------------
 type Linha = readonly [string, string, Para, number]
+// -----------------------------------------------------------------------------
+// Itens da loja (11/12/2026): pets, peças das costas (exóticas) e fundos do
+// retrato. Arte original do Órbita, todos os direitos reservados.
+// -----------------------------------------------------------------------------
+
+/** Desenho por mapa de caracteres: cada letra vira uma cor, "." fica vazio. */
+function mapa(x0: number, y0: number, linhas: readonly string[], cores: Record<string, string>): Ret[] {
+  const r: Ret[] = []
+  linhas.forEach((linha, j) => {
+    let i = 0
+    while (i < linha.length) {
+      const ch = linha[i] ?? '.'
+      let f = i + 1
+      while (f < linha.length && linha[f] === ch) f++
+      const cor = cores[ch]
+      if (cor) r.push([x0 + i, y0 + j, f - i, 1, cor])
+      i = f
+    }
+  })
+  return r
+}
+
+/** Espelha um desenho na horizontal (x vira 47 - x). */
+function espelhar(rets: Ret[]): Ret[] {
+  return rets.map(([x, y, w, h, c]) => [LADO - x - w, y, w, h, c] as Ret)
+}
+
+/** Disco cheio, linha a linha. */
+function disco(cx: number, cy: number, r: number, cor: string): Ret[] {
+  const s: Ret[] = []
+  for (let y = -r; y <= r; y++) {
+    const m = Math.floor(Math.sqrt(r * r - y * y) + 0.35)
+    s.push([cx - m, cy + y, 2 * m + 1, 1, cor])
+  }
+  return s
+}
+
+const OURO = '#f5c542'
+const OURO_SOMBRA = '#c99a1e'
+const OURO_LUZ = '#fde68a'
+
+// ---- pets: ficam no chão, à direita do boneco (o robô flutua) ----
+interface DesenhoPet { linhas: readonly string[]; cores: Record<string, string>; voa?: boolean }
+
+const PETS: Record<string, DesenhoPet> = {
+  'pet-gato': {
+    linhas: [
+      'o.....o...',
+      'op...po...',
+      'ooooooo...',
+      'oEoooEo...',
+      'ooonooo..o',
+      'sooooos..o',
+      '.ccgcc...o',
+      'ooooooo..o',
+      'oollloo.oo',
+      'oollloooo.',
+      'oo.o.oo...',
+    ],
+    cores: { o: '#8e9ab8', s: '#6c7796', l: '#c9d0e3', p: '#f47b80', E: OLHO, n: '#f47b80', c: '#22c3dd', g: OURO },
+  },
+  'pet-caramelo': {
+    linhas: [
+      '..oooooo..',
+      '.soooooos.',
+      'ssoEooEoss',
+      'ss.owwo.ss',
+      's..wnnw..s',
+      '...rrrr...',
+      '..rrwrro.t',
+      '..oowwoo.t',
+      '..oowwooot',
+      '..oo..oo..',
+    ],
+    cores: { o: '#d08a3a', s: '#9a5f22', w: '#f6e3c4', E: OLHO, n: OLHO, r: '#d23b43', t: '#d08a3a' },
+  },
+  'pet-capivara': {
+    linhas: [
+      '......g...',
+      '.....LL...',
+      '.s..LLLL..',
+      'ooooooooo.',
+      'oEoooooooo',
+      'oooooooooo',
+      'oooooooooo',
+      'Nooossssso',
+      '.osooooso.',
+      '.oo.o..oo.',
+    ],
+    cores: { o: '#9a6a42', s: '#7a5233', E: OLHO, N: '#3e2a1c', L: '#f08a24', g: '#4fae5a' },
+  },
+  'pet-robo': {
+    voa: true,
+    linhas: [
+      '....a.....',
+      '....m.....',
+      '..mmmmm...',
+      '.mdddddm..',
+      'mdEdddEdm.',
+      'mdddddddm.',
+      '.mdwwwdm..',
+      '..mmmmm...',
+      '...f.f....',
+      '...y.y....',
+    ],
+    cores: { a: '#d23b43', m: METAL, d: '#1f2a44', E: '#7fe6f5', w: '#22c3dd', f: '#f08a24', y: OURO },
+  },
+  'pet-polvo': {
+    linhas: [
+      '...oooo...',
+      '..oolooo..',
+      '.oolloooo.',
+      '.oWEooWEo.',
+      '.oWWooWWo.',
+      '.oooppooo.',
+      '..oooooo..',
+      '.o.o.o.o..',
+      'o..o.o..o.',
+      '.o..o..o..',
+    ],
+    cores: { o: '#8b5cf6', l: '#c4b5fd', W: BRANCO, E: OLHO, p: '#5b3aa8' },
+  },
+  'pet-dragao': {
+    linhas: [
+      '.h........',
+      'ooo...w...',
+      'oEoo.www..',
+      'ooooowwww.',
+      'Nooooowww.',
+      '...yyoo...',
+      '...yyooo..',
+      '...yyooo.o',
+      '..oo.oo.oo',
+    ],
+    cores: { o: '#3fae6a', h: '#f3e3c3', w: '#7ee0a0', E: OLHO, N: '#2b7a4a', y: OURO_LUZ },
+  },
+}
+
+function desenharPet(id: string, g: Geo): Ret[] {
+  const p = PETS[id]
+  if (!p) return []
+  const w = Math.max(...p.linhas.map((l) => l.length))
+  const x0 = Math.min(LADO - 1 - w, Math.max(37, g.bd + g.braco + 2))
+  const y0 = p.voa ? 18 : 50 - p.linhas.length
+  return mapa(x0, y0, p.linhas, p.cores)
+}
+
+// ---- exóticos: cabeça e costas ----
+function desenharExotico(id: string, g: Geo): Ret[] {
+  switch (id) {
+    case 'exotico-aureola':
+      return [
+        [20, -1, 8, 1, OURO_LUZ], [18, 0, 2, 1, OURO], [28, 0, 2, 1, OURO], [20, 1, 8, 1, OURO_SOMBRA],
+        [21, -1, 2, 1, BRANCO],
+      ]
+    case 'exotico-coroa':
+      return mapa(18, 0, [
+        'Y....YY....Y',
+        'YY..YYYY..YY',
+        'YYYYYYYYYYYY',
+        'YcYYYrrYYYcY',
+        'DDDDDDDDDDDD',
+      ], { Y: OURO, D: OURO_SOMBRA, c: '#22c3dd', r: '#ec4899' })
+    case 'exotico-antenas':
+      return [
+        [19, 1, 1, 2, '#4fae5a'], [20, 3, 1, 2, '#4fae5a'], [28, 1, 1, 2, '#4fae5a'], [27, 3, 1, 2, '#4fae5a'],
+        [18, -2, 3, 3, '#7ee07a'], [27, -2, 3, 3, '#7ee07a'], [18, -2, 1, 1, '#d8ffc8'], [27, -2, 1, 1, '#d8ffc8'],
+      ]
+    case 'exotico-asas': {
+      const a = g.be + 1
+      const asa = mapa(a - 13, g.ombro - 8, [
+        '..........aaaa',
+        '.......aaaabbb',
+        '.....aaabbbbbb',
+        '...aabbbbbbbbb',
+        '..abbbbccbbbbb',
+        '.abbbcccccbbbb',
+        'abbbcccsccbbbb',
+        'abbcccccccbbbb',
+        'abbccsccccbbbb',
+        '.abbcccccbbbbb',
+        '.abbbccsbbbbbb',
+        '..abbbbbbbbbbb',
+        '..aabbbbbbbbbb',
+        '...aa.abbbbbbb',
+        '......aa.abbbb',
+        '.........aa.bb',
+      ], { a: '#c4b5fd', b: '#8b5cf6', c: '#4c2a9a', s: BRANCO })
+      return [...asa, ...espelhar(asa)]
+    }
+    case 'exotico-jetpack': {
+      const lado = mapa(g.be - 4, g.ombro - 3, [
+        '.mm.',
+        'mlmm',
+        'mlmm',
+        'mlmm',
+        'rrrr',
+        'mlmm',
+        'mlmm',
+        'mlmm',
+        'mlmm',
+        'mlmm',
+        'mlmm',
+        '.dd.',
+        '.dd.',
+        '.ff.',
+        'fyyf',
+        '.yy.',
+        '..y.',
+      ].slice(0, 13 + Math.max(0, g.fim - g.ombro - 9)).concat(['.ff.', 'fyyf', '.yy.', '..y.']), {
+        m: METAL, l: '#e3e5ec', r: '#d23b43', d: '#5b6280', f: '#f08a24', y: OURO,
+      })
+      return [...lado, ...espelhar(lado), [16, g.ombro - 1, 16, 1, METAL_SOMBRA]]
+    }
+    case 'exotico-capa': {
+      const s: Ret[] = [[16, g.ombro - 2, 4, 2, '#4c2a9a'], [28, g.ombro - 2, 4, 2, '#4c2a9a']]
+      for (let y = g.ombro + 1; y <= 46; y++) {
+        const k = Math.min(5, 1 + Math.floor((y - g.ombro) / 4))
+        s.push([g.be - k, y, k, 1, '#2a2f6b'], [g.be - k, y, 1, 1, '#8b5cf6'])
+      }
+      s.push([g.be - 3, g.ombro + 9, 1, 1, OURO_LUZ], [g.be - 4, g.ombro + 16, 1, 1, BRANCO], [g.be - 2, g.ombro + 20, 1, 1, OURO_LUZ])
+      const esq = s.slice(2)
+      return [...s.slice(0, 2), ...esq, ...espelhar(esq)]
+    }
+    default:
+      return []
+  }
+}
+
+// ---- fundos do retrato (pintados só onde o boneco não está) ----
+const ESTRELAS: [number, number][] = [
+  [3, -2], [11, 2], [40, -1], [44, 6], [6, 12], [38, 15], [2, 24], [45, 22], [9, 33], [42, 31], [5, 41], [36, 3], [27, -3], [14, 45],
+]
+
+function estrelas(cor = BRANCO, lista = ESTRELAS): Ret[] {
+  return lista.map(([x, y]) => [x, y, 1, 1, cor] as Ret)
+}
+
+function desenharFundo(id: string): Ret[] {
+  const tudo = (cor: string): Ret => [0, -FOLGA, LADO, ALTURA, cor]
+  switch (id) {
+    case 'fundo-nebulosa':
+      return [
+        tudo('#141a3a'),
+        ...disco(10, 6, 11, '#2b2560'), ...disco(36, 30, 13, '#2b2560'),
+        ...disco(9, 5, 7, '#47317f'), ...disco(37, 31, 8, '#5a2f6e'),
+        ...disco(8, 4, 3, '#7a4bb0'), ...disco(38, 32, 4, '#a0447f'),
+        ...estrelas(), [40, -1, 1, 1, OURO_LUZ], [6, 12, 1, 1, '#7fe6f5'],
+        [44, 5, 1, 3, BRANCO], [43, 6, 3, 1, BRANCO],
+      ]
+    case 'fundo-planeta':
+      return [
+        tudo('#0f1430'), ...estrelas(),
+        ...disco(10, 4, 8, '#e08a3c'), [2, 2, 17, 2, '#c66a2a'], [3, 7, 15, 1, '#c66a2a'], ...disco(7, 1, 2, '#f2b06a'),
+        [0, 4, 23, 1, '#e3d3a8'], [0, 5, 23, 1, '#b8a67a'], [0, 6, 2, 1, '#8a7a56'], [21, 6, 3, 1, '#8a7a56'],
+        ...disco(41, 27, 2, '#8e9ab8'), [40, 26, 1, 1, '#c9d0e3'],
+      ]
+    case 'fundo-janela':
+      return [
+        tudo('#2a3160'), [0, -FOLGA, LADO, 2, '#38407a'],
+        [0, 44, LADO, 8, '#1c2147'], [0, 44, LADO, 1, '#4a5390'],
+        ...disco(24, 12, 17, '#4a5390'), ...disco(24, 12, 15, '#0b0e1f'),
+        [14, 2, 1, 1, BRANCO], [33, 6, 1, 1, BRANCO], [10, 14, 1, 1, OURO_LUZ], [37, 18, 1, 1, BRANCO], [30, -1, 1, 1, '#7fe6f5'],
+        ...disco(31, 2, 3, '#6b8fe0'), [30, 1, 2, 1, '#9fc0ff'],
+        [3, 0, 1, 1, '#8e92a6'], [44, 0, 1, 1, '#8e92a6'], [3, 38, 1, 1, '#8e92a6'], [44, 38, 1, 1, '#8e92a6'],
+        [2, 46, 4, 1, '#22c3dd'], [42, 46, 4, 1, '#22c3dd'],
+      ]
+    case 'fundo-sertao':
+      return [
+        tudo('#1b1f4a'), [0, 18, LADO, 14, '#2a2a5e'], [0, 32, LADO, 12, '#4a2f5e'],
+        [0, 44, LADO, 8, '#8a5a32'], [0, 44, LADO, 1, '#b07a42'], [6, 47, 3, 1, '#6b4224'], [38, 49, 4, 1, '#6b4224'],
+        ...disco(38, 4, 5, '#f3e3c3'), [36, 2, 2, 2, '#d8c8a2'], [39, 6, 2, 1, '#d8c8a2'],
+        ...estrelas(BRANCO, [[3, -2], [11, 2], [44, 14], [6, 12], [2, 24], [26, -3], [16, 8]]),
+        // mandacarus
+        [4, 26, 3, 18, '#2f6b3a'], [1, 31, 2, 1, '#2f6b3a'], [1, 27, 1, 5, '#2f6b3a'], [7, 34, 2, 1, '#2f6b3a'], [8, 29, 1, 6, '#2f6b3a'],
+        [5, 26, 1, 18, '#3f8a4a'],
+        [41, 32, 3, 12, '#2f6b3a'], [44, 36, 2, 1, '#2f6b3a'], [45, 33, 1, 4, '#2f6b3a'], [42, 32, 1, 12, '#3f8a4a'],
+      ]
+    case 'fundo-plataforma':
+      return [
+        tudo('#0f1430'), ...estrelas(),
+        [0, 30, LADO, 14, '#161b33'],
+        [0, 44, LADO, 8, '#2a3160'], [0, 44, LADO, 1, '#22c3dd'],
+        [4, 47, 6, 1, '#1a9ab0'], [14, 49, 20, 1, '#1a9ab0'], [38, 47, 6, 1, '#1a9ab0'],
+        [2, 34, 1, 10, '#5b6280'], [1, 33, 3, 1, OURO], [45, 34, 1, 10, '#5b6280'], [44, 33, 3, 1, OURO],
+        [8, 38, 6, 6, '#20264a'], [33, 36, 9, 8, '#20264a'], [35, 38, 2, 1, '#7fe6f5'], [10, 40, 1, 1, OURO_LUZ],
+      ]
+    default:
+      return []
+  }
+}
+
 const lista = (camada: Camada, linhas: readonly Linha[], desenho: (id: string, g: Geo) => Ret[]): Peca[] =>
   linhas.map(([id, nome, para, xp]) => ({ id, camada, nome, para, xpMinimo: xp, desenho: (g: Geo) => desenho(id, g) }))
 
@@ -1072,6 +1371,32 @@ export const PECAS: Peca[] = [
     ['acessorio-notebook', 'Notebook com adesivos', 'professor', 0],
     ['acessorio-estrela-ninja', 'Estrela ninja', 'ninja', 0],
   ], desenharAcessorio),
+  // Itens da loja (11/12/2026): o preço fica no banco; aqui só a arte.
+  ...lista('pet', [
+    ['pet-gato', 'Gato espacial', 'todos', 0],
+    ['pet-caramelo', 'Cachorro caramelo', 'todos', 0],
+    ['pet-capivara', 'Capivara', 'todos', 0],
+    ['pet-robo', 'Robô ajudante', 'todos', 0],
+    ['pet-polvo', 'Polvo alienígena', 'todos', 0],
+    ['pet-dragao', 'Mini-dragão', 'todos', 0],
+  ], desenharPet),
+  ...lista('acessorio-cabeca', [
+    ['exotico-aureola', 'Auréola', 'todos', 0],
+    ['exotico-coroa', 'Coroa estelar', 'todos', 0],
+    ['exotico-antenas', 'Antenas alienígenas', 'todos', 0],
+  ], desenharExotico),
+  ...lista('costas', [
+    ['exotico-asas', 'Asas cósmicas', 'todos', 0],
+    ['exotico-jetpack', 'Jetpack', 'todos', 0],
+    ['exotico-capa', 'Capa galáctica', 'todos', 0],
+  ], desenharExotico),
+  ...lista('fundo', [
+    ['fundo-nebulosa', 'Nebulosa', 'todos', 0],
+    ['fundo-planeta', 'Planeta com anel', 'todos', 0],
+    ['fundo-janela', 'Janela da nave', 'todos', 0],
+    ['fundo-sertao', 'Noite no sertão', 'todos', 0],
+    ['fundo-plataforma', 'Plataforma de pouso', 'todos', 0],
+  ], (id) => desenharFundo(id)),
 ]
 
 const POR_ID = new Map(PECAS.map((p) => [p.id, p]))
@@ -1110,6 +1435,7 @@ const NA_CABECA = new Set<Camada>(['rosto', 'barba', 'cabelo', 'acessorio-cabeca
 /** Ordem de pintura, de baixo para cima. */
 const ORDEM: Camada[] = [
   'parte-de-baixo', 'pes', 'rosto', 'barba', 'roupa', 'cabelo', 'acessorio-corpo', 'acessorio-rosto', 'acessorio-cabeca',
+  'pet',
 ]
 
 // ---- cores ----
@@ -1187,6 +1513,9 @@ export function montarPixels(escolhas: Escolhas): (string | null)[][] {
     }
   }
   const pixel = (x: number, y: number) => grade[(y + FOLGA) * LADO + x]
+  // Peça das costas (asas, jetpack, capa): pintada antes, o corpo fica na frente.
+  const costas = peca(escolhas.costas)
+  if (costas?.camada === 'costas' && costas.desenho) pintar(costas.desenho(g))
   pintar(desenharCorpo(g))
   for (const camada of ORDEM) {
     const p = peca(escolhas[camada])
@@ -1212,7 +1541,31 @@ export function montarPixels(escolhas: Escolhas): (string | null)[][] {
     if (em(x, y - 1) || em(x, y + 1) || em(x - 1, y) || em(x + 1, y)) contorno.push(y * LADO + x)
   }
   for (const i of contorno) grade[i] = CONTORNO
+  // Fundo do retrato: só preenche o que ficou vazio, depois do contorno.
+  const fundo = peca(escolhas.fundo)
+  if (fundo?.camada === 'fundo' && fundo.desenho) {
+    const atras: (string | null)[] = new Array<string | null>(LADO * ALTURA).fill(null)
+    for (const [x, y, w, h, cor] of fundo.desenho(g)) {
+      for (let j = Math.max(0, y + FOLGA); j < Math.min(ALTURA, y + FOLGA + h); j++) {
+        for (let i = Math.max(0, x); i < Math.min(LADO, x + w); i++) atras[j * LADO + i] = cor
+      }
+    }
+    for (let i = 0; i < grade.length; i++) if (!grade[i]) grade[i] = atras[i] ?? null
+  }
   return Array.from({ length: ALTURA }, (_, y) => grade.slice(y * LADO, (y + 1) * LADO))
+}
+
+/** O boneco sem o fundo do retrato (para os desenhos pequenos). */
+export function semFundo(escolhas: Escolhas): Escolhas {
+  if (!escolhas.fundo) return escolhas
+  const { fundo: _fundo, ...resto } = escolhas
+  return resto
+}
+
+/** O boneco sem pet, peça das costas e fundo: só o corpo e a roupa (mini-boneco da escola). */
+export function soOBoneco(escolhas: Escolhas): Escolhas {
+  const { pet: _pet, costas: _costas, fundo: _fundo, ...resto } = escolhas
+  return resto
 }
 
 /** Recorte da grade, em pixels: [x, y, largura, altura]. */
@@ -1238,6 +1591,9 @@ export function recorteDaCamada(camada: Camada, escolhas: Escolhas): Recorte | n
       return [8, g.fim - 1 + FOLGA, 32, 52 - g.fim + 1]
     case 'pes':
       return [10, 41 + FOLGA, 28, 11]
+    case 'pet':
+      // O boneco quase inteiro, com o pet ao lado (o robô flutua na altura do ombro).
+      return [12, 2 + FOLGA, 36, 50]
     default:
       return null
   }
