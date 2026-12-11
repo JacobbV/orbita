@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { RecadosDaCoped } from '../components/RecadosDaCoped'
 import { aplicarLuzesDaEscola } from '../lib/pixelArt/cenas/escola'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
@@ -826,6 +827,7 @@ function PainelDaSala({
       )}
       {acao.tipo === 'aulas' && <ListaDeAulas disciplinas={disciplinas} apostila={sala.tipo === 'biblioteca'} professor={professor && sala.tipo === 'sala'} transmitindoId={transmitindoId} aoTransmitir={aoTransmitir} />}
       {acao.tipo === 'exercicios' && <ListaDeExercicios disciplinas={disciplinas} />}
+      {acao.tipo === 'recados' && <RecadosDaCoped professor={professor} />}
     </section>
   )
 }

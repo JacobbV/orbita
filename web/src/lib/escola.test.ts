@@ -96,6 +96,10 @@ describe('o que cada sala abre', () => {
     expect(acaoDaSala(sala('copa')).tipo).toBe('nada')
   })
 
+  it('a COPED abre os recados ao professor', () => {
+    expect(acaoDaSala(sala('coped')).tipo).toBe('recados')
+  })
+
   it('a sala de jogos leva ao pátio de jogos', () => {
     expect(acaoDaSala(sala('jogos'))).toMatchObject({ tipo: 'link', para: '/jogos' })
   })
