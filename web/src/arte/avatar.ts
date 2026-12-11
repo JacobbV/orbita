@@ -1555,6 +1555,19 @@ export function montarPixels(escolhas: Escolhas): (string | null)[][] {
   return Array.from({ length: ALTURA }, (_, y) => grade.slice(y * LADO, (y + 1) * LADO))
 }
 
+/** O boneco sem o fundo do retrato (para os desenhos pequenos). */
+export function semFundo(escolhas: Escolhas): Escolhas {
+  if (!escolhas.fundo) return escolhas
+  const { fundo: _fundo, ...resto } = escolhas
+  return resto
+}
+
+/** O boneco sem pet, peça das costas e fundo: só o corpo e a roupa (mini-boneco da escola). */
+export function soOBoneco(escolhas: Escolhas): Escolhas {
+  const { pet: _pet, costas: _costas, fundo: _fundo, ...resto } = escolhas
+  return resto
+}
+
 /** Recorte da grade, em pixels: [x, y, largura, altura]. */
 export type Recorte = [number, number, number, number]
 
@@ -1578,6 +1591,9 @@ export function recorteDaCamada(camada: Camada, escolhas: Escolhas): Recorte | n
       return [8, g.fim - 1 + FOLGA, 32, 52 - g.fim + 1]
     case 'pes':
       return [10, 41 + FOLGA, 28, 11]
+    case 'pet':
+      // Metade direita do boneco e o pet (o robô flutua na altura do ombro).
+      return [20, 16 + FOLGA, 28, 36]
     default:
       return null
   }
