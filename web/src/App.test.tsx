@@ -26,6 +26,15 @@ describe('páginas públicas', () => {
     }
   })
 
+  it('identifica as imagens geradas com IA e a ferramenta de cada uma', () => {
+    abrir('/creditos')
+    const grupo = screen.getByRole('region', { name: 'Imagens geradas com IA' })
+    for (const ferramenta of ['Pixellab', 'SpriteCook', 'Gemini']) {
+      expect(grupo).toHaveTextContent(ferramenta)
+    }
+    expect(grupo).not.toHaveTextContent('a confirmar')
+  })
+
   it('mostra a página 404 para endereço desconhecido', () => {
     abrir('/nao-existe')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('não existe')

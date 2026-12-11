@@ -883,6 +883,11 @@ isOneToOne: false
               "assento": string,"minha": boolean
             }[]
                            },
+"colegas_off_escola":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "andar": string,"apelido": string,"direcao": string,"escolhas": Json,"id": string,"sentado": boolean,"x": number,"y": number
+            }[]
+                           },
 "comecar_prova":
 { Args: { "p_prova_id": number }; Returns: string
                            },
@@ -963,6 +968,11 @@ isOneToOne: false
 "historico_da_loja":
 { Args: { "p_limite": number }; Returns: {
               "aluno_id": string,"apelido": string,"compra_id": number,"comprada_em": string,"devolvida_em": string,"nome": string,"peca": string,"peca_id": string,"preco": number
+            }[]
+                           },
+"meu_lugar_escola":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "andar": string,"direcao": string,"sentado": boolean,"x": number,"y": number
             }[]
                            },
 "liberar_segunda_chamada":
@@ -1121,6 +1131,9 @@ isOneToOne: false
 { Args: { "p_prova_id": number }; Returns: {
               "a_confirmar": number,"aluno_id": string,"apelido": string,"comecou_em": string,"encerrada_por": string,"entregue_em": string,"nome": string,"nota": number,"respondidas": number,"saidas": number,"segunda_chamada": boolean,"tentativa_id": number,"termina_em": string
             }[]
+                           },
+"salvar_lugar_escola":
+{ Args: { "p_andar": string,"p_direcao": string,"p_sentado": boolean,"p_x": number,"p_y": number }; Returns: undefined
                            },
 "soltar_cadeira":
 { Args: Record<PropertyKey, never>; Returns: undefined
