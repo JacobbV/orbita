@@ -17,6 +17,8 @@ export interface InstantaneoDoJogo {
   aviso: string
   controlado: number
   controladoGelo: number
+  /** O dono saiu da tela (app minimizado): a partida está pausada. */
+  ausente: boolean
   bola: [number, number]
   /** x, y, vx, vy, fx, fy de cada um dos 6 jogadores. */
   jogadores: number[][]
@@ -24,7 +26,7 @@ export interface InstantaneoDoJogo {
 
 export const TOTAL_DE_JOGADORES = 6
 
-export function criarInstantaneo(e: Estado): Record<string, unknown> {
+export function criarInstantaneo(e: Estado, ausente = false): Record<string, unknown> {
   const r = (n: number) => Math.round(n * 10) / 10
   return {
     t: r(e.tempo),
@@ -36,6 +38,7 @@ export function criarInstantaneo(e: Estado): Record<string, unknown> {
     a: e.aviso,
     c: e.controlado,
     cg: e.controladoGelo,
+    ...(ausente ? { au: 1 } : {}),
     b: [r(e.bola.x), r(e.bola.y)],
     j: e.jogadores.map((j) => [r(j.x), r(j.y), r(j.vx), r(j.vy), j.fx, j.fy]),
   }
@@ -79,6 +82,7 @@ export function lerInstantaneo(bruto: unknown, partida: string, quem: string): I
     aviso: typeof d.a === 'string' ? d.a.slice(0, 60) : '',
     controlado,
     controladoGelo,
+    ausente: d.au === 1,
     bola: [b[0] as number, b[1] as number],
     jogadores,
   }
@@ -110,9 +114,71 @@ export function aplicarInstantaneo(e: Estado, i: InstantaneoDoJogo, suave = 1): 
   })
 }
 
+/** Uma foto recebida e a hora local em que chegou. */
+export interface FotoRecebida {
+  em: number
+  i: InstantaneoDoJogo
+}
+
+/** Quanto o colega vê o jogo atrasado, para ter sempre duas fotos entre as quais misturar. */
+export const ATRASO_DO_DESENHO_MS = 110
+export const MAX_FOTOS = 8
+
+/** Guarda a foto nova (em ordem de chegada) e joga fora as velhas. */
+export function guardarFoto(fotos: FotoRecebida[], i: InstantaneoDoJogo, em: number): void {
+  const ultima = fotos[fotos.length - 1]
+  // Fotos fora de ordem (tempo de jogo menor) não servem para misturar.
+  if (ultima && i.tempo <= ultima.i.tempo && !i.fim && !i.ausente) return
+  fotos.push({ em, i })
+  while (fotos.length > MAX_FOTOS) fotos.shift()
+}
+
+/**
+ * Escolhe as duas fotos ao redor de `agora - atraso` e quanto misturar (0 a 1).
+ * Sem foto mais nova que esse momento, fica na última (sem adivinhar o futuro).
+ */
+export function fotosParaDesenhar(fotos: FotoRecebida[], agora: number, atraso = ATRASO_DO_DESENHO_MS): { a: InstantaneoDoJogo; b: InstantaneoDoJogo; f: number } | null {
+  if (fotos.length === 0) return null
+  const alvo = agora - atraso
+  for (let k = fotos.length - 1; k > 0; k--) {
+    const b = fotos[k] as FotoRecebida
+    const a = fotos[k - 1] as FotoRecebida
+    if (a.em <= alvo && alvo <= b.em) {
+      const f = b.em > a.em ? (alvo - a.em) / (b.em - a.em) : 1
+      return { a: a.i, b: b.i, f }
+    }
+  }
+  const primeira = fotos[0] as FotoRecebida
+  const ultima = fotos[fotos.length - 1] as FotoRecebida
+  if (alvo < primeira.em) return { a: primeira.i, b: primeira.i, f: 1 }
+  return { a: ultima.i, b: ultima.i, f: 1 }
+}
+
+/** Desenha no Estado a mistura de duas fotos: posições no meio do caminho, o resto da mais nova. */
+export function misturarFotos(e: Estado, a: InstantaneoDoJogo, b: InstantaneoDoJogo, f: number): void {
+  aplicarInstantaneo(e, b)
+  const mix = (x: number, y: number) => x + (y - x) * f
+  // Depois de um gol a bola volta ao meio: não desenha a viagem.
+  const pulo = Math.hypot(a.bola[0] - b.bola[0], a.bola[1] - b.bola[1]) > 60
+  if (pulo) return
+  e.tempo = mix(a.tempo, b.tempo)
+  e.bola.x = mix(a.bola[0], b.bola[0])
+  e.bola.y = mix(a.bola[1], b.bola[1])
+  b.jogadores.forEach((v, k) => {
+    const j = e.jogadores[k]
+    const u = a.jogadores[k]
+    if (!j || !u) return
+    j.x = mix(u[0] as number, v[0] as number)
+    j.y = mix(u[1] as number, v[1] as number)
+  })
+}
+
 export function equipeDe(k: number): Equipe {
   return k < 3 ? 'sol' : 'gelo'
 }
+
+/** Bit extra das teclas: o colega saiu da tela (app minimizado). */
+export const BIT_AUSENTE = 64
 
 /** As teclas viajam num número só: um bit para cada. */
 export function entradaParaBits(e: Entrada): number {
@@ -127,5 +193,5 @@ export function lerEntrada(bruto: unknown, partida: string, quem: string): numbe
   if (!bruto || typeof bruto !== 'object') return null
   const m = bruto as Record<string, unknown>
   if (m.partida !== partida || m.quem !== quem || texto(m.partida, 64) === null) return null
-  return typeof m.d === 'number' && Number.isInteger(m.d) && m.d >= 0 && m.d < 64 ? m.d : null
+  return typeof m.d === 'number' && Number.isInteger(m.d) && m.d >= 0 && m.d < 128 ? m.d : null
 }
