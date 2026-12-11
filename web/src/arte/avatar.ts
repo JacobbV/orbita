@@ -1592,8 +1592,8 @@ export function recorteDaCamada(camada: Camada, escolhas: Escolhas): Recorte | n
     case 'pes':
       return [10, 41 + FOLGA, 28, 11]
     case 'pet':
-      // Metade direita do boneco e o pet (o robô flutua na altura do ombro).
-      return [20, 16 + FOLGA, 28, 36]
+      // O boneco quase inteiro, com o pet ao lado (o robô flutua na altura do ombro).
+      return [12, 2 + FOLGA, 36, 50]
     default:
       return null
   }
