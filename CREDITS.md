@@ -58,17 +58,21 @@ Termos consultados em 11/12/2026.
 | `web/public/sprites/cacabugs/borda.png` (borda de tijolos com musgo) | SpriteCook (modelo pixel-engine-image-v1) | Nenhuma tela (arquivo publicado junto com o site, mas sem uso) | Os mesmos termos do SpriteCook acima | Uso permitido pelos termos; candidata a remoção por não ter uso |
 | `web/public/sprites/cacabugs/fundo.png` e `fase.png` (masmorra espacial) | Gemini (aplicativo do Google) | Caça-bugs, em /jogos | Termos de Serviço do Google (vigência 30/07/2026): "Google won't claim ownership over that content" (o Google não reivindica a propriedade do conteúdo gerado); proibido fazer passar conteúdo de IA por criação humana. Política de uso proibido de IA generativa (17/12/2024), item 4.5: proibido dizer que o conteúdo foi feito só por pessoa, para enganar. Sem exigência de crédito. https://policies.google.com/terms e https://policies.google.com/terms/generative-ai/use-policy | Uso permitido pelos termos, desde que identificada como imagem de IA (feito nesta página) |
 | `web/public/sprites/cacabugs/masmorra/`, `caverna/`, `espaco/`, `gelo/` e `selva/` (camadas fundo, meio, frente e mundo de cada cenário) | Gemini (aplicativo do Google) | Caça-bugs, em /jogos (masmorra, caverna e espaço nos níveis; gelo e selva nas fases extras) | Os mesmos termos do Gemini acima | Uso permitido pelos termos, desde que identificada como imagem de IA |
-| `web/public/sprites/futebol/campo.webp` (campo com moldura, gols, propulsores, nebulosa e planeta; reduzido para 1920×1080) | Gemini, com etapa no Canva | Futebol espacial (treino e ao vivo), em /jogos | Gemini: os termos acima. Canva, termos de produtos de IA (atualizados em 30/11/2026), itens 2b e 2d: quem gera é dono da imagem, salvo se ela usar conteúdo da biblioteca do Canva, e pode usá-la para qualquer fim lícito; item 1b: proibido remover informações de procedência (metadados de IA) da imagem. https://www.canva.com/policies/ai-product-terms/ | Depende de confirmação do mantenedor (ver abaixo) |
+| `web/public/sprites/futebol/campo.webp` (campo com moldura, gols, propulsores, nebulosa e planeta; reduzido para 1920×1080) | Gemini, com etapa no Canva | Futebol espacial (treino e ao vivo), em /jogos | Gemini: os termos acima. Canva, termos de produtos de IA (atualizados em 30/11/2026), itens 2b e 2d: quem gera é dono da imagem, salvo se ela usar conteúdo da biblioteca do Canva, e pode usá-la para qualquer fim lícito; item 1b: proibido remover informações de procedência (metadados de IA) da imagem. https://www.canva.com/policies/ai-product-terms/ | Uso permitido pelos termos do Gemini, desde que identificada como imagem de IA. Uso de elementos da biblioteca do Canva não confirmado (ver abaixo) |
 
 Jogadores, bola, nomes, placar, HUD, luzes, câmera e regras de todos os jogos são desenhados por código.
 
-### O que só o mantenedor pode confirmar
+### Confirmado pelo mantenedor (11/12/2026)
 
-1. **Conta do Gemini usada.** Os termos acima valem para conta pessoal do Google. Se as imagens foram geradas numa conta institucional (Google Workspace do IFPB), valem os termos do Workspace contratados pela instituição.
-2. **Papel do Canva no campo do Futebol.** Se o Canva só serviu de editor da imagem do Gemini, sem usar fotos ou elementos da biblioteca do Canva, a imagem segue os termos do Gemini. Se entrou algum elemento da biblioteca, esse elemento segue a licença de conteúdo do Canva, e o plano usado (grátis, Pro ou Canva para Educação) precisa ser conferido. A conversão para .webp apagou os metadados da imagem; vale conferir se o arquivo original exportado pelo Canva tinha informação de procedência.
-3. **Plano do SpriteCook na data em que as imagens da Forca foram geradas.** A página de preços atual diz que o uso comercial vale em todos os planos; conferir se isso já valia na época (29/11/2026).
-4. **Plano do Pixellab.** Os termos atuais permitem uso comercial sem distinguir plano; a página de planos mostrava uma nota de rodapé sobre o plano grátis que vale conferir na conta.
-5. **Direito autoral das imagens de IA.** A proteção de imagens geradas por IA ainda não é pacífica na lei brasileira (Lei nº 9.610/1998 protege criações humanas). Por isso estas imagens ficaram fora de LICENCA-ARTE.md. Quem quiser arte totalmente protegida pode trocá-las por arte desenhada pelo projeto.
+1. **Gemini:** usado na conta pessoal do Google, plano grátis. Valem os Termos de Serviço do Google e a política de uso proibido de IA generativa citados acima.
+2. **Canva no campo do Futebol:** o cenário foi gerado no Gemini; o Canva só editou a imagem.
+3. **SpriteCook e Pixellab:** plano grátis. Os termos atuais das duas ferramentas permitem uso comercial no plano grátis, sem exigir crédito.
+
+### Pontos em aberto
+
+1. **Elementos da biblioteca do Canva no campo do Futebol.** Não se sabe se a edição no Canva colocou algum elemento da biblioteca. Se colocou, esse elemento segue a licença de conteúdo do Canva, e não os termos do Gemini. Para tirar a dúvida, basta comparar o campo com a imagem original do Gemini ou gerar o campo de novo só no Gemini.
+2. **SpriteCook em 29/11/2026.** A página de preços atual diz que o uso comercial vale em todos os planos, inclusive o grátis; não há registro da versão da página na data em que a arte da Forca foi gerada.
+3. **Direito autoral das imagens de IA.** A proteção de imagens geradas por IA ainda não é pacífica na lei brasileira (Lei nº 9.610/1998 protege criações humanas). Por isso estas imagens ficaram fora de LICENCA-ARTE.md. Quem quiser arte totalmente protegida pode trocá-las por arte desenhada pelo projeto.
 
 Os termos das ferramentas mudam com o tempo. Ao gerar imagem nova, registrar aqui a ferramenta, o modelo, o plano e a data, e conferir os termos vigentes.
 
