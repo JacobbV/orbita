@@ -36,7 +36,7 @@ export function BonecoDoHangar() {
 
   const boneco = (
     <Link to="/hangar" className={`boneco-hangar${ninja.ativo ? ' boneco-hangar-ninja' : ''}`}>
-      <Avatar escolhas={escolhas} tamanho={96} rotulo="" />
+      <Avatar escolhas={escolhas} tamanho={96} rotulo="" comFundo />
       <span className="boneco-hangar-rotulo">Hangar</span>
       <span className="sr-only">: montar o seu boneco{ninja.ativo ? ' ninja' : ''}</span>
     </Link>

@@ -147,7 +147,7 @@ function PerfilDoTripulante({ tripulante, ofertaId, aoFechar }: { tripulante: Tr
   return (
     <section className="cartao tripulacao-perfil" aria-label={`Perfil de ${tripulante.nome}`}>
       <div className="tripulacao-perfil-topo">
-        <Avatar escolhas={tripulante.escolhas} tamanho={144} rotulo={`Boneco de ${tripulante.nome}`} />
+        <Avatar escolhas={tripulante.escolhas} tamanho={144} rotulo={`Boneco de ${tripulante.nome}`} comFundo />
         <div>
           <h2>{tripulante.nome}</h2>
           {tripulante.apelido && <p className="tripulacao-apelido">Apelido: {tripulante.apelido}</p>}
