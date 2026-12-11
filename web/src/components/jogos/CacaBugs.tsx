@@ -20,8 +20,10 @@ import {
   SEM_ENTRADA,
   type Entrada,
   type Estado,
+  zonaDoJogador,
 } from '../../lib/cacaBugs'
 import type { FaseExtra, NivelDoJogo, Sorteio } from '../../lib/jogos'
+import { fotoDaAcao, type SalvoDoCacaBugs } from '../../lib/estadosSalvos'
 import { MONSTROS_DO_CENARIO, PALETA_MONSTROS, QUADRO_DO_MONSTRO } from '../../lib/pixelArt/cenas/monstrosCacaBugs'
 import { spriteDaGrade } from '../../lib/pixelArt/cenas/spritesPixelwright'
 
@@ -32,6 +34,10 @@ interface Props {
   aoTerminar: (pontos: number, resumo: string) => void
   escolhas?: Escolhas
   sorteio?: Sorteio
+  /** Partida salva (começo de uma tela) para continuar. */
+  salvo?: SalvoDoCacaBugs | null
+  /** Avisa ao chegar numa tela nova, para salvar a partida. */
+  aoMudar?: (s: SalvoDoCacaBugs) => void
 }
 
 type Pixels = (string | null)[][]
@@ -156,18 +162,21 @@ function faixaDeParallax(ctx: CanvasRenderingContext2D, img: HTMLImageElement, d
 // Cada nível tem um cenário: fácil = masmorra, médio = caverna, difícil = espaço. Depois do difícil vêm as fases extras (gelo e selva).
 const TEMA_DO_NIVEL: Record<NivelDoJogo, string> = { facil: 'masmorra', medio: 'caverna', dificil: 'espaco' }
 
-export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.random }: Props) {
+export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.random, salvo, aoMudar }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const estado = useRef<Estado>(novoEstado(nivel))
+  const [inicial] = useState<Estado>(() => (salvo ? fotoDaAcao(salvo.estado) : novoEstado(nivel)))
+  const estado = useRef<Estado>(inicial)
+  const aoMudarRef = useRef(aoMudar)
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA })
   const terminou = useRef(false)
   const aoTerminarRef = useRef(aoTerminar)
-  const [placar, setPlacar] = useState({ pontos: 0, vidas: CONFIG[nivel].vidas, aviso: '' })
+  const [placar, setPlacar] = useState({ pontos: inicial.pontos, vidas: inicial.vidas, aviso: '' })
   const cores = useMemo(() => coresDoMini(escolhas ?? avatarPadrao('aluno')), [escolhas])
 
   useEffect(() => {
     aoTerminarRef.current = aoTerminar
-  }, [aoTerminar])
+    aoMudarRef.current = aoMudar
+  }, [aoTerminar, aoMudar])
 
   useEffect(() => {
     const teclas: Record<string, keyof Entrada> = {
@@ -223,6 +232,10 @@ export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.ran
     const ctx = canvas.current?.getContext('2d') ?? null
     if (ctx) ctx.imageSmoothingEnabled = false
 
+    // Salva ao chegar em cada tela nova e ao entrar na sala do chefão.
+    const marco = (e: Estado) => (e.naSala ? 100 : zonaDoJogador(e))
+    let maiorMarco = marco(estado.current)
+
     const ciclo = (agora: number) => {
       acumulado += Math.min(0.1, (agora - ultimo) / 1000)
       ultimo = agora
@@ -233,6 +246,10 @@ export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.ran
       }
       if (ctx) pintar(ctx, e)
       setPlacar((p) => (p.pontos === e.pontos && p.vidas === e.vidas && p.aviso === e.aviso ? p : { pontos: e.pontos, vidas: e.vidas, aviso: e.aviso }))
+      if (!e.fim && marco(e) > maiorMarco) {
+        maiorMarco = marco(e)
+        aoMudarRef.current?.({ estado: fotoDaAcao(e) })
+      }
       if (e.fim && !terminou.current) {
         terminou.current = true
         aoTerminarRef.current(e.pontos, resumoDoCacaBugs(e))

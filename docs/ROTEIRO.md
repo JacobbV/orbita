@@ -132,6 +132,15 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
 - [x] P4 acompanhar a prova (atualiza sozinho): quem está fazendo, entregou ou não começou, saídas da aba com o tempo fora, código de cada resposta, segunda chamada por aluno, reconferência no navegador do professor com os testes secretos e publicação das notas (só depois de reconferir e sem ninguém fazendo).
 - [x] P5 planilha da prova (CSV): uma linha por aluno com situação, como terminou, saídas da aba, nota de cada questão e nota final.
 
+## Jogos: salvar e jogar depois (em revisão)
+
+- Xadrez (contra o computador), Forca, Caça-palavras e Memória salvam a partida exatamente onde parou.
+- Castelo do Código salva no começo de cada sala; Caça-bugs, no começo de cada tela e na sala do chefão (fases extras de gelo e selva à parte).
+- Futebol, Impostor e os jogos ao vivo não salvam (partidas curtas ou com outra pessoa).
+- Aluno: tabela `partidas_salvas` com RLS (só a própria partida), mais cópia no navegador. Professor e Modo Ninja: só no navegador.
+- A partida some ao terminar, em "Recomeçar" ou "Começar nova", e depois de 30 dias parada.
+- Falta: nada previsto. Ideia: salvar também o Impostor quando a arte nova e o mapa maior entrarem.
+
 ## Ideias
 
 - 💡 **Avatar do professor** (pedido em 22/11): o professor também tem boneco em pixel art, montado por ele no Hangar, com visual de nerd (óculos, barba e roupas próprias), sem jaleco. Entra junto com o avatar dos alunos, na gamificação.
