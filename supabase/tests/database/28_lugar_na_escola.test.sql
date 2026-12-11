@@ -46,7 +46,7 @@ select lives_ok($$ select public.salvar_lugar_escola('superior', 300, 150, 'baix
 select is((select andar || ':' || x || ':' || y || ':' || sentado from public.meu_lugar_escola()), 'superior:300:150:false', 'ele lê o próprio lugar');
 select throws_ok($$ select public.salvar_lugar_escola('terreo', 5000, 10, 'cima', false) $$, '22023', 'Lugar inválido.', 'ponto fora do mapa é recusado');
 select throws_ok($$ select public.salvar_lugar_escola('subsolo', 10, 10, 'cima', false) $$, '22023', 'Lugar inválido.', 'andar que não existe é recusado');
-select is((select count(*)::int from public.lugares_escola), 0, 'ninguém lê a tabela direto');
+select throws_ok($$ select count(*) from public.lugares_escola $$, '42501', null, 'ninguém lê a tabela direto');
 
 select pg_temp.entrar('e5000000-0000-0000-0000-0000000000a2');
 select lives_ok($$ select public.salvar_lugar_escola('terreo', 50, 60, 'esquerda', true) $$, 'aluno de outra turma também guarda');
