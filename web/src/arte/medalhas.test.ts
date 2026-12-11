@@ -3,6 +3,7 @@ import { ALTURA_MEDALHA, LARGURA_MEDALHA, pixelsDaMedalha, retangulosDaMedalha, 
 import migration from '../../../supabase/migrations/20261122001000_gamificacao.sql?raw'
 import maisMedalhas from '../../../supabase/migrations/20261122001500_mais_medalhas.sql?raw'
 import medalhasDasLinguagens from '../../../supabase/migrations/20261211000200_medalhas_das_linguagens.sql?raw'
+import chefeDerrotado from '../../../supabase/migrations/20261211002100_chefe_derrotado.sql?raw'
 import { frasesDaConquista } from '../lib/progresso'
 
 describe('arte das medalhas', () => {
@@ -11,9 +12,9 @@ describe('arte das medalhas', () => {
       const bloco = sql.slice(sql.indexOf('insert into public.medalhas'))
       return [...bloco.slice(0, bloco.indexOf(';')).matchAll(/\('([a-z0-9-]+)',/g)].map((m) => m[1] ?? '')
     }
-    const codigos = [...codigosDe(migration), ...codigosDe(maisMedalhas), ...codigosDe(medalhasDasLinguagens)]
-    expect(codigos).toHaveLength(29)
-    expect(new Set(codigos).size).toBe(29)
+    const codigos = [...codigosDe(migration), ...codigosDe(maisMedalhas), ...codigosDe(medalhasDasLinguagens), ...codigosDe(chefeDerrotado)]
+    expect(codigos).toHaveLength(30)
+    expect(new Set(codigos).size).toBe(30)
     for (const c of codigos) {
       expect(temArteDaMedalha(c), c).toBe(true)
       const [frase] = frasesDaConquista({ xp: 0, ganhos: [], medalhas: [c], novaPatente: null })

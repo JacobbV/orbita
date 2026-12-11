@@ -177,6 +177,7 @@ const NOMES_DAS_MEDALHAS: Record<string, string> = {
   'destaque-triplo': 'Coroa de Estrelas',
   'estrela-em-ascensao': 'Estrela em Ascensão',
   colecionador: 'Colecionador',
+  'chefe-derrotado': 'Chefe Derrotado',
 }
 
 /** Frases curtas do aviso, na ordem: XP, patente nova e medalhas. */

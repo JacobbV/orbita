@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
+import { SpriteDoChefe } from '../components/Chefe'
+import { chefesDaDisciplina, venceu, XP_DO_CHEFE, type ChefeDoAluno } from '../lib/chefes'
 import { Carregando } from '../components/Carregando'
 import { listarOfertas } from '../lib/api'
 import { mensagemDeErro } from '../lib/erros'
@@ -39,6 +41,8 @@ export function Mapa() {
   const [ultimaAulaId, setUltimaAulaId] = useState<number | null>(null)
   const [disciplinaId, setDisciplinaId] = useState<number | null>(null)
   const [unidadeId, setUnidadeId] = useState<number | null>(null)
+  // Chefes por unidade da disciplina escolhida (um extra: se falhar, o mapa abre sem eles).
+  const [chefes, setChefes] = useState<{ ofertaId: number; porUnidade: Map<number, ChefeDoAluno> } | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -72,6 +76,22 @@ export function Mapa() {
     if (!dados) return null
     return dados.disciplinas.find((d) => d.oferta.id === disciplinaId) ?? dados.disciplinas[0] ?? null
   }, [dados, disciplinaId])
+
+  const ofertaId = disciplina?.oferta.id ?? null
+  const unidadeIds = disciplina?.unidades.map((u) => u.id).join(',') ?? ''
+  useEffect(() => {
+    if (ofertaId === null || !unidadeIds) return
+    let ativo = true
+    chefesDaDisciplina(ofertaId, unidadeIds.split(',').map(Number), ninja).then(
+      (porUnidade) => {
+        if (ativo) setChefes({ ofertaId, porUnidade })
+      },
+      () => {},
+    )
+    return () => {
+      ativo = false
+    }
+  }, [ofertaId, unidadeIds, ninja])
 
   if (erro) {
     return (
@@ -126,7 +146,13 @@ export function Mapa() {
       ) : (
         <>
           <Galaxia disciplina={disciplina} atualId={atual?.id ?? null} selecionadaId={selecionada?.id ?? null} onEscolher={setUnidadeId} />
-          {selecionada && <Estacoes unidade={selecionada} continuarId={ultimaAulaId} />}
+          {selecionada && (
+            <Estacoes
+              unidade={selecionada}
+              continuarId={ultimaAulaId}
+              chefe={chefes && chefes.ofertaId === disciplina.oferta.id ? chefes.porUnidade.get(selecionada.id) : undefined}
+            />
+          )}
         </>
       )}
     </div>
@@ -183,7 +209,7 @@ function Galaxia({
   )
 }
 
-function Estacoes({ unidade, continuarId }: { unidade: UnidadeDaPonte; continuarId: number | null }) {
+function Estacoes({ unidade, continuarId, chefe }: { unidade: UnidadeDaPonte; continuarId: number | null; chefe: ChefeDoAluno | undefined }) {
   const romano = numeroRomano(unidade.numero)
   return (
     <section className="cartao mapa-estacoes" style={{ '--cor': corDaUnidade(unidade.numero) } as React.CSSProperties} aria-labelledby="mapa-estacoes-titulo">
@@ -198,7 +224,46 @@ function Estacoes({ unidade, continuarId }: { unidade: UnidadeDaPonte; continuar
           ))}
         </ol>
       )}
+      {chefe && <ChefeNoMapa chefe={chefe} romano={romano} />}
     </section>
+  )
+}
+
+/** Cartão do chefe no fim da unidade: com cadeado, pronto para a luta ou derrotado. */
+function ChefeNoMapa({ chefe, romano }: { chefe: ChefeDoAluno; romano: string }) {
+  const derrotado = venceu(chefe.situacao)
+  const estado = derrotado ? 'derrotado' : chefe.liberado ? 'pronto' : 'bloqueado'
+  return (
+    <div className={`mapa-chefe mapa-chefe-${estado}`}>
+      <SpriteDoChefe estado={estado} tamanho={80} />
+      <div className="mapa-chefe-textos">
+        <p className="pixel mapa-chefe-selo">Chefe da unidade {romano}</p>
+        <p className="mapa-chefe-nome">{chefe.nome}</p>
+        <p className="mapa-chefe-explica">
+          {derrotado
+            ? chefe.situacao === 'confirmada'
+              ? `Derrotado! Você ganhou ${XP_DO_CHEFE} XP e a medalha Chefe Derrotado.`
+              : `Derrotado! ${XP_DO_CHEFE} XP a confirmar pelo professor.`
+            : chefe.liberado
+              ? `Vença o desafio da unidade: acerte todos os testes para derrotá-lo e ganhar ${XP_DO_CHEFE} XP.`
+              : 'Bloqueado. O chefe aparece quando o professor liberar o desafio da unidade.'}
+        </p>
+      </div>
+      {chefe.liberado && chefe.exercicioId !== null ? (
+        <Link
+          to={`/exercicio/${chefe.exercicioId}`}
+          className={`botao${derrotado ? '' : ' botao-primario'} mapa-chefe-acao`}
+          aria-label={`${derrotado ? 'Ver o desafio de' : 'Enfrentar'} ${chefe.nome}`}
+        >
+          {derrotado ? 'Ver o desafio' : 'Enfrentar'}
+        </Link>
+      ) : (
+        <span className="mapa-aula-cadeado mapa-chefe-acao">
+          <Cadeado />
+          bloqueado
+        </span>
+      )}
+    </div>
   )
 }
 
