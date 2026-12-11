@@ -22,6 +22,8 @@ import {
   type Estado,
 } from '../../lib/cacaBugs'
 import type { FaseExtra, NivelDoJogo, Sorteio } from '../../lib/jogos'
+import { MONSTROS_DO_CENARIO, PALETA_MONSTROS, QUADRO_DO_MONSTRO } from '../../lib/pixelArt/cenas/monstrosCacaBugs'
+import { spriteDaGrade } from '../../lib/pixelArt/cenas/spritesPixelwright'
 
 interface Props {
   nivel: NivelDoJogo
@@ -208,6 +210,7 @@ export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.ran
     const arte: Arte = { fundo: null, fase: null, longe: null, meio: null, frente: null, escada: null, esgoto: null, tocha: null, chefe: null }
     const camera = { atual: 0, pronta: false }
     const tema = fase ?? TEMA_DO_NIVEL[nivel]
+    const monstroDoTema = MONSTROS_DO_CENARIO[tema]
     carregar(`${BASE}fundo.png`, (i) => (arte.fundo = i))
     carregar(`${BASE}${tema}/mundo.png`, (i) => (arte.fase = i))
     carregar(`${BASE}${tema}/fundo.png`, (i) => (arte.longe = i))
@@ -317,7 +320,11 @@ export function CacaBugs({ nivel, fase, aoTerminar, escolhas, sorteio = Math.ran
       for (const m of e.monstros) {
         const mx = m.x - cam
         if (mx < -40 || mx > LARGURA + 40) continue
-        desenhar(c, figuraPixels(m.figura), mx - 16, m.y - 30, 2)
+        if (monstroDoTema) {
+          // monstro próprio do cenário (Pixelwright, 24×24): dois quadros, cada monstro no seu ritmo
+          const q = Math.floor(e.tempo / QUADRO_DO_MONSTRO + m.id) % 2
+          c.drawImage(spriteDaGrade(monstroDoTema[q]!, PALETA_MONSTROS), Math.round(mx) - 12, m.y - 23)
+        } else desenhar(c, figuraPixels(m.figura), mx - 16, m.y - 30, 2)
         c.font = 'bold 7px monospace'
         const largura = c.measureText(m.texto).width + 6
         c.fillStyle = '#0a0a1e'

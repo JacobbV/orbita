@@ -84,6 +84,19 @@ function montarCenario() {
 const CENARIO = montarCenario()
 export const PLATAFORMAS: readonly Plataforma[] = CENARIO.plataformas
 export const ESCADAS: readonly Escada[] = CENARIO.escadas
+/**
+ * Onde o herói pode pisar: as plataformas e também a ponta de cada escada (degrau de cima e,
+ * quando a escada não chega ao chão, o de baixo). Algumas escadas terminam a poucos pixels da
+ * borda da plataforma; sem esse degrau, quem saía da escada caía no vão.
+ */
+export const PISOS: readonly Plataforma[] = [
+  ...PLATAFORMAS,
+  ...ESCADAS.flatMap((l) => {
+    const pontas = [{ x0: l.x0, x1: l.x1, y: l.cima }]
+    if (l.baixo < CHAO) pontas.push({ x0: l.x0, x1: l.x1, y: l.baixo })
+    return pontas
+  }),
+]
 
 export interface ItemDoChao {
   tipo: 'coracao' | 'estrela'
@@ -342,14 +355,14 @@ export function passo(e: Estado, ent: Entrada, dt: number, nivel: NivelDoJogo, s
     if (e.y >= escada.baixo && quer > 0) e.escalando = false
   } else {
     e.x = Math.max(minimo, Math.min(maximo, e.x + e.vx * VELOCIDADE * dt))
-    const apoiado = e.y >= CHAO || PLATAFORMAS.some((p) => Math.abs(e.y - p.y) < 0.6 && e.x >= p.x0 - 4 && e.x <= p.x1 + 4)
+    const apoiado = e.y >= CHAO || PISOS.some((p) => Math.abs(e.y - p.y) < 0.6 && e.x >= p.x0 - 4 && e.x <= p.x1 + 4)
     if (ent.pulo && apoiado && !escada) e.vy = PULO
     const antes = e.y
     e.vy += GRAVIDADE * dt
     e.y = Math.min(CHAO, e.y + e.vy * dt)
     // as plataformas seguram por cima (dá para atravessar subindo)
     if (e.vy >= 0) {
-      for (const p of PLATAFORMAS) {
+      for (const p of PISOS) {
         if (e.x >= p.x0 - 4 && e.x <= p.x1 + 4 && antes <= p.y + 0.01 && e.y >= p.y) {
           e.y = p.y
           e.vy = 0
