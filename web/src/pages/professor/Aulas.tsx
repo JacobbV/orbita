@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Aviso } from '../../components/Aviso'
 import { ApostilasDasUnidades } from './ApostilasDasUnidades'
+import { ChefeDaUnidade } from './ChefeDaUnidade'
+import { carregarChefes, type ChefeDoPainel } from '../../lib/chefes'
 import { Carregando } from '../../components/Carregando'
 import { nomeTurno } from '../../lib/api'
 import { mensagemDeErro } from '../../lib/erros'
@@ -45,6 +47,8 @@ export function Aulas() {
   const [params, setParams] = useSearchParams()
   const [ofertas, setOfertas] = useState<OfertaDoPainel[] | null>(null)
   const [unidades, setUnidades] = useState<UnidadeDoPainel[] | null>(null)
+  // Chefes por unidade na turma escolhida. Null = não carregou (o bloco do chefe some).
+  const [chefes, setChefes] = useState<Map<number, ChefeDoPainel> | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [recado, setRecado] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -78,6 +82,13 @@ export function Aulas() {
       })
       .catch((e: unknown) => {
         if (ativo) setErro(mensagemDeErro(e))
+      })
+    carregarChefes(oferta.id)
+      .then((c) => {
+        if (ativo) setChefes(c)
+      })
+      .catch(() => {
+        if (ativo) setChefes(null)
       })
     return () => {
       ativo = false
@@ -178,6 +189,7 @@ export function Aulas() {
                 oferta={oferta}
                 totalUnidades={unidades.length}
                 aberta={idsAbertos.has(u.id)}
+                chefes={chefes}
                 aoAlternar={() => alternar(u.id)}
                 ocupado={ocupado}
                 executar={executar}
@@ -204,6 +216,7 @@ function CartaoUnidade({
   oferta,
   totalUnidades,
   aberta,
+  chefes,
   aoAlternar,
   ocupado,
   executar,
@@ -212,6 +225,7 @@ function CartaoUnidade({
   oferta: OfertaDoPainel
   totalUnidades: number
   aberta: boolean
+  chefes: Map<number, ChefeDoPainel> | null
   aoAlternar: () => void
   ocupado: boolean
   executar: Executar
@@ -335,6 +349,18 @@ function CartaoUnidade({
                   <ItemAula key={a.id} aula={a} romano={romano} oferta={oferta} ocupado={ocupado} executar={executar} />
                 ))}
               </ol>
+            )}
+
+            {chefes && (
+              <ChefeDaUnidade
+                unidadeId={unidade.id}
+                numero={unidade.numero}
+                romano={romano}
+                chefe={chefes.get(unidade.id)}
+                oferta={oferta}
+                ocupado={ocupado}
+                executar={executar}
+              />
             )}
 
             <FormNovo
