@@ -106,3 +106,97 @@ export async function liberarChefe(ofertaId: number, chefeId: number, liberar: b
   })
   if (error) throw error
 }
+
+// ---------------------------------------------------------------------------
+// Lado do aluno: o chefe no mapa e na tela de luta
+// ---------------------------------------------------------------------------
+
+/** Situação da derrota: "retirada" = a reconferência não conferiu. */
+export type SituacaoDaDerrota = 'nenhuma' | 'a_confirmar' | 'confirmada' | 'retirada'
+
+export interface ChefeDoAluno {
+  id: number
+  unidadeId: number
+  nome: string
+  /** Só vem quando o chefe está ligado na turma (ou no Modo Ninja). */
+  exercicioId: number | null
+  liberado: boolean
+  situacao: SituacaoDaDerrota
+}
+
+export const XP_DO_CHEFE = 100
+
+/** O chefe conta como vencido (a confirmar ou confirmado)? */
+export function venceu(situacao: SituacaoDaDerrota): boolean {
+  return situacao === 'a_confirmar' || situacao === 'confirmada'
+}
+
+/** Vida do chefe, de 0 a 1: cada teste certo tira um pedaço. Sem teste rodado, vida cheia. */
+export function vidaDoChefe(certos: number | null, total: number): number {
+  if (certos === null || total <= 0) return 1
+  return Math.max(0, Math.min(1, (total - certos) / total))
+}
+
+async function minhasDerrotas(ids: number[]): Promise<Map<number, SituacaoDaDerrota>> {
+  const mapa = new Map<number, SituacaoDaDerrota>()
+  if (ids.length === 0) return mapa
+  // A RLS só devolve as derrotas do próprio aluno.
+  const { data, error } = await supabase().from('chefes_derrotados').select('chefe_id, situacao').in('chefe_id', ids)
+  if (error) throw error
+  for (const d of data ?? []) mapa.set(d.chefe_id, d.situacao as SituacaoDaDerrota)
+  return mapa
+}
+
+/**
+ * Chefes das unidades de uma disciplina para o aluno da turma (oferta).
+ * No Modo Ninja (professor), todo chefe com desafio aparece ligado e sem derrota.
+ */
+export async function chefesDaDisciplina(
+  ofertaId: number,
+  unidadeIds: number[],
+  ninja = false,
+): Promise<Map<number, ChefeDoAluno>> {
+  const mapa = new Map<number, ChefeDoAluno>()
+  if (unidadeIds.length === 0) return mapa
+  const { data: chefes, error } = await supabase()
+    .from('chefes')
+    .select('id, unidade_id, nome, exercicio_id')
+    .in('unidade_id', unidadeIds)
+  if (error) throw error
+  if (!chefes || chefes.length === 0) return mapa
+  const ids = chefes.map((c) => c.id)
+  let ligados = new Set<number>()
+  let derrotas = new Map<number, SituacaoDaDerrota>()
+  if (!ninja) {
+    const { data: lib, error: erroLib } = await supabase()
+      .from('chefes_liberados')
+      .select('chefe_id')
+      .eq('turma_disciplina_id', ofertaId)
+      .in('chefe_id', ids)
+    if (erroLib) throw erroLib
+    ligados = new Set((lib ?? []).map((l) => l.chefe_id))
+    derrotas = await minhasDerrotas(ids)
+  }
+  for (const c of chefes) {
+    const liberado = ninja ? c.exercicio_id !== null : ligados.has(c.id)
+    mapa.set(c.unidade_id, {
+      id: c.id,
+      unidadeId: c.unidade_id,
+      nome: c.nome,
+      exercicioId: liberado ? c.exercicio_id : null,
+      liberado,
+      situacao: derrotas.get(c.id) ?? 'nenhuma',
+    })
+  }
+  return mapa
+}
+
+/** O chefe cujo desafio é este exercício, se houver (para a tela de luta). */
+export async function chefeDoExercicio(exercicioId: number, ninja = false): Promise<{ nome: string; situacao: SituacaoDaDerrota } | null> {
+  const { data, error } = await supabase().from('chefes').select('id, nome').eq('exercicio_id', exercicioId).limit(1)
+  if (error) throw error
+  const chefe = data?.[0]
+  if (!chefe) return null
+  const situacao = ninja ? 'nenhuma' : ((await minhasDerrotas([chefe.id])).get(chefe.id) ?? 'nenhuma')
+  return { nome: chefe.nome, situacao }
+}
