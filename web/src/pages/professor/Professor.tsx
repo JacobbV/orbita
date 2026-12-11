@@ -8,6 +8,7 @@ import { Entregas } from './Entregas'
 import { Loja } from './Loja'
 import { Pedidos } from './Pedidos'
 import { Provas } from './Provas'
+import { Recados } from './Recados'
 import { Turmas } from './Turmas'
 import { VisaoDosExercicios } from './VisaoDosExercicios'
 import './Professor.css'
@@ -19,6 +20,7 @@ const ABAS = [
   { id: 'turmas', rotulo: 'Turmas' },
   { id: 'entregas', rotulo: 'Entregas' },
   { id: 'provas', rotulo: 'Provas' },
+  { id: 'recados', rotulo: 'Recados' },
   { id: 'loja', rotulo: 'Loja' },
 ] as const
 
@@ -62,6 +64,7 @@ export function Professor() {
       {aba === 'turmas' && <Turmas />}
       {aba === 'entregas' && <Entregas />}
       {aba === 'provas' && <Provas />}
+      {aba === 'recados' && <Recados />}
       {aba === 'loja' && <Loja />}
     </div>
   )

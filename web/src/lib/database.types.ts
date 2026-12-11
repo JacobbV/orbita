@@ -155,6 +155,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"recados": {
+                  Row: {
+                    "aluno_id": string,"assunto": string,"criado_em": string,"id": number,"resposta": string | null,"resposta_lida": boolean,"respondido_em": string | null,"texto": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aluno_id": string,"assunto": string,"criado_em"?: string,"id"?: never,"resposta"?: string | null,"resposta_lida"?: boolean,"respondido_em"?: string | null,"texto": string
+                  }
+                  Update: {
+                    "aluno_id"?: string,"assunto"?: string,"criado_em"?: string,"id"?: never,"resposta"?: string | null,"resposta_lida"?: boolean,"respondido_em"?: string | null,"texto"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recados_aluno_id_fkey"
+      columns: ["aluno_id"]
+isOneToOne: false
+      referencedRelation: "perfis"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cadeiras_escola": {
                   Row: {
                     "aluno_id": string,"assento": string,"marcada_em": string,"sala": string
@@ -877,6 +897,26 @@ isOneToOne: false
                            },
 "aprovar_todos":
 { Args: { "p_turma_disciplina_id": number }; Returns: number
+                           },
+"enviar_recado":
+{ Args: { "p_assunto": string,"p_texto": string }; Returns: number
+                           },
+"horario_de_atendimento":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"marcar_respostas_lidas":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"recados_do_professor":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "aluno_id": string,"apelido": string,"assunto": string,"criado_em": string,"id": number,"nome": string,"respondido_em": string,"resposta": string,"texto": string,"turmas": string
+            }[]
+                           },
+"responder_recado":
+{ Args: { "p_id": number,"p_resposta": string }; Returns: undefined
+                           },
+"salvar_horario_de_atendimento":
+{ Args: { "p_texto": string }; Returns: undefined
                            },
 "cadeiras_ocupadas":
 { Args: Record<PropertyKey, never>; Returns: {
