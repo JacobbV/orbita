@@ -58,7 +58,7 @@ PRs #8, #9 e #10 no ar em 22/11.
 - [x] Painel do professor: boneco do professor na ponte dos alunos, XP da turma e XP por participação (1 a 100 por vez, com motivo).
 - [x] Medalhas na tela: arte própria em pixel art, últimas ganhas na ponte e página com as ganhas e as que faltam.
 - [x] 20 tipos de medalha: estudo (redondas), código (losango), especiais (escudo) e a série da cobra para Python (Cobrinha, Ninho de Cobras, Cobra Criada, Encantador de Serpentes).
-- [ ] Ideia: medalhas de outras linguagens, HTML e CSS (pensar depois).
+- [x] Medalhas de outras linguagens (29 no total): série do vaga-lume para JavaScript (Vaga-lume, Pote de Vaga-lumes, Lanterna Viva, Noite de Vaga-lumes), série do joão-de-barro para HTML e CSS (João-de-barro, Casa de Barro, Mestre de Obras, Casa Pintada) e Poliglota (acertou nas 3 linguagens).
 - [x] Arte original em pixel art aprovada (46 peças, aluno e professor).
 - [x] Laboratório: editor de código e botões Rodar e Testar em Python, no navegador.
 - [x] Laboratório: professor cria, edita e remove exercícios no painel, com testes visíveis, ocultos e secretos e saídas preenchidas pela solução.
