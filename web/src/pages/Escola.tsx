@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RecadosDaCoped } from '../components/RecadosDaCoped'
 import { SalaDaTurma } from '../components/SalaDaTurma'
 import { aplicarLuzesDaEscola } from '../lib/pixelArt/cenas/escola'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
 import { Carregando } from '../components/Carregando'
 import { ALTURA_MAPA, LARGURA_MAPA, TILE, desenharAndar, salasDo, type Andar, type Sala } from '../arte/escola'
+import { cantinhoNoPonto, cantinhoPerto, desenharCantinhos, type Cantinho } from '../arte/escola-cantinhos'
 import { corDaSala, desenharPlacas, nomeNoMapa } from '../arte/escola-placas'
 import { coresDoMini, miniBonecoPixels, type CoresMini, type Direcao } from '../arte/escola-boneco'
 import type { Escolhas } from '../arte/avatar'
@@ -89,6 +90,12 @@ function pintarAndar(andar: Andar): HTMLCanvasElement {
       ctx.fillStyle = cor
       ctx.fillRect(x, y, w, h)
     })
+    if (andar === 'terreo') {
+      desenharCantinhos((x, y, w, h, cor) => {
+        ctx.fillStyle = cor
+        ctx.fillRect(x, y, w, h)
+      })
+    }
     aplicarLuzesDaEscola(ctx, andar)
     desenharPlacas(ctx, andar)
   }
@@ -173,6 +180,12 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
   const naEscada = useRef(false)
   const escala = useRef(2)
   const [sala, setSala] = useState<Sala | null>(null)
+  const [cantinho, setCantinho] = useState<Cantinho | null>(null)
+  const navegar = useNavigate()
+  const abrirCantinho = useRef<(c: Cantinho) => void>(() => {})
+  useEffect(() => {
+    abrirCantinho.current = (c) => navegar(`/jogos?jogo=${c.rota}`)
+  }, [navegar])
   const [andarAtual, setAndarAtual] = useState<Andar>('terreo')
   const [telaCheia, setTelaCheia] = useState(false)
   const [sentado, setSentado] = useState(false)
@@ -326,6 +339,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     let passoTempo = 0
     let ultimo = performance.now()
     let anterior = ''
+    let cantinhoAnterior = ''
     const ultimoEnvio = { texto: '', quando: 0, parado: true }
     const minhasCores = coresDoMini(escolhas)
 
@@ -412,6 +426,12 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
       if (id !== anterior) {
         anterior = id
         setSala(s ?? null)
+      }
+      const c = j.andar === 'terreo' && !j.sentado ? cantinhoPerto(j.x, j.y) : undefined
+      const idCantinho = c?.id ?? ''
+      if (idCantinho !== cantinhoAnterior) {
+        cantinhoAnterior = idCantinho
+        setCantinho(c ?? null)
       }
 
       // câmera
@@ -598,11 +618,12 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
           setSentado(false)
         } else {
           const lugar = assentoPerto(j.andar, j.x, j.y)
+          const jogo = j.andar === 'terreo' ? cantinhoPerto(j.x, j.y) : undefined
           if (lugar) {
             jogador.current = sentar(j, lugar)
             rota.current = []
             setSentado(true)
-          }
+          } else if (jogo) abrirCantinho.current(jogo)
         }
         ev.preventDefault()
         return
@@ -646,10 +667,11 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
       return
     }
     const cadeira = assentoPerto(j.andar, mx, my, 12)
+    const jogo = j.andar === 'terreo' ? cantinhoNoPonto(mx, my) : undefined
     if (j.sentado) jogador.current = { andar: j.andar, x: j.x, y: j.y, direcao: j.direcao }
     setSentado(false)
     const base = jogador.current
-    const destino: [number, number] = cadeira ? tileDoPonto(cadeira.x, cadeira.y) : alvo
+    const destino: [number, number] = cadeira ? tileDoPonto(cadeira.x, cadeira.y) : jogo ? [jogo.acesso[0], jogo.acesso[1]] : alvo
     const rotaNova = caminho(base.andar, tileDoPonto(base.x, base.y), destino)
     if (rotaNova) {
       rota.current = rotaNova
@@ -904,7 +926,18 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
           aoFechar={() => setChatAberto(false)}
         />
       )}
-      <PainelDaSala sala={sala} disciplinas={disciplinas} professor={professor} transmitindoId={transmitindo?.sala === sala?.id ? transmitindo?.aulaId ?? null : null} aoTransmitir={alternarTransmissao} />
+      {cantinho && !sentado ? (
+        <section className="escola-painel cartao" aria-live="polite">
+          <p className="pixel escola-selo">Pátio de jogos</p>
+          <h2>{cantinho.nome}</h2>
+          <p>{cantinho.id === 'impostor' ? 'Entre na nave e descubra quem é o impostor.' : 'Toque em jogar (ou aperte E) para abrir o jogo em tela cheia. Ao sair, você volta para cá.'}</p>
+          <button type="button" className="botao botao-primario" onClick={() => abrirCantinho.current(cantinho)}>
+            Jogar
+          </button>
+        </section>
+      ) : (
+        <PainelDaSala sala={sala} disciplinas={disciplinas} professor={professor} transmitindoId={transmitindo?.sala === sala?.id ? transmitindo?.aulaId ?? null : null} aoTransmitir={alternarTransmissao} />
+      )}
       </div>
     </div>
   )

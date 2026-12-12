@@ -1,3 +1,4 @@
+import { CANTINHOS } from '../arte/escola-cantinhos'
 import {
   ALTURA_MAPA,
   ESCADAS,
@@ -77,6 +78,9 @@ for (const andarDaSala of ['terreo', 'superior'] as const) {
     ASSENTOS[andarDaSala].push(...l.assentos)
   }
 }
+
+// Os cantinhos de jogos do pátio barram o boneco como os móveis.
+for (const c of CANTINHOS) SOLIDOS.terreo.push([...c.rect])
 
 // A cadeira atrás do birô é só do professor.
 let professorNaEscola = false
