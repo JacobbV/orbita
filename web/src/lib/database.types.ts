@@ -1052,6 +1052,11 @@ isOneToOne: false
               "andar": string,"apelido": string,"direcao": string,"escolhas": Json,"id": string,"sentado": boolean,"x": number,"y": number
             }[]
                            },
+"colegas_da_turma":
+{ Args: { "p_turma_disciplina_id": number }; Returns: {
+              "apelido": string,"eh_voce": boolean,"escolhas": Json,"patente": string
+            }[]
+                           },
 "comecar_prova":
 { Args: { "p_prova_id": number }; Returns: string
                            },

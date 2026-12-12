@@ -210,6 +210,7 @@ export type AcaoDaSala =
   | { tipo: 'exercicios'; titulo: string }
   | { tipo: 'link'; titulo: string; para: string; rotulo: string }
   | { tipo: 'recados'; titulo: string }
+  | { tipo: 'turma'; titulo: string }
   | { tipo: 'nada'; texto: string }
 
 export function acaoDaSala(sala: Sala): AcaoDaSala {
@@ -228,7 +229,7 @@ export function acaoDaSala(sala: Sala): AcaoDaSala {
     case 'coordenacao':
       return sala.id === 'coped'
         ? { tipo: 'recados', titulo: 'Falar com o professor' }
-        : { tipo: 'link', titulo: 'Coordenação de informática', para: '/hangar', rotulo: 'Ir para o Hangar' }
+        : { tipo: 'turma', titulo: 'Sala da turma' }
     default:
       return { tipo: 'nada', texto: 'Aqui não tem nada por enquanto.' }
   }

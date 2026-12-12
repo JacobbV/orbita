@@ -113,6 +113,16 @@ const MENSAGENS_DO_BANCO = [
   'Por segurança, não mande telefone, e-mail, links ou @ de redes sociais.',
   'Mensagem não encontrada.',
   'Você ainda não foi aprovado em uma turma.',
+  'Recado é para os alunos mandarem ao professor.',
+  'Escolha o assunto do recado.',
+  'Escreva o recado antes de enviar.',
+  'O recado pode ter no máximo 300 letras.',
+  'Você já mandou 5 recados hoje. Tente de novo amanhã.',
+  'A resposta precisa ter de 1 a 600 letras.',
+  'Recado não encontrado.',
+  'O horário pode ter no máximo 200 letras.',
+  'Você só vê a sala da sua turma.',
+  'Entre na sua conta para ver a sala da turma.',
 ]
 
 // Mensagens do banco com números no meio (passam inteiras).
