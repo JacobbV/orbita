@@ -483,3 +483,56 @@
   border-radius: var(--raio-pequeno);
   color: var(--texto-suave);
 }
+
+/* Luta contra o chefe da unidade */
+
+.exercicio-chefe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 2px solid color-mix(in srgb, var(--plasma) 55%, var(--borda));
+  background: color-mix(in srgb, var(--plasma) 8%, var(--casco));
+  text-align: center;
+}
+
+.exercicio-chefe-derrotado {
+  border-color: color-mix(in srgb, var(--estrela) 60%, var(--borda));
+  background: color-mix(in srgb, var(--estrela) 7%, var(--casco));
+}
+
+.exercicio-chefe-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.exercicio-chefe-selo {
+  font-size: 0.625rem;
+  color: var(--plasma);
+}
+
+.exercicio-chefe-derrotado .exercicio-chefe-selo {
+  color: var(--estrela);
+}
+
+.exercicio-chefe h2 {
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.exercicio-chefe-texto {
+  font-size: 0.9375rem;
+  color: var(--texto-suave);
+}
+
+@media (min-width: 600px) {
+  .exercicio-chefe {
+    flex-direction: row;
+    text-align: left;
+  }
+}

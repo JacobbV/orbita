@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
 import { Carregando } from '../components/Carregando'
+import { SpriteDoChefe, VidaDoChefe } from '../components/Chefe'
+import { chefeDoExercicio, venceu, vidaDoChefe, XP_DO_CHEFE, type SituacaoDaDerrota } from '../lib/chefes'
 import { CaixaDoEnunciado } from '../components/CaixaDoEnunciado'
 import { modoDoExercicio, saidaConfere, valoresConferidos, type TesteDoAluno } from '../lab/correcao'
 import { diferencaDoTeste } from '../lab/diferenca'
@@ -71,6 +73,8 @@ export function Exercicio() {
   const [dicasAbertas, setDicasAbertas] = useState(0)
   // Linha do último erro, marcada no editor até o código mudar.
   const [erroNaLinha, setErroNaLinha] = useState<{ linha: number } | null>(null)
+  // Desafio do chefe da unidade: o mesmo exercício, com a luta em cima.
+  const [chefe, setChefe] = useState<{ nome: string; situacao: SituacaoDaDerrota } | null>(null)
   const executor = useRef<Executor | null>(null)
   const ehAluno = perfil?.papel === 'aluno'
   const ninja = useModoNinja().ativo
@@ -95,6 +99,20 @@ export function Exercicio() {
   }, [id])
 
   useEffect(() => () => executor.current?.encerrar(), [])
+
+  useEffect(() => {
+    let ativo = true
+    // O chefe é um extra: se falhar, o exercício abre normal.
+    chefeDoExercicio(Number(id), ninja).then(
+      (c) => {
+        if (ativo) setChefe(c)
+      },
+      () => {},
+    )
+    return () => {
+      ativo = false
+    }
+  }, [id, ninja])
 
   useEffect(() => {
     if (!ehAluno || !perfil) return
@@ -254,6 +272,7 @@ export function Exercicio() {
         texto: `Entrega ${tentativa} enviada: ${acertos} de ${lista.length} testes certos.${xpTexto}`,
       })
       setEntregas(await minhasEntregas(exercicio.id, perfil.id).catch(() => entregas))
+      if (chefe) setChefe(await chefeDoExercicio(exercicio.id).catch(() => chefe))
     } catch (e) {
       setAvisoEntrega({ tipo: 'erro', texto: mensagemDeErro(e) })
     } finally {
@@ -279,6 +298,17 @@ export function Exercicio() {
       <Link to={voltarPara} className="exercicio-voltar">
         ← Voltar
       </Link>
+
+      {chefe && (
+        <LutaDoChefe
+          nome={chefe.nome}
+          situacao={chefe.situacao}
+          certos={resultados ? certos : null}
+          total={resultados?.length ?? testes.length}
+          golpe={resultados}
+          ninja={ninja}
+        />
+      )}
 
       <header className="cartao exercicio-topo">
         <p className="pixel exercicio-selo">
@@ -463,6 +493,58 @@ export function Exercicio() {
 }
 
 const formatoData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+/** Faixa da luta: o chefe perde vida a cada teste certo e cai quando a entrega acerta tudo. */
+function LutaDoChefe({
+  nome,
+  situacao,
+  certos,
+  total,
+  golpe,
+  ninja,
+}: {
+  nome: string
+  situacao: SituacaoDaDerrota
+  certos: number | null
+  total: number
+  golpe: unknown
+  ninja: boolean
+}) {
+  const derrotado = venceu(situacao)
+  const vida = derrotado ? 0 : vidaDoChefe(certos, total)
+  // Cada rodada nova de testes com algum acerto faz o chefe tremer de novo.
+  const [rodadas, setRodadas] = useState(0)
+  const ultimoGolpe = useRef<unknown>(null)
+  useEffect(() => {
+    if (golpe && golpe !== ultimoGolpe.current && (certos ?? 0) > 0) setRodadas((n) => n + 1)
+    ultimoGolpe.current = golpe
+  }, [golpe, certos])
+  const estado = derrotado ? 'derrotado' : rodadas > 0 ? 'apanhando' : 'pronto'
+  const texto = derrotado
+    ? situacao === 'confirmada'
+      ? `Derrotado! Você ganhou ${XP_DO_CHEFE} XP e a medalha Chefe Derrotado.`
+      : `Derrotado! ${XP_DO_CHEFE} XP e a medalha Chefe Derrotado, a confirmar pelo professor.`
+    : situacao === 'retirada'
+      ? 'A vitória não foi confirmada pelo professor. Fale com ele para tentar de novo.'
+      : vida === 0
+        ? 'O chefe está no chão! Entregue o código para vencer de vez.'
+        : ninja
+          ? 'Treino do Modo Ninja: a luta é a mesma, mas nada é registrado.'
+          : `Cada teste certo tira vida do chefe. Acerte todos e entregue para derrotá-lo e ganhar ${XP_DO_CHEFE} XP.`
+  return (
+    <section className={`cartao exercicio-chefe${derrotado ? ' exercicio-chefe-derrotado' : ''}`} aria-labelledby="exercicio-chefe-nome">
+      <SpriteDoChefe key={rodadas} estado={estado} tamanho={96} />
+      <div className="exercicio-chefe-textos">
+        <p className="pixel exercicio-chefe-selo">Chefe da unidade</p>
+        <h2 id="exercicio-chefe-nome">{nome}</h2>
+        <VidaDoChefe vida={vida} nome={nome} />
+        <p className="exercicio-chefe-texto" role="status">
+          {texto}
+        </p>
+      </div>
+    </section>
+  )
+}
 
 function SuasEntregas({ entregas }: { entregas: EntregaDoAluno[] }) {
   return (

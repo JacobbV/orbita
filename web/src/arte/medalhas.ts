@@ -42,6 +42,7 @@ const ICONES = {
   coroa: ['..##..', '..##..', '......', '##..##', '##..##', '......'],
   joia: ['.####.', '#.##.#', '######', '.####.', '..##..', '......'],
   chaves: ['.#..#.', '.#..#.', '#....#', '.#..#.', '.#..#.', '......'],
+  espada: ['....##', '...###', '#.###.', '.###..', '.##...', '#.#...'],
 } as const
 
 /** Formato do medalhão: redondo (estudo), losango (código) ou escudo (especiais). */
@@ -83,6 +84,7 @@ const ESTILOS: Record<string, Estilo> = {
   'estrela-em-ascensao': { formato: 'escudo', fita: ['#818cf8', '#4338ca'], metal: ['#3730a3', '#a5b4fc', '#eef2ff'], icone: '#1e1b4b', desenho: ICONES.foguete },
   poliglota: { formato: 'escudo', fita: ['#fbbf24', '#7c3aed'], metal: ['#4c1d95', '#ddd6fe', '#f5f3ff'], icone: '#2e1065', desenho: ICONES.chaves },
   colecionador: { formato: 'escudo', fita: ['#34d399', '#047857'], metal: ['#065f46', '#6ee7b7', '#ecfdf5'], icone: '#022c22', desenho: ICONES.joia },
+  'chefe-derrotado': { formato: 'escudo', fita: ['#f87171', '#7f1d1d'], metal: ['#475569', '#cbd5e1', '#f8fafc'], icone: '#0f172a', desenho: ICONES.espada },
 }
 
 /**

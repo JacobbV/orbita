@@ -1,7 +1,7 @@
 // Chefão olho roxo desenhado à mão no Pixelwright (32×32), sem imagem gerada por IA.
 import type { Contexto } from '../canvas'
 
-const CORES: Record<string, string> = {
+export const CORES_DO_CHEFE: Record<string, string> = {
   a: '#1d1922',
   c: '#4a2a8a',
   d: '#7a4ac8',
@@ -12,7 +12,7 @@ const CORES: Record<string, string> = {
   l: '#ffffff',
 }
 
-const LINHAS = [
+export const LINHAS_DO_CHEFE = [
   '................................',
   '................................',
   '................................',
@@ -56,9 +56,9 @@ export function spriteDoChefe(): HTMLCanvasElement {
   cv.width = 32
   cv.height = 32
   const c = cv.getContext('2d') as Contexto
-  LINHAS.forEach((linha, y) =>
+  LINHAS_DO_CHEFE.forEach((linha, y) =>
     [...linha].forEach((ch, x) => {
-      const cor = CORES[ch]
+      const cor = CORES_DO_CHEFE[ch]
       if (!cor) return
       c.fillStyle = cor
       c.fillRect(x, y, 1, 1)
