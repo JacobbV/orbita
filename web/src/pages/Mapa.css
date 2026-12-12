@@ -266,3 +266,70 @@
     transition: box-shadow 0.3s;
   }
 }
+
+/* Chefe da unidade, no fim da lista de aulas */
+
+.mapa-chefe {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 2px dashed color-mix(in srgb, var(--plasma) 60%, var(--borda));
+  border-radius: var(--raio-pequeno);
+  background: color-mix(in srgb, var(--plasma) 7%, var(--espaco));
+}
+
+.mapa-chefe-bloqueado {
+  border-color: var(--borda);
+  background: var(--espaco);
+}
+
+.mapa-chefe-derrotado {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--estrela) 60%, var(--borda));
+  background: color-mix(in srgb, var(--estrela) 6%, var(--espaco));
+}
+
+.mapa-chefe-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mapa-chefe-selo {
+  font-size: 0.625rem;
+  color: var(--plasma);
+}
+
+.mapa-chefe-derrotado .mapa-chefe-selo {
+  color: var(--estrela);
+}
+
+.mapa-chefe-nome {
+  font-weight: 700;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.mapa-chefe-explica {
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}
+
+.mapa-chefe-acao {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+@media (min-width: 600px) {
+  .mapa-chefe {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .mapa-chefe-acao {
+    grid-column: auto;
+  }
+}

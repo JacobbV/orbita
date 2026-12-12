@@ -1,0 +1,73 @@
+/* Chefe da unidade: sprite e barra de vida */
+
+.chefe-sprite {
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.chefe-sprite-pronto {
+  animation: chefe-flutuar 2.4s ease-in-out infinite;
+}
+
+.chefe-sprite-apanhando {
+  animation: chefe-apanhar 0.45s steps(4) 2;
+}
+
+.chefe-sprite-bloqueado {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.chefe-sprite-derrotado {
+  filter: grayscale(0.85) brightness(0.7);
+  transform: rotate(90deg) translateX(18%);
+  animation: chefe-cair 0.8s steps(6) 1;
+}
+
+@keyframes chefe-flutuar {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes chefe-apanhar {
+  25% {
+    transform: translateX(-4px);
+    filter: brightness(1.8);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes chefe-cair {
+  from {
+    transform: none;
+    filter: brightness(2);
+  }
+}
+
+.chefe-vida {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  border: 2px solid var(--borda);
+  border-radius: 2px;
+  background: var(--espaco);
+  overflow: hidden;
+}
+
+.chefe-vida-barra {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--plasma) 0 10px, color-mix(in srgb, var(--plasma) 70%, #000) 10px 12px);
+  transition: width 0.5s steps(8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chefe-sprite,
+  .chefe-vida-barra {
+    animation: none !important;
+    transition: none;
+  }
+}

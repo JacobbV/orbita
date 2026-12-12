@@ -35,7 +35,7 @@ $$;
 
 grant execute on function pg_temp.entrar(text) to authenticated;
 
-select is((select count(*) from public.medalhas), 29::bigint, 'catálogo com 29 medalhas');
+select is((select count(*) from public.medalhas), 30::bigint, 'catálogo com 30 medalhas');
 
 select pg_temp.criar_conta('fb000000-0000-0000-0000-00000000000f', 'docente.medalhas@academico.ifpb.edu.br');
 update public.perfis set papel = 'professor' where id = 'fb000000-0000-0000-0000-00000000000f';
