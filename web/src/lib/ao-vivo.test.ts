@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { lerCores, lerOferta, OFERTA_SUMIU_APOS_MS, podarOfertas, type Oferta } from './ao-vivo'
+import { FORMATO_DA_PARTIDA, lerCores, lerOferta, novaPartida, OFERTA_SUMIU_APOS_MS, podarOfertas, topicoDaPartida, type Oferta } from './ao-vivo'
 
+const ID = '3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f'
 const CORES = { pele: '#d99a6c', cabelo: '#2a1a12', camisa: '#ffffff', calca: '#2a3160', calcado: '#2a2230', longo: false, careca: true, detalhe: null }
 
 describe('Partidas ao vivo (saguão)', () => {
   it('lê ofertas válidas e recusa as estragadas', () => {
-    expect(lerOferta({ id: 'a1', quem: 'u1', apelido: 'Cometa Veloz', jogo: 'futebol', cores: CORES }, 5)).toEqual({ id: 'a1', quem: 'u1', apelido: 'Cometa Veloz', jogo: 'futebol', cores: CORES, visto: 5 })
-    expect(lerOferta({ id: 'a1', quem: 'u1', jogo: 'xadrez' }, 5)).toMatchObject({ apelido: 'Astronauta', cores: null })
+    expect(lerOferta({ id: ID, quem: 'u1', apelido: 'Cometa Veloz', jogo: 'futebol', cores: CORES }, 5)).toEqual({ id: ID, quem: 'u1', apelido: 'Cometa Veloz', jogo: 'futebol', cores: CORES, visto: 5 })
+    expect(lerOferta({ id: ID, quem: 'u1', jogo: 'xadrez' }, 5)).toMatchObject({ apelido: 'Astronauta', cores: null })
     expect(lerOferta(null, 0)).toBeNull()
     expect(lerOferta({ id: 1, quem: 'u1', jogo: 'xadrez' }, 0)).toBeNull()
     expect(lerOferta({ id: 'x'.repeat(70), quem: 'u1', jogo: 'xadrez' }, 0)).toBeNull()
-    expect(lerOferta({ id: 'a1', quem: 'u1', jogo: 'damas' }, 0)).toBeNull()
+    expect(lerOferta({ id: ID, quem: 'u1', jogo: 'damas' }, 0)).toBeNull()
+    // Código fora do formato do canal da partida.
+    expect(lerOferta({ id: 'a1', quem: 'u1', jogo: 'xadrez' }, 0)).toBeNull()
+    expect(lerOferta({ id: ID.toUpperCase(), quem: 'u1', jogo: 'xadrez' }, 0)).toBeNull()
   })
 
   it('só aceita cores em formato #rrggbb', () => {
@@ -26,5 +30,13 @@ describe('Partidas ao vivo (saguão)', () => {
     m.set('b', { id: 'b', quem: 'u2', apelido: 'B', jogo: 'xadrez', cores: null, visto: OFERTA_SUMIU_APOS_MS })
     podarOfertas(m, OFERTA_SUMIU_APOS_MS + 100)
     expect([...m.keys()]).toEqual(['b'])
+  })
+
+  it('cada partida ganha um código sorteado e um canal próprio', () => {
+    const a = novaPartida()
+    const b = novaPartida()
+    expect(a).toMatch(FORMATO_DA_PARTIDA)
+    expect(a).not.toBe(b)
+    expect(topicoDaPartida(a)).toBe(`partida:${a}`)
   })
 })

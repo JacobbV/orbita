@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Escolhas } from '../../arte/avatar'
 import { coresDoMini, type CoresMini } from '../../arte/escola-boneco'
-import type { CanalDosJogos } from '../../lib/ao-vivo'
+import type { CanalDaPartida } from '../../lib/ao-vivo'
 import { avatarPadrao } from '../../lib/avatar'
 import { novoEstado, passo, SEM_ENTRADA, type Entrada, type Estado } from '../../lib/futebol'
 import {
@@ -14,7 +14,7 @@ import {
   type InstantaneoDoJogo,
 } from '../../lib/futebol-ao-vivo'
 import { ALTURA, LARGURA, pintarCampo } from './campoDeFutebol'
-import { Saguao } from './Saguao'
+import { Conectando, Saguao } from './Saguao'
 import { useSaguao, type PartidaAoVivo } from './useSaguao'
 
 interface Props {
@@ -27,11 +27,15 @@ interface Props {
 interface Ouvinte {
   aoEstado: (bruto: unknown) => void
   aoEntrada: (bruto: unknown) => void
-  aoSair: (id: string, quem: string) => void
+  aoSair: () => void
 }
 
 /** Segundos sem notícia do colega até a partida ser dada como perdida. */
 const SILENCIO_MAX = 8
+/** Fotos do campo por segundo que o dono manda (o colega suaviza entre elas). */
+const FOTOS_POR_SEGUNDO = 12
+/** Sem mudar de tecla, o colega manda as teclas de novo só para dizer que está ali. */
+const SINAL_DAS_TECLAS_S = 0.5
 
 /**
  * Futebol ao vivo 3×3 contra um colega. Quem cria o desafio joga de Sol e roda
@@ -48,7 +52,7 @@ export function FutebolAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
     aoLance: () => {},
     aoEstado: (b) => ouvinte.current?.aoEstado(b),
     aoEntrada: (b) => ouvinte.current?.aoEntrada(b),
-    aoSair: (id, quem) => ouvinte.current?.aoSair(id, quem),
+    aoSair: () => ouvinte.current?.aoSair(),
   })
 
   if (!saguao.partida) {
@@ -57,6 +61,7 @@ export function FutebolAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
         nota="Futebol 3 contra 3 com um colega de verdade: cada um comanda o jogador mais perto da bola, e o computador joga com os outros. Quem cria o desafio joga de Sol. Partida ao vivo não vale pontos."
         lista={saguao.lista}
         esperando={saguao.esperando}
+        aviso={saguao.aviso}
         aoCriar={saguao.criar}
         aoCancelar={saguao.cancelar}
         aoAceitar={saguao.aceitar}
@@ -64,6 +69,7 @@ export function FutebolAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
       />
     )
   }
+  if (!saguao.conectado) return <Conectando apelido={saguao.partida.adversario.apelido} aoCancelar={() => saguao.encerrar(true)} />
   return (
     <PartidaDeFutebol
       key={saguao.partida.id}
@@ -88,7 +94,7 @@ function PartidaDeFutebol({
   partida: PartidaAoVivo
   apelido: string
   minhasCores: CoresMini
-  canal: () => CanalDosJogos | null
+  canal: () => CanalDaPartida | null
   registrar: (o: Ouvinte | null) => void
   aoVoltar: (avisar: boolean) => void
 }) {
@@ -120,9 +126,7 @@ function PartidaDeFutebol({
         entradaDoColega.current = bitsParaEntrada(b)
         ultimoSinal.current = performance.now()
       },
-      aoSair: (id, quem) => {
-        if (id === partida.id && quem === partida.adversario.id) setSaiu(true)
-      },
+      aoSair: () => setSaiu(true),
     })
     return () => registrar(null)
   }, [partida, dono, registrar])
@@ -174,16 +178,16 @@ function PartidaDeFutebol({
           passo(e, entrada.current, 1 / 60, 'medio', Math.random, entradaDoColega.current)
           acumulado -= 1 / 60
         }
-        if (desdeEnvio >= 1 / 15) {
+        if (desdeEnvio >= 1 / FOTOS_POR_SEGUNDO) {
           desdeEnvio = 0
-          canal()?.estado(partida.id, criarInstantaneo(e))
+          canal()?.estado(criarInstantaneo(e))
         }
       } else {
         if (alvo.current) aplicarInstantaneo(e, alvo.current, 0.4)
         // Vendo o campo ao contrário, esquerda e direita trocam.
         const bits = entradaParaBits({ ...entrada.current, esquerda: entrada.current.direita, direita: entrada.current.esquerda })
-        if (bits !== ultimosBits || desdeEnvio >= 0.1) {
-          canal()?.entrada(partida.id, bits)
+        if (bits !== ultimosBits || desdeEnvio >= SINAL_DAS_TECLAS_S) {
+          canal()?.entrada(bits)
           ultimosBits = bits
           desdeEnvio = 0
         }
@@ -193,7 +197,7 @@ function PartidaDeFutebol({
       setPlacar((p) => (p.sol === e.sol && p.gelo === e.gelo && p.restante === s && p.aviso === e.aviso && p.fim === e.fim ? p : { sol: e.sol, gelo: e.gelo, restante: s, aviso: e.aviso, fim: e.fim }))
       if (e.fim && dono) {
         // O dono manda o apito final algumas vezes para o colega não perder.
-        for (const espera of [0, 300, 900]) timers.push(setTimeout(() => canal()?.estado(partida.id, criarInstantaneo(e)), espera))
+        for (const espera of [0, 300, 900]) timers.push(setTimeout(() => canal()?.estado(criarInstantaneo(e)), espera))
         return
       }
       if ((performance.now() - ultimoSinal.current) / 1000 > SILENCIO_MAX && !e.fim) {
