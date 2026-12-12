@@ -7,13 +7,15 @@ import {
   relatarCorpo, resumoDoImpostor, retomar, SEM_ENTRADA, tarefaPerto, tarefasFeitasPor, TOTAL_TAREFAS, votar, type Entrada, type Estado,
 } from '../../lib/impostor'
 import type { NivelDoJogo, Sorteio } from '../../lib/jogos'
-import { desenharCenaDoImpostor, TELA_A, TELA_L } from '../../lib/pixelArt/cenas/impostor'
+import { desenharCenaDoImpostor, TELA_A, TELA_L, usarTema, type Tema } from '../../lib/pixelArt/cenas/impostor'
 
 interface Props {
   nivel: NivelDoJogo
   aoTerminar: (pontos: number, resumo: string) => void
   escolhas?: Escolhas
   sorteio?: Sorteio
+  /** Cenário: a nave (padrão) ou a escola do IF (quando vem da escotilha do pátio). */
+  cenario?: Tema
 }
 
 const COLEGAS: CoresMini[] = [
@@ -24,7 +26,8 @@ const COLEGAS: CoresMini[] = [
 ]
 
 /** Impostor na nave: tripulante contra um impostor controlado pelo computador. */
-export function Impostor({ nivel, aoTerminar, escolhas, sorteio = Math.random }: Props) {
+export function Impostor({ nivel, aoTerminar, escolhas, sorteio = Math.random, cenario = 'nave' }: Props) {
+  usarTema(cenario)
   const canvas = useRef<HTMLCanvasElement>(null)
   // O estado da partida é um objeto mutável, criado uma vez e alterado pelas regras.
   const [e] = useState<Estado>(() => novoEstado(sorteio))
