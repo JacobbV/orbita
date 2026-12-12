@@ -1,4 +1,5 @@
 import type { Andar } from '../arte/escola'
+import { CANTINHOS, cantinhoNoPonto, cantinhoPerto } from '../arte/escola-cantinhos'
 import { describe, expect, it } from 'vitest'
 import { ESCADAS, SALAS, TILE, portaDa } from '../arte/escola'
 import {
@@ -254,5 +255,28 @@ describe('quadro de avisos', () => {
     const r = avisosDoQuadro([], lista, agora)
     expect(r.provas.map((p) => [p.id, p.estado])).toEqual([[2, 'aberta'], [1, 'antes']])
     expect(r.atividades).toEqual([])
+  })
+})
+
+describe('cantinhos de jogos do pátio', () => {
+  const centroDoTile = (tx: number, ty: number) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 })
+
+  it.each(CANTINHOS.map((c) => [c.id, c] as const))('%s: dá para chegar andando e o jogo abre de perto', (_id, c) => {
+    const p = centroDoTile(c.acesso[0], c.acesso[1])
+    expect(podeFicarEm('terreo', p.x, p.y)).toBe(true)
+    expect(caminho('terreo', tileDoPonto(INICIO.x, INICIO.y), [c.acesso[0], c.acesso[1]])).not.toBeNull()
+    expect(cantinhoPerto(p.x, p.y)?.id).toBe(c.id)
+  })
+
+  it('o cantinho barra o boneco, e tocar nele é achado pelo ponto', () => {
+    for (const c of CANTINHOS) {
+      const [rx, ry, rw, rh] = c.rect
+      expect(podeFicarEm('terreo', rx + rw / 2, ry + rh / 2), c.id).toBe(false)
+      expect(cantinhoNoPonto(rx + rw / 2, ry + rh / 2)?.id).toBe(c.id)
+    }
+  })
+
+  it('longe de tudo no pátio, nenhum cantinho abre', () => {
+    expect(cantinhoPerto(26 * TILE, 25 * TILE)).toBeUndefined()
   })
 })
