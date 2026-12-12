@@ -73,6 +73,26 @@ describe('Jogos', () => {
     expect(screen.queryByRole('region', { name: 'Caça-bugs' })).not.toBeInTheDocument()
   })
 
+  it('o cantinho do pátio mostra só os jogos dele e leva de volta ao pátio', async () => {
+    abrir('/jogos?jogo=xadrez', ALUNO)
+    expect(await screen.findByRole('region', { name: 'Cantinho do pátio' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Xadrez espacial' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Xadrez ao vivo' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Caça-bugs' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Em destaque' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voltar ao pátio' })).toHaveAttribute('href', '/escola')
+    await userEvent.click(screen.getByRole('button', { name: 'Ver todos os jogos' }))
+    expect(screen.getByRole('region', { name: 'Caça-bugs' })).toBeInTheDocument()
+  })
+
+  it('o cantinho dos passatempos mostra memória, forca e caça-palavras', async () => {
+    abrir('/jogos?jogo=passatempos', ALUNO)
+    expect(await screen.findByRole('region', { name: 'Memória galáctica' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Forca do código' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Caça-palavras' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Futebol espacial' })).not.toBeInTheDocument()
+  })
+
   it('mostra os três jogos com os níveis e a melhor pontuação', async () => {
     falso.melhores = [{ jogo: 'memoria', nivel: 'facil', pontos: 420, partidas: 3 }]
     abrir('/jogos', ALUNO)

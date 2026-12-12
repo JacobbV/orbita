@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Aviso } from '../components/Aviso'
 import { Avatar } from '../components/Avatar'
@@ -86,6 +86,12 @@ const SECOES: Array<{ id: Secao; nome: string; icone: string }> = [
   { id: 'ranking', nome: 'Ranking', icone: '🏆' },
 ]
 
+/** Cantinhos do pátio da escola: o que cada um abre em /jogos?jogo=… */
+const CANTINHOS_DE_JOGOS: Record<string, { nome: string; jogos: JogoId[] }> = {
+  passatempos: { nome: 'Passatempos', jogos: ['memoria', 'forca', 'caca-palavras'] },
+  ...Object.fromEntries(JOGOS.map((j) => [j.id, { nome: j.nome, jogos: [j.id] }])),
+}
+
 const AO_VIVO = [
   { id: 'xadrez' as const, nome: 'Xadrez ao vivo', categoria: 'estrategia' as CategoriaDoJogo, arte: 'xadrez', texto: 'Jogue xadrez contra um colega de verdade, na hora. Não vale pontos.' },
   { id: 'futebol' as const, nome: 'Futebol ao vivo', categoria: 'esporte' as CategoriaDoJogo, arte: 'futebol', texto: 'Futebol 3 contra 3 com um colega de verdade: cada um comanda um jogador. Não vale pontos.' },
@@ -122,6 +128,8 @@ export function Jogos() {
   const [erro, setErro] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<Escolhas | null>(null)
   const [secao, setSecao] = useState<Secao>('jogos')
+  const [params, setParams] = useSearchParams()
+  const cantinho = CANTINHOS_DE_JOGOS[params.get('jogo') ?? ''] ?? null
   const [categoria, setCategoria] = useState<CategoriaDoJogo | 'todas'>('todas')
   const [rkJogo, setRkJogo] = useState<JogoId>('memoria')
   const [rkNivel, setRkNivel] = useState<NivelDoJogo>('facil')
@@ -422,14 +430,30 @@ export function Jogos() {
                     <p className="jogos-nota">{modo === 'aluno' ? 'Fica salva na sua conta: dá para continuar em outro aparelho.' : 'Nesta conta a partida fica salva só neste navegador.'} Partida parada há mais de 30 dias é apagada.</p>
                   </section>
                 )}
-                <div className="mj-abas" role="group" aria-label="Categorias">
-                  {[{ id: 'todas' as const, nome: 'Todos' }, ...CATEGORIAS].map((c) => (
-                    <button key={c.id} type="button" className="mj-aba" aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>
-                      {c.nome}
-                    </button>
-                  ))}
-                </div>
-                {categoria === 'todas' && (
+                {!cantinho && (
+                  <div className="mj-abas" role="group" aria-label="Categorias">
+                    {[{ id: 'todas' as const, nome: 'Todos' }, ...CATEGORIAS].map((c) => (
+                      <button key={c.id} type="button" className="mj-aba" aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>
+                        {c.nome}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {cantinho && (
+                  <section className="cartao mj-salvas" aria-label="Cantinho do pátio">
+                    <h2>Cantinho: {cantinho.nome}</h2>
+                    <p className="jogos-nota">Você veio do pátio da escola. Ao sair do jogo, volte pelo botão "Sair dos jogos".</p>
+                    <div className="mj-acoes">
+                      <Link to="/escola" className="botao botao-primario">
+                        Voltar ao pátio
+                      </Link>
+                      <button type="button" className="botao" onClick={() => setParams({})}>
+                        Ver todos os jogos
+                      </button>
+                    </div>
+                  </section>
+                )}
+                {categoria === 'todas' && !cantinho && (
                   <section className="mj-destaque" aria-label="Em destaque" style={{ backgroundImage: `url(${ARTE('impostor')})` }}>
                     <div>
                       <p className="mj-rotulo pixel">Em destaque</p>
@@ -442,7 +466,7 @@ export function Jogos() {
                   </section>
                 )}
                 <div className="mj-cards">
-                  {JOGOS.filter((j) => categoria === 'todas' || CATEGORIA_DO_JOGO[j.id] === categoria).map((j) => (
+                  {JOGOS.filter((j) => (cantinho ? cantinho.jogos.includes(j.id) : categoria === 'todas' || CATEGORIA_DO_JOGO[j.id] === categoria)).map((j) => (
                     <section key={j.id} className="cartao mj-card" aria-label={j.nome}>
                       <div className="mj-arte" style={{ backgroundImage: `url(${ARTE(j.id)})` }} aria-hidden="true">
                         <em className="mj-selo mj-selo-categoria">{CATEGORIAS.find((c) => c.id === CATEGORIA_DO_JOGO[j.id])?.nome}</em>
@@ -461,7 +485,7 @@ export function Jogos() {
                       </div>
                     </section>
                   ))}
-                  {AO_VIVO.filter((v) => categoria === 'todas' || v.categoria === categoria).map((v) => (
+                  {AO_VIVO.filter((v) => (cantinho ? cantinho.jogos.some((id) => id === v.id) : categoria === 'todas' || v.categoria === categoria)).map((v) => (
                     <CartaoAoVivo key={v.id} v={v} desligado={ninja || !perfilId} ninja={ninja} aoEntrar={() => setAoVivo(v.id)} />
                   ))}
                 </div>

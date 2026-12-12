@@ -2,6 +2,7 @@
 // Arte original, todos os direitos reservados (veja LICENCA-ARTE.md).
 
 import { TILE, type Andar } from './escola'
+import { CANTINHOS } from './escola-cantinhos'
 
 const ABREVIADOS: Record<string, string> = {
   'Coord. Informática': 'Coord.\nInformática',
@@ -53,8 +54,8 @@ export function desenharPlacas(ctx: CanvasRenderingContext2D, andar: Andar): voi
     extra('Escada\n(sobe)', 4.5, 6)
     extra('Escada\n(sobe)', 4.5, 42.5)
     extra('Escada do meio\n(sobe)', 30, 29.2)
-    extra('Pátio aberto', 16, 24.5, '#6cb957')
-    extra('Pátio aberto', 44, 26.5, '#6cb957')
+    extra('Pátio aberto', 16, 27.8, '#6cb957')
+    for (const c of CANTINHOS) placa(ctx, c.nome, c.placa[0], c.placa[1], '#FBBF24')
   } else {
     extra('Escada\n(desce)', 4.5, 6)
     extra('Escada\n(desce)', 4.5, 42.5)
