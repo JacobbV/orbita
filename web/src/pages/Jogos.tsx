@@ -329,7 +329,7 @@ export function Jogos() {
       ) : partida ? (
         <section className="cartao mj-palco" aria-label={nomeDoJogo(partida.jogo)}>
           <div className="mj-jogo" inert={fim !== null || menu}>
-            <Jogo key={partida.numero} partida={partida} escolhas={avatar} apelido={perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} aoMudar={aoMudarPartida} />
+            <Jogo key={partida.numero} cenario={params.get('jogo') === 'impostor' ? 'escola' : 'nave'} partida={partida} escolhas={avatar} apelido={perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} aoMudar={aoMudarPartida} />
           </div>
           {menu && !fim && (
             <div className="mj-fundo" role="dialog" aria-modal="true" aria-label="Menu da partida">
@@ -562,12 +562,14 @@ function CartaoAoVivo({ v, desligado, ninja, aoEntrar }: { v: (typeof AO_VIVO)[n
 }
 
 function Jogo({
+  cenario,
   partida,
   aoTerminar,
   aoMudar,
   escolhas,
   apelido,
 }: {
+  cenario: 'nave' | 'escola'
   partida: Partida
   aoTerminar: (pontos: number, resumo: string) => void
   aoMudar: (estado: EstadoSalvo) => void
@@ -579,7 +581,7 @@ function Jogo({
   if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} fase={partida.fase} aoTerminar={aoTerminar} salvo={lerCacaBugs(s)} aoMudar={mudou} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'futebol') return <Futebol nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'castelo') return <Castelo nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerCastelo(s)} aoMudar={mudou} />
-  if (partida.jogo === 'impostor') return <Impostor nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
+  if (partida.jogo === 'impostor') return <Impostor nivel={partida.nivel} aoTerminar={aoTerminar} cenario={cenario} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'xadrez') return <Xadrez nivel={partida.nivel} aoTerminar={aoTerminar} apelido={apelido} salvo={lerXadrez(s)} aoMudar={mudou} />
   if (partida.jogo === 'memoria') return <Memoria nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerMemoria(s, partida.nivel)} aoMudar={mudou} />
   if (partida.jogo === 'forca') return <Forca nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerForca(s)} aoMudar={mudou} />
