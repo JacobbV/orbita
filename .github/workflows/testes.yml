@@ -50,7 +50,8 @@ jobs:
 
       - name: Subir o Supabase local
         # O Storage fica ligado: os slides HTML das aulas são enviados e baixados nos testes.
-        run: npx --yes $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta,supavisor
+        # O Realtime também: as partidas ao vivo são testadas com dois navegadores.
+        run: npx --yes $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,edge-runtime,postgres-meta,supavisor
 
       - name: Testes das regras do banco (pgTAP)
         run: npx --yes $SUPABASE_CLI test db

@@ -1,9 +1,12 @@
 import type { CoresMini } from '../arte/escola-boneco'
 import { supabase } from './supabase'
 
-// Partidas ao vivo entre dois alunos pelo Realtime (Broadcast, canal privado
-// "jogos"). Nada é gravado e a partida não vale pontos. As mensagens levam só
-// apelido, cores do boneco e dados do jogo (nunca nome ou e-mail).
+// Partidas ao vivo entre dois alunos pelo Realtime (Broadcast, canais privados).
+// O saguão usa o canal "jogos" só para os desafios. Cada partida tem o seu
+// próprio canal ("partida:" + código sorteado), para que as mensagens do jogo
+// cheguem só aos dois jogadores. Nada é gravado e a partida não vale pontos.
+// As mensagens levam só apelido, cores do boneco e dados do jogo (nunca nome ou
+// e-mail).
 
 export type JogoAoVivo = 'xadrez' | 'futebol'
 
@@ -45,7 +48,7 @@ export function lerOferta(bruto: unknown, agora: number): Oferta | null {
   const m = bruto as Record<string, unknown>
   const id = texto(m.id, 64)
   const quem = texto(m.quem, 64)
-  if (!id || !quem) return null
+  if (!id || !quem || !FORMATO_DA_PARTIDA.test(id)) return null
   if (m.jogo !== 'xadrez' && m.jogo !== 'futebol') return null
   return { id, quem, apelido: typeof m.apelido === 'string' && m.apelido ? m.apelido.slice(0, 40) : 'Astronauta', jogo: m.jogo, cores: lerCores(m.cores), visto: agora }
 }
@@ -59,81 +62,160 @@ export function podarOfertas(ofertas: Map<string, Oferta>, agora: number): void 
   }
 }
 
-export interface CanalDosJogos {
+/** Código de partida: um UUID v4 em minúsculas, igual ao que o banco aceita. */
+export const FORMATO_DA_PARTIDA = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+export function novaPartida(): string {
+  return crypto.randomUUID().toLowerCase()
+}
+
+export function topicoDaPartida(id: string): string {
+  return `partida:${id}`
+}
+
+/** Intervalo entre os "oi" enquanto os dois ainda não se encontraram no canal da partida. */
+export const OI_A_CADA_MS = 500
+
+export interface CanalDoSaguao {
   oferecer: (jogo: JogoAoVivo, id: string, apelido: string, cores: CoresMini) => void
   cancelar: (id: string) => void
   /** Aceita uma oferta (com = null) ou, sendo o dono dela, confirma o escolhido. */
   aceitar: (id: string, apelido: string, com: string | null, cores: CoresMini) => void
-  /** Xadrez: um lance. */
-  lance: (partida: string, n: number, l: { de: number; para: number; promocao?: string }) => void
-  /** Futebol: o dono da partida manda o estado do jogo; o colega manda as teclas. */
-  estado: (partida: string, dados: unknown) => void
-  entrada: (partida: string, dados: unknown) => void
-  sair: (partida: string) => void
   fechar: () => void
 }
 
-export interface OuvintesDosJogos {
+export interface OuvintesDoSaguao {
   aoOferta: (o: Oferta) => void
   aoCancelar: (id: string) => void
   /** Alguém aceitou uma oferta, ou quem fez a oferta confirmou (então `com` é o escolhido). */
   aoAceite: (oferta: string, quem: string, apelido: string, com: string | null, cores: CoresMini | null) => void
-  aoLance: (bruto: unknown) => void
-  aoEstado: (bruto: unknown) => void
-  aoEntrada: (bruto: unknown) => void
-  aoSair: (partida: string, quem: string) => void
 }
 
-export function entrarNosJogos(meuId: string, o: OuvintesDosJogos): CanalDosJogos {
+type Cliente = ReturnType<typeof supabase>
+type Canal = ReturnType<Cliente['channel']>
+
+/** Abre um canal privado e devolve uma função de envio que só manda depois de conectado. */
+function abrir(topico: string, preparar: (canal: Canal) => void, aoConectar?: () => void) {
   const cliente = supabase()
-  const canal = cliente.channel('jogos', { config: { private: true, broadcast: { self: false } } })
-  const quemFalou = (p: unknown) => texto((p as Record<string, unknown> | null)?.quem, 64)
-  canal.on('broadcast', { event: 'oferta' }, ({ payload }) => {
-    const of = lerOferta(payload, performance.now())
-    if (of && of.quem !== meuId) o.aoOferta(of)
-  })
-  canal.on('broadcast', { event: 'cancelar' }, ({ payload }) => {
-    const id = texto((payload as Record<string, unknown> | null)?.id, 64)
-    if (id) o.aoCancelar(id)
-  })
-  canal.on('broadcast', { event: 'aceite' }, ({ payload }) => {
-    const p = (payload ?? {}) as Record<string, unknown>
-    const oferta = texto(p.oferta, 64)
-    const quem = quemFalou(p)
-    if (oferta && quem && quem !== meuId) o.aoAceite(oferta, quem, typeof p.apelido === 'string' && p.apelido ? p.apelido.slice(0, 40) : 'Astronauta', texto(p.com, 64), lerCores(p.cores))
-  })
-  canal.on('broadcast', { event: 'lance' }, ({ payload }) => {
-    if (quemFalou(payload) !== meuId) o.aoLance(payload)
-  })
-  canal.on('broadcast', { event: 'estado' }, ({ payload }) => {
-    if (quemFalou(payload) !== meuId) o.aoEstado(payload)
-  })
-  canal.on('broadcast', { event: 'entrada' }, ({ payload }) => {
-    if (quemFalou(payload) !== meuId) o.aoEntrada(payload)
-  })
-  canal.on('broadcast', { event: 'sair' }, ({ payload }) => {
-    const p = (payload ?? {}) as Record<string, unknown>
-    const partida = texto(p.partida, 64)
-    const quem = quemFalou(p)
-    if (partida && quem && quem !== meuId) o.aoSair(partida, quem)
-  })
+  const canal = cliente.channel(topico, { config: { private: true, broadcast: { self: false } } })
+  preparar(canal)
   let pronto = false
   canal.subscribe((estado) => {
+    const antes = pronto
     pronto = estado === 'SUBSCRIBED'
+    if (pronto && !antes) aoConectar?.()
   })
-  const enviar = (evento: string, payload: Record<string, unknown>) => {
-    if (pronto) void canal.send({ type: 'broadcast', event: evento, payload })
+  return {
+    enviar: (evento: string, payload: Record<string, unknown>) => {
+      if (pronto) void canal.send({ type: 'broadcast', event: evento, payload })
+    },
+    fechar: () => {
+      void cliente.removeChannel(canal)
+    },
   }
+}
+
+const quemFalou = (p: unknown) => texto((p as Record<string, unknown> | null)?.quem, 64)
+
+/** Saguão: desafios abertos, aceitar e confirmar. Não leva dados de jogo. */
+export function entrarNosJogos(meuId: string, o: OuvintesDoSaguao): CanalDoSaguao {
+  const { enviar, fechar } = abrir('jogos', (canal) => {
+    canal.on('broadcast', { event: 'oferta' }, ({ payload }) => {
+      const of = lerOferta(payload, performance.now())
+      if (of && of.quem !== meuId) o.aoOferta(of)
+    })
+    canal.on('broadcast', { event: 'cancelar' }, ({ payload }) => {
+      const id = texto((payload as Record<string, unknown> | null)?.id, 64)
+      if (id) o.aoCancelar(id)
+    })
+    canal.on('broadcast', { event: 'aceite' }, ({ payload }) => {
+      const p = (payload ?? {}) as Record<string, unknown>
+      const oferta = texto(p.oferta, 64)
+      const quem = quemFalou(p)
+      if (oferta && quem && quem !== meuId) o.aoAceite(oferta, quem, typeof p.apelido === 'string' && p.apelido ? p.apelido.slice(0, 40) : 'Astronauta', texto(p.com, 64), lerCores(p.cores))
+    })
+  })
   return {
     oferecer: (jogo, id, apelido, cores) => enviar('oferta', { id, quem: meuId, apelido, jogo, cores }),
     cancelar: (id) => enviar('cancelar', { id }),
     aceitar: (id, apelido, com, cores) => enviar('aceite', { oferta: id, quem: meuId, apelido, cores, ...(com ? { com } : {}) }),
-    lance: (partida, n, l) => enviar('lance', { partida, quem: meuId, n, de: l.de, para: l.para, ...(l.promocao ? { promocao: l.promocao } : {}) }),
-    estado: (partida, dados) => enviar('estado', { partida, quem: meuId, d: dados }),
-    entrada: (partida, dados) => enviar('entrada', { partida, quem: meuId, d: dados }),
-    sair: (partida) => enviar('sair', { partida, quem: meuId }),
+    fechar,
+  }
+}
+
+export interface CanalDaPartida {
+  /** Xadrez: um lance. */
+  lance: (n: number, l: { de: number; para: number; promocao?: string }) => void
+  /** Futebol: o dono da partida manda o estado do jogo; o colega manda as teclas. */
+  estado: (dados: unknown) => void
+  entrada: (dados: unknown) => void
+  sair: () => void
+  fechar: () => void
+}
+
+export interface OuvintesDaPartida {
+  /** Os dois já estão no canal da partida e se ouviram. Chamado uma vez. */
+  aoConectar: () => void
+  aoLance: (bruto: unknown) => void
+  aoEstado: (bruto: unknown) => void
+  aoEntrada: (bruto: unknown) => void
+  aoSair: () => void
+}
+
+/**
+ * Canal só da partida. Antes de jogar, cada lado manda "oi" a cada meio
+ * segundo até ouvir o "oi" do outro; assim ninguém joga para um canal vazio.
+ * Mensagens de quem não é o adversário são ignoradas.
+ */
+export function entrarNaPartida(partida: string, meuId: string, adversario: string, o: OuvintesDaPartida): CanalDaPartida {
+  if (!FORMATO_DA_PARTIDA.test(partida)) throw new Error('Código de partida inválido.')
+  let conectado = false
+  let timer: ReturnType<typeof setInterval> | null = null
+  const doAdversario = (p: unknown) => quemFalou(p) === adversario
+  const conectar = () => {
+    if (conectado) return
+    conectado = true
+    if (timer) clearInterval(timer)
+    timer = null
+    o.aoConectar()
+  }
+  const { enviar, fechar } = abrir(
+    topicoDaPartida(partida),
+    (canal) => {
+      canal.on('broadcast', { event: 'oi' }, ({ payload }) => {
+        if (!doAdversario(payload)) return
+        // Responde uma vez para o outro lado também saber que estou aqui.
+        if ((payload as Record<string, unknown>).eco !== true) enviar('oi', { quem: meuId, eco: true })
+        conectar()
+      })
+      canal.on('broadcast', { event: 'lance' }, ({ payload }) => {
+        if (doAdversario(payload)) o.aoLance(payload)
+      })
+      canal.on('broadcast', { event: 'estado' }, ({ payload }) => {
+        if (doAdversario(payload)) o.aoEstado(payload)
+      })
+      canal.on('broadcast', { event: 'entrada' }, ({ payload }) => {
+        if (doAdversario(payload)) o.aoEntrada(payload)
+      })
+      canal.on('broadcast', { event: 'sair' }, ({ payload }) => {
+        if (doAdversario(payload)) o.aoSair()
+      })
+    },
+    () => {
+      if (conectado) return
+      enviar('oi', { quem: meuId })
+      timer ??= setInterval(() => enviar('oi', { quem: meuId }), OI_A_CADA_MS)
+    },
+  )
+  return {
+    lance: (n, l) => enviar('lance', { partida, quem: meuId, n, de: l.de, para: l.para, ...(l.promocao ? { promocao: l.promocao } : {}) }),
+    estado: (dados) => enviar('estado', { partida, quem: meuId, d: dados }),
+    entrada: (dados) => enviar('entrada', { partida, quem: meuId, d: dados }),
+    sair: () => enviar('sair', { partida, quem: meuId }),
     fechar: () => {
-      void cliente.removeChannel(canal)
+      if (timer) clearInterval(timer)
+      timer = null
+      fechar()
     },
   }
 }
