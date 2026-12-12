@@ -168,7 +168,7 @@ export function salasDo(andar: Andar): Sala[] {
 /** Árvores e bancos do térreo (tiles que não passam). */
 const ARVORES: [number, number][] = [
   [53, 2], [56, 5], [53, 9], [56, 13], [54, 16],
-  [12, 24], [20, 22], [41, 24], [47, 22],
+  [9, 27], [23, 26], [36, 28], [45, 28],
   [55, 24], [55, 38], [55, 45],
 ]
 const BANCOS: [number, number, number][] = [
