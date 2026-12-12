@@ -1,0 +1,126 @@
+/* Sala da turma: piso de lajotas e parede de tijolinho em pixel, com textura leve */
+.sala-turma {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sala-turma-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sala-turma-quadro {
+  border: 2px solid var(--borda);
+  border-radius: 12px;
+  overflow: hidden;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.sala-turma-parede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background-color: #232a52;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 16 8' shape-rendering='crispEdges'%3E%3Crect width='16' height='8' fill='%23232a52'/%3E%3Crect y='3' width='16' height='1' fill='%231b2140'/%3E%3Crect y='7' width='16' height='1' fill='%231b2140'/%3E%3Crect x='5' width='1' height='3' fill='%231b2140'/%3E%3Crect x='13' y='4' width='1' height='3' fill='%231b2140'/%3E%3Crect x='2' y='1' width='2' height='1' fill='%232a3160'/%3E%3Crect x='9' y='5' width='2' height='1' fill='%232a3160'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+  border-bottom: 4px solid var(--borda);
+}
+
+.sala-turma-placa {
+  background: var(--casco);
+  border: 2px solid var(--ciano);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+.sala-turma-placa .pixel {
+  color: var(--nebulosa);
+  font-size: 0.6rem;
+}
+
+.sala-turma-placa h3 {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+}
+
+.sala-turma-chao {
+  list-style: none;
+  margin: 0;
+  padding: 20px 12px 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 18px 8px;
+  justify-items: center;
+  background-color: #1b2140;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%231b2140'/%3E%3Crect width='16' height='1' fill='%23232a52'/%3E%3Crect width='1' height='16' fill='%23232a52'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%231d2344'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%23252c55'/%3E%3Crect x='12' y='2' width='1' height='1' fill='%23171c37'/%3E%3Crect x='5' y='12' width='1' height='1' fill='%23171c37'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+
+.sala-turma-chao li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.sala-turma-pe {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.sala-turma-pe svg {
+  position: relative;
+}
+
+.sala-turma-sombra {
+  position: absolute;
+  bottom: -3px;
+  width: 56px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.sala-turma-nome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 4px;
+  padding: 3px 6px;
+  background: var(--casco);
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sala-turma-nome b {
+  font-size: 0.75rem;
+}
+
+.sala-turma-nome span {
+  font-size: 0.7rem;
+  color: var(--estrela);
+}
+
+.sala-turma-eu .sala-turma-nome {
+  border-color: var(--ciano);
+}
+
+.sala-turma-aviso {
+  margin: 0;
+  padding: 16px;
+}
+
+.sala-turma-nota {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
