@@ -4,6 +4,14 @@ Lista viva do que já foi feito, do que falta e das ideias novas. Atualizada a c
 
 Legenda: `[x]` feito · `[ ]` falta · 💡 ideia (ainda não decidida)
 
+## Situação em 12/12/2026
+
+- No ar tudo o que foi mergeado até o PR #77. Nenhum PR aberto.
+- Fases 1, 2, 3 e 4 do PROJETO.md prontas. Fase 5 (Java, C e C++ com servidor) não começou.
+- Além das fases: Modo Ninja, apelidos, Hangar novo, loja com moedas, ranking opcional por apelido, mapa da disciplina em galáxia, escola virtual com colegas e chat, 8 jogos, partidas ao vivo e chefe da unidade (C1 e C2).
+- Em andamento: arte dos chefes (C3) e peças raras do Hangar; Impostor com a escola de cenário; futebol ao vivo mais liso.
+- Maior pendência: teste real com contas de aluno e professor no celular, e teste do chat geral com dois aparelhos antes de liberar aos alunos.
+
 ## Fase 1: login, aprovação e liberação de aulas (no ar)
 
 Site: https://jacobbv.github.io/orbita/
@@ -77,7 +85,7 @@ PRs #8, #9 e #10 no ar em 22/11.
 - [x] Modo Ninja: botão no boneco do professor; ponte de qualquer turma com todas as aulas abertas, todas as medalhas acesas, exercícios para testar sem entregar e sem XP. Faixa no topo com "Sair do modo Ninja".
 - [x] Boneco ninja separado, montado no Hangar ninja com qualquer peça e 5 peças só dele (capuz, máscara, traje, faixa e estrela).
 
-## Melhorias da aula e dos exercícios (bloco 2 de 5, em revisão)
+## Melhorias da aula e dos exercícios (no ar)
 
 Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correcoes.md. Ordem: 1 correções do exercício, 2 tela de aula, 3 provas (Fase 4), 4 Hangar novo, 5 escola virtual.
 
@@ -90,7 +98,7 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
 - [x] Ponte do aluno mostra se o exercício foi entregue, corrigido (com a nota) ou devolvido; a tela do exercício mostra nota e comentário do professor.
 - [x] Tripulação: grade com o boneco de cada aluno da turma; clicar abre o perfil (patente, XP, medalhas, últimas entregas).
 - [x] Bloco 1 mergeado (PR #12).
-- [ ] Falta: conferir no site publicado.
+- [ ] Falta: conferir no site publicado com conta de aluno.
 
 ### Bloco 2: tela da aula
 
@@ -100,7 +108,7 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
 - [x] 10 XP por ouvir o áudio até o fim, uma vez por aula.
 - [ ] Falta: conferir o peso do áudio no tráfego do Supabase gratuito quando houver áudios reais (um de 12 min com qualidade de voz fica perto de 3 MB).
 
-### Ajustes dos exercícios e dos slides (branch `claude/project-thread-5lsmn8`, em revisão)
+### Ajustes dos exercícios e dos slides (PR #18, no ar)
 
 - [x] Conferência flexível da saída, padrão em todos os exercícios: contam os números e as palavras que vieram da entrada do teste (mais as palavras que o professor marcar), na ordem. Texto em volta, aspas, colchetes, vírgulas, dois-pontos, maiúsculas, acentos e espaços não contam. O professor escolhe por exercício: só os valores, texto flexível ou texto exato. Vale para testes visíveis, ocultos e secretos, reconferência e provas. Exercícios antigos passam para "só os valores"; entregas e notas já guardadas não mudam.
 - [x] Caixa do enunciado separada do título, com a explicação de como o site confere. No erro, mostra o que foi comparado.
@@ -108,18 +116,28 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
 - [x] Slides: botão "Editar" que vem dentro do arquivo some para o aluno (continua para o professor); sem reenviar os slides.
 - [x] Slides: marcador de página ("Parei aqui") para professor e aluno, guardado no banco; ao abrir, oferece continuar do slide marcado.
 - [x] Slides: lápis, marca-texto, borracha, desfazer e limpar tela, com salvamento automático por pessoa.
-- [ ] Ideias para os exercícios, ainda sem construir: ver a lista no corpo do PR.
+- [x] Dicas aos poucos, diferença da saída e erros em português (PR #26).
+- [ ] Outras ideias para os exercícios, ainda sem construir: ver a lista no corpo do PR #18.
 
 ### Próximos blocos
 
-- [x] Bloco 3: Fase 4 (provas), já aprovada (PR #13, em revisão).
-- [x] Bloco 4: Hangar novo (branch `hangar-novo`, em revisão):
+- [x] Bloco 3: Fase 4 (provas), no ar (PRs #13 e #14).
+- [x] Bloco 4: Hangar novo (PR #16, no ar):
   - arte aprovada em 27/11: base feminina e masculina, 3 alturas e 4 tipos de corpo (24 combinações); no feminino, cintura fina, leve marcação do peito, queixo afilado e cílios;
   - farda do IF sem logotipo (camisa branca com mangas e gola verdes, calça jeans azul ou preta, tênis preto ou branco);
   - peças novas: rostos, barbas, cabelos (moicano punk, black power, tranças...), cores com degradê e "escolher minha cor", tons de pele, partes de cima, de baixo, calçados e acessórios de cabeça, rosto e corpo;
   - tela nova com abas e grupos, bolinhas de cor, quadradinhos só com a peça e o boneco grande mudando na hora (preso no topo no celular);
   - bonecos já salvos continuam iguais, pixel por pixel (teste com a arte antiga congelada).
-- [ ] Bloco 5: escola virtual 2D por degraus (mapa, colegas, frases prontas); chat livre só depois de conversar com a coordenação.
+- [x] Bloco 5: escola virtual 2D (rota `/escola`), feita por degraus:
+  - [x] Mapa do Bloco 1 do IF em dois andares, com escadas, móveis sólidos, cadeiras e tela cheia (PRs #25 e #28).
+  - [x] Laboratório grande (27 lugares), cadeira marcada, quadro de avisos, presença e XP por tempo sentado conferidos no servidor, colegas em tempo real e aula ao vivo com os slides para todos.
+  - [x] Biblioteca: sentar abre a lista de apostilas das aulas liberadas, por unidade.
+  - [x] COPED: recado ao professor (só o aluno e o professor leem) e aba Recados no painel.
+  - [x] Coord. Informática: sala da turma com os bonecos dos colegas.
+  - [x] Pátio com 6 cantinhos de jogos (Xadrez espacial, Passatempos, Futebol espacial, Caça-bugs, Castelo do Código e Nave: Impostor).
+  - [ ] Impostor com a escola de cenário (degrau 4, em andamento).
+  - [ ] Chat geral: teste com dois aparelhos e aviso à coordenação antes de liberar aos alunos.
+  - 💡 Impostor ao vivo com colegas: decidido deixar para depois.
   - [x] Colegas mais rápidos (11/12): o boneco desliza entre os pontos recebidos, com passos animados no próprio aparelho; posição só enquanto anda; Presença do Realtime mostra na hora quem já está na escola.
   - [x] Colegas "off" (11/12): o banco guarda o último lugar de cada um; quem está offline aparece apagado nesse lugar, e cada um volta de onde parou.
   - [x] Chat geral entre turmas (11/12): só apelidos, balão sobre a cabeça, filtro de palavrões e dados pessoais no banco, 1 mensagem a cada 3 s, denunciar (3 denúncias escondem a mensagem) e silenciar só para si; o professor vê o nome, apaga, silencia por 30 min ou 1 dia e liga/desliga o chat; guarda só as últimas 50 mensagens por 7 dias.
@@ -130,31 +148,58 @@ Desafio final de cada unidade: um exercício de código maior. Quem acerta todos
 
 - [x] C1 banco e painel: chefe por unidade (nome e exercício do desafio), ligar e desligar por turma (só com a aula do desafio liberada), registro de quem venceu e XP que acompanha a reconferência; bloco "Chefe da unidade" no cartão da unidade, na aba Aulas.
 - [x] C2 aluno: chefe no fim da unidade no mapa (cadeado, pronto para a luta, derrotado), faixa de luta no exercício do desafio com barra de vida que cai a cada teste certo, animação da derrota e medalha "Chefe Derrotado" (escudo), que sai junto se a reconferência retirar a vitória. Desenho provisório: o chefão roxo do Caça-bugs.
-- [ ] C3 arte: os 4 chefes de Algoritmos e as 4 peças raras desenhados à mão, com prévia para aprovação antes de ligar ao Hangar.
+- [ ] C3 arte (em andamento): 8 chefes desenhados à mão (4 de Algoritmos e 4 de Dev Web) e 4 peças raras do Hangar, com prévia para aprovação antes de ligar. Os nomes dos chefes de Dev Web são provisórios.
 
-## Fase 4: provas (branch `fase-4-provas`, em revisão)
+## Fase 4: provas (no ar)
 
 - [x] P1 banco: provas, questões com peso, tentativas, respostas, saídas da aba e segunda chamada, com regras de acesso e horário conferidos no banco.
 - [x] P2 painel: aba Provas com a lista, montar e editar prova (turma, horário de abrir e fechar, duração, regra de saída da aba), questões das aulas ou criadas só para a prova, peso e ordem; questões travadas depois que algum aluno começa.
 - [x] P3 aluno: lista de provas na ponte; tela da prova com cronômetro, tela cheia, colar desligado no editor, registro de saída da aba (detecta e avisa, não impede), salvar resposta por questão, entrega com confirmação e encerramento por tempo ou por saídas.
 - [x] P4 acompanhar a prova (atualiza sozinho): quem está fazendo, entregou ou não começou, saídas da aba com o tempo fora, código de cada resposta, segunda chamada por aluno, reconferência no navegador do professor com os testes secretos e publicação das notas (só depois de reconferir e sem ninguém fazendo).
 - [x] P5 planilha da prova (CSV): uma linha por aluno com situação, como terminou, saídas da aba, nota de cada questão e nota final.
+- [ ] Prova de teste com turma pequena antes de valer nota.
 
-## Jogos: salvar e jogar depois (em revisão)
+## Loja, ranking e mapa (no ar)
+
+- [x] Loja com moedas, separadas do XP (PR #36): uniforme aviador por patente, peças compradas com moedas, troca opcional de 50 XP por 1 moeda, professor muda preço e dá ou tira moedas. Sem dinheiro real e sem caixa surpresa.
+- [x] Pets, peças exóticas e fundos na loja (PR #66).
+- [x] Ranking da turma por apelido, só para quem quiser entrar (PR #27).
+- [x] Mapa da disciplina em galáxia, um planeta por unidade (PR #19), com o chefe no fim de cada unidade.
+
+## Jogos (no ar)
+
+- [x] Tela `/jogos` em tela cheia, com cards, estatísticas, ranking e menu de fim de partida.
+- [x] Xadrez, Forca, Caça-palavras, Memória, Caça-bugs (5 cenários, plataformas e escadas reais, chefão), Castelo do Código, Futebol espacial e Impostor na nave (mapa de 11 salas com câmera).
+- [x] Partidas ao vivo com canal próprio por partida (PRs #69 e #74); xadrez ao vivo com reenvio dos lances e aviso de conexão (PR #76).
+- [ ] Futebol ao vivo mais liso (último PR da série, em andamento).
+- 💡 Tecla de trocar jogador e menu de times no futebol; zonas do Caça-bugs que mudam ao andar; arte nova no Xadrez, na Memória e no Caça-palavras.
+
+### Salvar e jogar depois (PR #70, no ar)
 
 - Xadrez (contra o computador), Forca, Caça-palavras e Memória salvam a partida exatamente onde parou.
 - Castelo do Código salva no começo de cada sala; Caça-bugs, no começo de cada tela e na sala do chefão (fases extras de gelo e selva à parte).
 - Futebol, Impostor e os jogos ao vivo não salvam (partidas curtas ou com outra pessoa).
 - Aluno: tabela `partidas_salvas` com RLS (só a própria partida), mais cópia no navegador. Professor e Modo Ninja: só no navegador.
 - A partida some ao terminar, em "Recomeçar" ou "Começar nova", e depois de 30 dias parada.
-- Falta: nada previsto. Ideia: salvar também o Impostor quando a arte nova e o mapa maior entrarem.
+- Ideia: salvar também o Impostor.
 
-## Ideias
+## Pendências do mantenedor
 
-- 💡 **Avatar do professor** (pedido em 22/11): o professor também tem boneco em pixel art, montado por ele no Hangar, com visual de nerd (óculos, barba e roupas próprias), sem jaleco. Entra junto com o avatar dos alunos, na gamificação.
+- [ ] Teste real com conta de aluno e de professor no celular (cadastro, aprovação, aula, exercício, escola, loja).
+- [ ] Teste do chat geral com dois aparelhos e aviso à coordenação antes de liberar.
+- [ ] Envio dos slides de Algoritmos e Dev Web pelo painel; slides de Fundamentos.
+- [ ] Confirmar se a edição no Canva pôs elemento da biblioteca do Canva no campo do futebol (ver CREDITS.md).
+- [ ] Aprovar a arte dos chefes e os nomes finais dos chefes de Dev Web.
+
+## Recomendações
+
+1. Antes de abrir frentes novas, testar com uma turma real no celular e em dois aparelhos ao mesmo tempo.
+2. Medir o uso do Supabase gratuito (mensagens do Realtime, tráfego de áudio e armazenamento) com uma turma real.
+3. Antes de cada push com migration, conferir a maior data da `main` e dos PRs abertos; mergear um PR por vez e esperar a "Publicar".
+4. Atualizar o PROJETO.md com as fases reais (escola, jogos, loja, chefe).
 
 ## Próximas fases (detalhes em PROJETO.md)
 
-- [ ] Gamificação: XP, patentes, medalhas e avatar em pixel art no Hangar (plano junto com o laboratório em revisão, 22/11).
-- [ ] Laboratório de código no navegador (Python com Pyodide; JavaScript, HTML e CSS em moldura isolada), junto com a gamificação; modo prova na Fase 4. Correção no servidor gratuito não cabe (Python gasta ~2,4 s de CPU para carregar, limite de 2 s): plano é corrigir no navegador com reconferência pelo professor.
-- [ ] Java, C e C++ com servidor de execução, na Fase 5.
+- [x] Gamificação e laboratório (Fases 2 e 3).
+- [x] Provas (Fase 4).
+- [ ] Java, C e C++ com servidor de execução, na Fase 5. Correção no servidor gratuito não cabe (Python gasta ~2,4 s de CPU para carregar, limite de 2 s); por isso a correção é no navegador, com reconferência pelo professor.
