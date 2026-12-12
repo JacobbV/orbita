@@ -235,7 +235,7 @@ function ChefeNoMapa({ chefe, romano }: { chefe: ChefeDoAluno; romano: string })
   const estado = derrotado ? 'derrotado' : chefe.liberado ? 'pronto' : 'bloqueado'
   return (
     <div className={`mapa-chefe mapa-chefe-${estado}`}>
-      <SpriteDoChefe estado={estado} tamanho={80} />
+      <SpriteDoChefe nome={chefe.nome} estado={estado} tamanho={80} />
       <div className="mapa-chefe-textos">
         <p className="pixel mapa-chefe-selo">Chefe da unidade {romano}</p>
         <p className="mapa-chefe-nome">{chefe.nome}</p>
