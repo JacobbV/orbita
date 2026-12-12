@@ -293,6 +293,17 @@ function consoles(ctx: Contexto, e: Estado, cx: number, cy: number) {
     const y = r(p.y)
     if (!visivel(x, y, cx, cy)) continue
     const pisca = Math.floor(e.tempo * 3) % 2 === 0
+    if (tema === 'escola') {
+      // computador da escola: monitor, base e teclado; a tela acende enquanto a tarefa não foi feita
+      sombraDeContato(ctx, x, y + 14, 36)
+      ret(ctx, x - 13, y - 12, 26, 18, '#2a2f3a')
+      ret(ctx, x - 11, y - 10, 22, 14, tf.feita ? '#2f5d3a' : pisca ? '#7fd0ff' : '#4f95b8')
+      if (!tf.feita) ret(ctx, x - 8, y - 6, 10, 2, '#d9f1ff')
+      ret(ctx, x - 3, y + 6, 6, 4, '#2a2f3a')
+      ret(ctx, x - 12, y + 10, 24, 5, '#cfd6df')
+      if (!tf.feita) halo(ctx, x, y - 4, 26, '120,210,255', 3, 0.14)
+      continue
+    }
     const sprite = spriteDaGrade(CONSOLE[tf.feita ? 2 : pisca ? 0 : 1] as Grade, PALETAS.nave)
     sombraDeContato(ctx, x, y + 14, 36)
     ctx.drawImage(sprite, x - sprite.width, y - sprite.height + 8, sprite.width * 2, sprite.height * 2)
