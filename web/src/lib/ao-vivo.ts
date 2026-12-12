@@ -149,6 +149,10 @@ export interface CanalDaPartida {
   /** Futebol: o dono da partida manda o estado do jogo; o colega manda as teclas. */
   estado: (dados: unknown) => void
   entrada: (dados: unknown) => void
+  /** Xadrez: recebi o lance número n. */
+  visto: (n: number) => void
+  /** Xadrez: "estou aqui e estou no lance n" (a cada poucos segundos). */
+  sinal: (n: number) => void
   sair: () => void
   fechar: () => void
 }
@@ -159,7 +163,15 @@ export interface OuvintesDaPartida {
   aoLance: (bruto: unknown) => void
   aoEstado: (bruto: unknown) => void
   aoEntrada: (bruto: unknown) => void
+  aoVisto?: (n: number) => void
+  aoSinal?: (n: number) => void
   aoSair: () => void
+}
+
+/** Número de lance (0 a 1000) recebido pela rede; null se não for. */
+export function lerNumero(bruto: unknown): number | null {
+  const n = (bruto as Record<string, unknown> | null)?.n
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 1000 ? n : null
 }
 
 /**
@@ -197,6 +209,14 @@ export function entrarNaPartida(partida: string, meuId: string, adversario: stri
       canal.on('broadcast', { event: 'entrada' }, ({ payload }) => {
         if (doAdversario(payload)) o.aoEntrada(payload)
       })
+      for (const evento of ['visto', 'sinal'] as const) {
+        canal.on('broadcast', { event: evento }, ({ payload }) => {
+          const n = lerNumero(payload)
+          if (!doAdversario(payload) || n === null) return
+          if (evento === 'visto') o.aoVisto?.(n)
+          else o.aoSinal?.(n)
+        })
+      }
       canal.on('broadcast', { event: 'sair' }, ({ payload }) => {
         if (doAdversario(payload)) o.aoSair()
       })
@@ -211,6 +231,8 @@ export function entrarNaPartida(partida: string, meuId: string, adversario: stri
     lance: (n, l) => enviar('lance', { partida, quem: meuId, n, de: l.de, para: l.para, ...(l.promocao ? { promocao: l.promocao } : {}) }),
     estado: (dados) => enviar('estado', { partida, quem: meuId, d: dados }),
     entrada: (dados) => enviar('entrada', { partida, quem: meuId, d: dados }),
+    visto: (n) => enviar('visto', { partida, quem: meuId, n }),
+    sinal: (n) => enviar('sinal', { partida, quem: meuId, n }),
     sair: () => enviar('sair', { partida, quem: meuId }),
     fechar: () => {
       if (timer) clearInterval(timer)

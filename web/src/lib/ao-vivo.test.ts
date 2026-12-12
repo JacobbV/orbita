@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORMATO_DA_PARTIDA, lerCores, lerOferta, novaPartida, OFERTA_SUMIU_APOS_MS, podarOfertas, topicoDaPartida, type Oferta } from './ao-vivo'
+import { FORMATO_DA_PARTIDA, lerCores, lerNumero, lerOferta, novaPartida, OFERTA_SUMIU_APOS_MS, podarOfertas, topicoDaPartida, type Oferta } from './ao-vivo'
 
 const ID = '3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f'
 const CORES = { pele: '#d99a6c', cabelo: '#2a1a12', camisa: '#ffffff', calca: '#2a3160', calcado: '#2a2230', longo: false, careca: true, detalhe: null }
@@ -38,5 +38,14 @@ describe('Partidas ao vivo (saguão)', () => {
     expect(a).toMatch(FORMATO_DA_PARTIDA)
     expect(a).not.toBe(b)
     expect(topicoDaPartida(a)).toBe(`partida:${a}`)
+  })
+
+  it('lê o número do lance das confirmações e dos sinais', () => {
+    expect(lerNumero({ n: 0 })).toBe(0)
+    expect(lerNumero({ n: 12 })).toBe(12)
+    expect(lerNumero({ n: 1.5 })).toBeNull()
+    expect(lerNumero({ n: -1 })).toBeNull()
+    expect(lerNumero({ n: '3' })).toBeNull()
+    expect(lerNumero(null)).toBeNull()
   })
 })
