@@ -533,7 +533,7 @@ function LutaDoChefe({
           : `Cada teste certo tira vida do chefe. Acerte todos e entregue para derrotá-lo e ganhar ${XP_DO_CHEFE} XP.`
   return (
     <section className={`cartao exercicio-chefe${derrotado ? ' exercicio-chefe-derrotado' : ''}`} aria-labelledby="exercicio-chefe-nome">
-      <SpriteDoChefe key={rodadas} estado={estado} tamanho={96} />
+      <SpriteDoChefe key={rodadas} nome={nome} estado={estado} tamanho={96} />
       <div className="exercicio-chefe-textos">
         <p className="pixel exercicio-chefe-selo">Chefe da unidade</p>
         <h2 id="exercicio-chefe-nome">{nome}</h2>
