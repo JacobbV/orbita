@@ -5,13 +5,16 @@ import type { CanalDaPartida } from '../../lib/ao-vivo'
 import { avatarPadrao } from '../../lib/avatar'
 import { novoEstado, passo, SEM_ENTRADA, type Entrada, type Estado } from '../../lib/futebol'
 import {
-  aplicarInstantaneo,
+  BIT_AUSENTE,
   bitsParaEntrada,
   criarInstantaneo,
   entradaParaBits,
+  fotosParaDesenhar,
+  guardarFoto,
   lerEntrada,
   lerInstantaneo,
-  type InstantaneoDoJogo,
+  misturarFotos,
+  type FotoRecebida,
 } from '../../lib/futebol-ao-vivo'
 import { ALTURA, LARGURA, pintarCampo } from './campoDeFutebol'
 import { Conectando, Saguao } from './Saguao'
@@ -32,6 +35,8 @@ interface Ouvinte {
 
 /** Segundos sem notícia do colega até a partida ser dada como perdida. */
 const SILENCIO_MAX = 8
+/** O mesmo, quando o colega avisou que saiu da tela (app minimizado). */
+const SILENCIO_MAX_AUSENTE = 90
 /** Fotos do campo por segundo que o dono manda (o colega suaviza entre elas). */
 const FOTOS_POR_SEGUNDO = 12
 /** Sem mudar de tecla, o colega manda as teclas de novo só para dizer que está ali. */
@@ -104,7 +109,11 @@ function PartidaDeFutebol({
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA })
   const entradaDoColega = useRef<Entrada>({ ...SEM_ENTRADA })
   const ultimoSinal = useRef(0)
-  const alvo = useRef<InstantaneoDoJogo | null>(null)
+  /** Colega: fotos recebidas, para desenhar entre duas delas. */
+  const fotos = useRef<FotoRecebida[]>([])
+  /** O outro jogador avisou que saiu da tela. */
+  const outroAusente = useRef(false)
+  const [ausente, setAusente] = useState(false)
   const [saiu, setSaiu] = useState(false)
   const [placar, setPlacar] = useState({ sol: 0, gelo: 0, restante: 90, aviso: '', fim: false })
   const [padrao] = useState(() => coresDoMini(avatarPadrao('aluno')))
@@ -117,13 +126,18 @@ function PartidaDeFutebol({
       aoEstado: (bruto) => {
         const i = lerInstantaneo(bruto, partida.id, partida.adversario.id)
         if (!i || dono) return
-        alvo.current = i
-        ultimoSinal.current = performance.now()
+        const agora = performance.now()
+        guardarFoto(fotos.current, i, agora)
+        outroAusente.current = i.ausente
+        setAusente(i.ausente)
+        ultimoSinal.current = agora
       },
       aoEntrada: (bruto) => {
         const b = lerEntrada(bruto, partida.id, partida.adversario.id)
         if (b === null || !dono) return
-        entradaDoColega.current = bitsParaEntrada(b)
+        outroAusente.current = (b & BIT_AUSENTE) !== 0
+        setAusente(outroAusente.current)
+        entradaDoColega.current = bitsParaEntrada(b & (BIT_AUSENTE - 1))
         ultimoSinal.current = performance.now()
       },
       aoSair: () => setSaiu(true),
@@ -172,21 +186,25 @@ function PartidaDeFutebol({
       const dt = Math.min(0.1, (agora - ultimo) / 1000)
       ultimo = agora
       desdeEnvio += dt
+      const fora = document.hidden
       if (dono) {
         acumulado += dt
+        // Com alguém fora da tela, o jogo fica parado (o relógio também).
+        if (outroAusente.current || fora) acumulado = 0
         while (acumulado >= 1 / 60) {
           passo(e, entrada.current, 1 / 60, 'medio', Math.random, entradaDoColega.current)
           acumulado -= 1 / 60
         }
-        if (desdeEnvio >= 1 / FOTOS_POR_SEGUNDO) {
+        if (desdeEnvio >= 1 / FOTOS_POR_SEGUNDO && !fora) {
           desdeEnvio = 0
           canal()?.estado(criarInstantaneo(e))
         }
       } else {
-        if (alvo.current) aplicarInstantaneo(e, alvo.current, 0.4)
+        const r = fotosParaDesenhar(fotos.current, agora)
+        if (r) misturarFotos(e, r.a, r.b, r.f)
         // Vendo o campo ao contrário, esquerda e direita trocam.
         const bits = entradaParaBits({ ...entrada.current, esquerda: entrada.current.direita, direita: entrada.current.esquerda })
-        if (bits !== ultimosBits || desdeEnvio >= SINAL_DAS_TECLAS_S) {
+        if (!fora && (bits !== ultimosBits || desdeEnvio >= SINAL_DAS_TECLAS_S)) {
           canal()?.entrada(bits)
           ultimosBits = bits
           desdeEnvio = 0
@@ -200,7 +218,8 @@ function PartidaDeFutebol({
         for (const espera of [0, 300, 900]) timers.push(setTimeout(() => canal()?.estado(criarInstantaneo(e)), espera))
         return
       }
-      if ((performance.now() - ultimoSinal.current) / 1000 > SILENCIO_MAX && !e.fim) {
+      const limite = outroAusente.current ? SILENCIO_MAX_AUSENTE : SILENCIO_MAX
+      if ((performance.now() - ultimoSinal.current) / 1000 > limite && !e.fim) {
         setSaiu(true)
         return
       }
@@ -212,6 +231,17 @@ function PartidaDeFutebol({
       timers.forEach(clearTimeout)
     }
   }, [e, dono, partida, canal, minhasCores, padrao])
+
+  // Fora da tela (app minimizado, outra aba), o desenho para. Um relógio
+  // simples continua avisando o outro lado, que pausa e espera.
+  useEffect(() => {
+    const relogio = setInterval(() => {
+      if (!document.hidden) return
+      if (dono) canal()?.estado(criarInstantaneo(e, true))
+      else canal()?.entrada(BIT_AUSENTE)
+    }, 1000)
+    return () => clearInterval(relogio)
+  }, [dono, canal, e])
 
   const segurar = (k: keyof Entrada, valor: boolean) => {
     entrada.current[k] = valor
@@ -249,6 +279,11 @@ function PartidaDeFutebol({
         role="img"
         aria-label={`Campo de futebol espacial ao vivo: você joga de ${dono ? 'Sol' : 'Gelo'} contra ${partida.adversario.apelido}`}
       />
+      {ausente && !acabou && (
+        <p className="jogo-placar" role="status">
+          {partida.adversario.apelido} saiu da tela. A partida está pausada e volta quando {partida.adversario.apelido} voltar.
+        </p>
+      )}
       {acabou && (
         <p className="jogo-placar" aria-live="polite">
           Fim de jogo. {resultado}
@@ -272,7 +307,7 @@ function PartidaDeFutebol({
         </button>
       </div>
       <p className="jogos-nota">
-        Setas ou WASD andam e Espaço chuta. Você comanda o jogador {dono ? 'do Sol' : 'do Gelo'} mais perto da bola e ataca para a direita da tela. O jogo roda no aparelho de quem criou o desafio, então um pouco de atraso no outro aparelho é normal.
+        Setas ou WASD andam, Espaço chuta e Z passa. Você comanda o jogador {dono ? 'do Sol' : 'do Gelo'} mais perto da bola e ataca para a direita da tela. O jogo roda no aparelho de quem criou o desafio, então um pouco de atraso no outro aparelho é normal. Se alguém minimizar o app, a partida pausa até a pessoa voltar.
       </p>
     </div>
   )

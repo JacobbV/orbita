@@ -170,6 +170,26 @@ test.describe.serial('Partidas ao vivo', () => {
     expect(fotos).toBeLessThanOrEqual(30)
     await expect(b.getByText(/Tempo: 8\d s/)).toBeVisible()
 
+    // B minimiza o app: A vê o aviso e o relógio para.
+    const esconder = (oculto: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => oculto })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    await b.evaluate(esconder, true)
+    await expect(a.getByText(`${APELIDO_B} saiu da tela.`, { exact: false })).toBeVisible({ timeout: 5_000 })
+    if (process.env.PRINTS) {
+      for (const w of [393, 1280]) {
+        await a.setViewportSize({ width: w, height: w < 500 ? 850 : 800 })
+        await a.screenshot({ path: `/tmp/prints/futebol-pausa-${w}.png`, fullPage: true })
+      }
+    }
+    const tempo = async () => (await a.locator('.jogo-placar').first().textContent())?.match(/Tempo: (\d+) s/)?.[1]
+    const parado = await tempo()
+    await a.waitForTimeout(2500)
+    expect(await tempo()).toBe(parado)
+    await b.evaluate(esconder, false)
+    await expect(a.getByText(/saiu da tela/)).toBeHidden({ timeout: 5_000 })
+
     await a.getByRole('button', { name: 'Desistir e sair' }).click()
     await expect(b.getByText(`${APELIDO_A} saiu da partida.`, { exact: false })).toBeVisible({ timeout: 5_000 })
 
