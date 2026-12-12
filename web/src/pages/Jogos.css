@@ -904,6 +904,8 @@
 }
 
 .mj-salvas li .botao {
+  min-height: 44px;
+}
 
 .xadrez-promocao {
   display: flex;
