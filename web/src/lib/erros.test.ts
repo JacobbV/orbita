@@ -18,6 +18,12 @@ describe('mensagemDeErro', () => {
     expect(mensagemDeErro({ message: msg, code: 'P0001' })).toBe(msg)
   })
 
+  it('mantém as mensagens dos recados e da sala da turma', () => {
+    for (const msg of ['Você já mandou 5 recados hoje. Tente de novo amanhã.', 'Você só vê a sala da sua turma.']) {
+      expect(mensagemDeErro({ message: msg })).toBe(msg)
+    }
+  })
+
   it('usa uma mensagem genérica quando não reconhece o erro', () => {
     expect(mensagemDeErro(new Error('xyz'))).toBe('Algo deu errado. Tente de novo em instantes.')
     expect(mensagemDeErro(undefined)).toBe('Algo deu errado. Tente de novo em instantes.')

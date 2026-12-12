@@ -96,6 +96,10 @@ describe('o que cada sala abre', () => {
     expect(acaoDaSala(sala('copa')).tipo).toBe('nada')
   })
 
+  it('a Coord. Informática abre a sala da turma', () => {
+    expect(acaoDaSala(sala('coord-info')).tipo).toBe('turma')
+  })
+
   it('a COPED abre os recados ao professor', () => {
     expect(acaoDaSala(sala('coped')).tipo).toBe('recados')
   })
