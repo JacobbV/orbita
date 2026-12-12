@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sorteioComSemente } from './jogos'
 import { novoEstado, passo, SEM_ENTRADA } from './futebol'
-import { aplicarInstantaneo, bitsParaEntrada, criarInstantaneo, entradaParaBits, lerEntrada, lerInstantaneo } from './futebol-ao-vivo'
+import { aplicarInstantaneo, BIT_AUSENTE, bitsParaEntrada, criarInstantaneo, entradaParaBits, fotosParaDesenhar, guardarFoto, lerEntrada, lerInstantaneo, misturarFotos, type FotoRecebida } from './futebol-ao-vivo'
 
 const DT = 1 / 60
 
@@ -60,7 +60,37 @@ describe('Futebol ao vivo', () => {
     expect(bitsParaEntrada(entradaParaBits(t))).toEqual(t)
     expect(entradaParaBits(SEM_ENTRADA)).toBe(0)
     expect(lerEntrada({ partida: 'p1', quem: 'u1', d: 5 }, 'p1', 'u1')).toBe(5)
-    expect(lerEntrada({ partida: 'p1', quem: 'u1', d: 99 }, 'p1', 'u1')).toBeNull()
+    expect(lerEntrada({ partida: 'p1', quem: 'u1', d: BIT_AUSENTE | 5 }, 'p1', 'u1')).toBe(69)
+    expect(lerEntrada({ partida: 'p1', quem: 'u1', d: 200 }, 'p1', 'u1')).toBeNull()
     expect(lerEntrada({ partida: 'p1', quem: 'u2', d: 5 }, 'p1', 'u1')).toBeNull()
+  })
+
+  it('o aviso de "saiu da tela" viaja na foto', () => {
+    const d = criarInstantaneo(novoEstado(), true)
+    expect(lerInstantaneo({ partida: 'p1', quem: 'u1', d }, 'p1', 'u1')?.ausente).toBe(true)
+    expect(lerInstantaneo({ partida: 'p1', quem: 'u1', d: criarInstantaneo(novoEstado()) }, 'p1', 'u1')?.ausente).toBe(false)
+  })
+
+  it('o colega desenha no meio do caminho entre duas fotos', () => {
+    const foto = (tempo: number, bx: number) => {
+      const e = novoEstado()
+      e.tempo = tempo
+      e.bola.x = bx
+      return lerInstantaneo({ partida: 'p1', quem: 'u1', d: criarInstantaneo(e) }, 'p1', 'u1')!
+    }
+    const fotos: FotoRecebida[] = []
+    guardarFoto(fotos, foto(1, 100), 1000)
+    guardarFoto(fotos, foto(1.1, 120), 1100)
+    // Foto atrasada (tempo de jogo menor) é ignorada.
+    guardarFoto(fotos, foto(0.9, 300), 1120)
+    expect(fotos).toHaveLength(2)
+    const r = fotosParaDesenhar(fotos, 1150, 100)!
+    expect(r.f).toBeCloseTo(0.5)
+    const e = novoEstado()
+    misturarFotos(e, r.a, r.b, r.f)
+    expect(e.bola.x).toBeCloseTo(110, 0)
+    // Sem foto nova, fica parado na última.
+    expect(fotosParaDesenhar(fotos, 5000, 100)?.f).toBe(1)
+    expect(fotosParaDesenhar([], 0)).toBeNull()
   })
 })
