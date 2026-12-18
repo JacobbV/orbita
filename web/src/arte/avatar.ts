@@ -1082,6 +1082,20 @@ const PETS: Record<string, DesenhoPet> = {
     ],
     cores: { o: '#8b5cf6', l: '#c4b5fd', W: BRANCO, E: OLHO, p: '#5b3aa8' },
   },
+  'pet-hidra': {
+    linhas: [
+      'lll.lll.lll',
+      'lEl.lEl.lEl',
+      'bbb.bbb.bbb',
+      '.b...b...b.',
+      '.bb..b..bb.',
+      '..bbbbbbb..',
+      '.bbbbbbbbb.',
+      'bbbbbbbbbbb',
+      '.dd.....dd.',
+    ],
+    cores: { l: '#9cc3ea', b: '#4f74b8', d: '#2c3e6b', E: OLHO },
+  },
   'pet-dragao': {
     linhas: [
       '.h........',
@@ -1096,6 +1110,59 @@ const PETS: Record<string, DesenhoPet> = {
     ],
     cores: { o: '#3fae6a', h: '#f3e3c3', w: '#7ee0a0', E: OLHO, N: '#2b7a4a', y: OURO_LUZ },
   },
+}
+
+
+// ---- troféus dos chefes da unidade (12/12/2026): peças raras, ganhas ao derrotar o chefe ----
+function desenharTrofeuDoChefe(id: string, g: Geo): Ret[] {
+  switch (id) {
+    case 'chefe-bugzilla': {
+      const lado = mapa(13, -1, [
+        'rrr......',
+        'rwr......',
+        'rrrg.....',
+        '...g.....',
+        '....g....',
+        '.....g...',
+        '......gg.',
+      ], { r: '#c4483f', w: '#f4c0b8', g: '#4f8a4b' })
+      return [...lado, ...espelhar(lado), [18, 5, 12, 1, '#2f5233']]
+    }
+    case 'chefe-verme': {
+      // Espiral: a cauda fina no centro e a cabeça na ponta de fora, atrás do ombro.
+      const cx = LADO - 9
+      const cy = g.ombro + 8
+      const s: Ret[] = []
+      const passos = 48
+      let ultimo: [number, number] = [cx, cy]
+      for (let i = 0; i <= passos; i++) {
+        const t = i / passos
+        const a = Math.PI * 1.2 + t * Math.PI * 3.2
+        const r = 1.5 + t * 6.5
+        const x = Math.round(cx + Math.cos(a) * r)
+        const y = Math.round(cy + Math.sin(a) * r)
+        s.push(...disco(x, y, 1, '#8f2f3d'))
+        if (i % 4 === 0) s.push([x - 1, y - 1, 1, 1, '#c4483f'])
+        ultimo = [x, y]
+      }
+      const [hx, hy] = ultimo
+      return [...s, ...disco(hx, hy, 2, '#c4483f'), [hx - 1, hy - 1, 1, 1, BRANCO], [hx + 1, hy - 1, 1, 1, BRANCO], [hx - 1, hy, 1, 1, OLHO], [hx + 1, hy, 1, 1, OLHO]]
+    }
+    case 'chefe-colosso': {
+      const y0 = T(g, 3)
+      return mapa(19, y0, [
+        'MMMMMMMMMM',
+        'mddddddddm',
+        'mdxdxxdxdm',
+        'mddddddddm',
+        'mdxxdxddxm',
+        'mddddddddm',
+        'mmmmmmmmmm',
+      ], { M: '#d2dae3', m: '#93a0b0', d: '#443a50', x: '#9cc3ea' })
+    }
+    default:
+      return []
+  }
 }
 
 function desenharPet(id: string, g: Geo): Ret[] {
@@ -1379,17 +1446,21 @@ export const PECAS: Peca[] = [
     ['pet-robo', 'Robô ajudante', 'todos', 0],
     ['pet-polvo', 'Polvo alienígena', 'todos', 0],
     ['pet-dragao', 'Mini-dragão', 'todos', 0],
+    ['pet-hidra', 'Mini-hidra', 'todos', 0],
   ], desenharPet),
   ...lista('acessorio-cabeca', [
     ['exotico-aureola', 'Auréola', 'todos', 0],
     ['exotico-coroa', 'Coroa estelar', 'todos', 0],
     ['exotico-antenas', 'Antenas alienígenas', 'todos', 0],
   ], desenharExotico),
+  ...lista('acessorio-cabeca', [['chefe-bugzilla', 'Antenas de Bugzilla', 'todos', 0]], desenharTrofeuDoChefe),
+  ...lista('acessorio-corpo', [['chefe-colosso', 'Placa do Colosso', 'todos', 0]], desenharTrofeuDoChefe),
   ...lista('costas', [
     ['exotico-asas', 'Asas cósmicas', 'todos', 0],
     ['exotico-jetpack', 'Jetpack', 'todos', 0],
     ['exotico-capa', 'Capa galáctica', 'todos', 0],
   ], desenharExotico),
+  ...lista('costas', [['chefe-verme', 'Cauda do Verme', 'todos', 0]], desenharTrofeuDoChefe),
   ...lista('fundo', [
     ['fundo-nebulosa', 'Nebulosa', 'todos', 0],
     ['fundo-planeta', 'Planeta com anel', 'todos', 0],
