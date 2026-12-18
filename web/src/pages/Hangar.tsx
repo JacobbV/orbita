@@ -410,13 +410,15 @@ export function Bolinha({
   situacao: SituacaoDaPeca
   aoEscolher: () => void
 }) {
-  const trancada = situacao.tipo === 'xp' ? situacao.xp : null
+  const trancada = situacao.tipo === 'xp' || situacao.tipo === 'chefe'
   const nome =
     situacao.tipo === 'xp'
       ? `${peca.nome} (abre com ${situacao.xp} XP)`
-      : situacao.tipo === 'loja'
-        ? `${peca.nome} (na loja por ${situacao.preco} moedas)`
-        : peca.nome
+      : situacao.tipo === 'chefe'
+        ? `${peca.nome} (ganhe derrotando o chefe ${situacao.chefe})`
+        : situacao.tipo === 'loja'
+          ? `${peca.nome} (na loja por ${situacao.preco} moedas)`
+          : peca.nome
   return (
     <button
       type="button"
@@ -425,10 +427,10 @@ export function Bolinha({
       aria-pressed={escolhida}
       aria-label={nome}
       title={nome}
-      disabled={trancada !== null}
+      disabled={trancada}
       onClick={aoEscolher}
     >
-      {trancada !== null && (
+      {trancada && (
         <span className="hangar-bolinha-cadeado" aria-hidden="true">
           🔒
         </span>

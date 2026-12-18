@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { ALTURA, LADO, PADRAO_ALUNO, PADRAO_NINJA, PADRAO_PROFESSOR, PECAS, geometria, montarPixels, recorteDaCamada, retangulosSvg } from './avatar'
 import hangarNovo from '../../../supabase/migrations/20261127000400_hangar_novo.sql?raw'
 import lojaAmpliada from '../../../supabase/migrations/20261211000600_loja_pets_exoticos_fundos.sql?raw'
+import pecasDeChefe from '../../../supabase/migrations/20261218000100_pecas_de_chefe.sql?raw'
 
-// O catálogo está na migration do Hangar novo e, para pets, exóticos e fundos, na da loja ampliada.
-const migration = hangarNovo + lojaAmpliada
+// O catálogo está na migration do Hangar novo e, para pets, exóticos e fundos, na da loja ampliada; as peças de chefe, na delas.
+const migration = hangarNovo + lojaAmpliada + pecasDeChefe
 
 
 describe('arte do avatar', () => {
