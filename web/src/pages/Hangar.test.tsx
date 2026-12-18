@@ -228,4 +228,37 @@ describe('limparEscolhas', () => {
     })
     expect(limparEscolhas({ 'cor-livre': '#22aa88', cabelo: 'roupa-uniforme' })).toEqual({ 'cor-livre': '#22aa88' })
   })
+
+  it('a Mochila mostra as peças que o aluno tem e deixa colocar no boneco', async () => {
+    abrir('/hangar?aba=mochila', ALUNO)
+    expect(await screen.findByRole('tab', { name: 'Mochila' })).toHaveAttribute('aria-selected', 'true')
+    // Com 120 XP: o uniforme inicial está lá; a jaqueta (250 XP) e as peças da loja não.
+    expect(screen.getByRole('button', { name: /Moletom roxo/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Jaqueta de aviador/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Chapéu viking/ })).toBeNull()
+    // O boneco tem os nove espaços.
+    expect(screen.getByRole('button', { name: 'Cabeça: vazio' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Moletom roxo/ }))
+    expect(screen.getByText('Peça inicial.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Colocar no boneco' }))
+    expect(screen.getByRole('button', { name: /Moletom roxo \(no boneco\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Roupa: Moletom roxo' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar boneco' }))
+    expect(await screen.findByText('Boneco salvo!')).toBeInTheDocument()
+    expect(falso.salvos.at(-1)).toEqual(expect.objectContaining({ roupa: 'roupa-moletom' }))
+  })
+
+  it('tocar num espaço do boneco filtra a mochila e o filtro Troféus avisa quando está vazio', async () => {
+    abrir('/hangar?aba=mochila', ALUNO)
+    await userEvent.click(await screen.findByRole('button', { name: 'Pés: ' + 'Tênis branco' }))
+    expect(screen.queryByRole('button', { name: /Moletom roxo/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /Tênis preto/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Troféus' }))
+    expect(screen.getByText(/Nenhum troféu ainda/)).toBeInTheDocument()
+  })
+
+  it('professor também tem a aba Mochila', async () => {
+    abrir('/hangar', PROFESSOR)
+    expect(await screen.findByRole('tab', { name: 'Mochila' })).toBeInTheDocument()
+  })
 })
