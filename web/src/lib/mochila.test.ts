@@ -5,7 +5,14 @@ import { lerCatalogo, type Loja } from './loja'
 import { contarTrofeus, filtrarItens, medalhasDaMochila, montarItens, origemDaPeca } from './mochila'
 
 // Dados inventados.
-function lojaDe(xp: number, compradas: string[] = []): Loja {
+const CHEFES: Record<string, string> = {
+  'chefe-bugzilla': 'bugzilla',
+  'pet-hidra': 'hidra do if',
+  'chefe-verme': 'verme do loop infinito',
+  'chefe-colosso': 'colosso de matrizes',
+}
+
+function lojaDe(xp: number, compradas: string[] = [], ganhas: string[] = []): Loja {
   return {
     moedas: 10,
     xp,
@@ -17,9 +24,11 @@ function lojaDe(xp: number, compradas: string[] = []): Loja {
         preco: p.id === 'cabelo-coque' ? 15 : null,
         na_loja: p.id === 'cabelo-coque',
         xp_minimo: p.xpMinimo,
+        chefe_chave: CHEFES[p.id] ?? null,
       })),
     ),
     compradas: new Set(compradas),
+    chefesGanhas: new Set(ganhas),
   }
 }
 
@@ -68,6 +77,17 @@ describe('mochila', () => {
     ]
     expect(medalhasDaMochila(m, false).map((x) => x.codigo)).toEqual(['a'])
     expect(medalhasDaMochila(m, true)).toHaveLength(2)
+  })
+
+  it('o troféu do chefe só entra na mochila de quem o ganhou, como peça rara', () => {
+    const sem = montarItens({ papel: 'aluno', ninja: false, loja: lojaDe(0) }).map((i) => i.id)
+    expect(sem).not.toContain('chefe-bugzilla')
+    const com = montarItens({ papel: 'aluno', ninja: false, loja: lojaDe(0, [], ['chefe-bugzilla']) })
+    const bugzilla = com.find((i) => i.id === 'chefe-bugzilla')
+    expect(bugzilla?.raridade).toBe('rara')
+    expect(bugzilla?.origem).toBe('Derrotou o Bugzilla')
+    expect(com[0]?.id).toBe('chefe-bugzilla')
+    expect(contarTrofeus(com)).toEqual({ tem: 1, total: 4 })
   })
 
   it('conta troféus de chefe', () => {

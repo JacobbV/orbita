@@ -4,6 +4,12 @@ import type { Session } from '@supabase/supabase-js'
 import { abrir, prepararNavegadorFalso, SEM_LOGIN } from '../test/renderizar'
 
 // Dados inventados; o banco é trocado por versões falsas.
+const CHEFES: Record<string, string> = {
+  'chefe-bugzilla': 'bugzilla',
+  'pet-hidra': 'hidra do if',
+  'chefe-verme': 'verme do loop infinito',
+  'chefe-colosso': 'colosso de matrizes',
+}
 const falso = vi.hoisted(() => ({ salvos: [] as unknown[], xp: 120, moedas: 20, compras: [] as string[], trocas: [] as number[] }))
 
 vi.mock('../lib/supabase', () => ({
@@ -39,7 +45,7 @@ vi.mock('../lib/loja', async (original) => {
         PECAS.map((p) =>
           p.para === 'todos' && p.xpMinimo > 0
             ? { id: p.id, preco: preco[p.xpMinimo] ?? 80, na_loja: true, xp_minimo: 0 }
-            : { id: p.id, preco: null, na_loja: false, xp_minimo: p.xpMinimo },
+            : { id: p.id, preco: null, na_loja: false, xp_minimo: p.xpMinimo, chefe_chave: CHEFES[p.id] ?? null },
         ),
       ),
       compradas: new Set<string>(),
