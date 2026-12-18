@@ -593,14 +593,14 @@ isOneToOne: false
                   ]
                 },"pecas": {
                   Row: {
-                    "camada": string,"id": string,"na_loja": boolean,"nome": string,"ordem": number,"para": string,"preco": number | null,"xp_minimo": number
+                    "camada": string,"chefe_chave": string | null,"id": string,"na_loja": boolean,"nome": string,"ordem": number,"para": string,"preco": number | null,"xp_minimo": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "camada": string,"id": string,"na_loja"?: boolean,"nome": string,"ordem"?: number,"para"?: string,"preco"?: number | null,"xp_minimo"?: number
+                    "camada": string,"chefe_chave"?: string | null,"id": string,"na_loja"?: boolean,"nome": string,"ordem"?: number,"para"?: string,"preco"?: number | null,"xp_minimo"?: number
                   }
                   Update: {
-                    "camada"?: string,"id"?: string,"na_loja"?: boolean,"nome"?: string,"ordem"?: number,"para"?: string,"preco"?: number | null,"xp_minimo"?: number
+                    "camada"?: string,"chefe_chave"?: string | null,"id"?: string,"na_loja"?: boolean,"nome"?: string,"ordem"?: number,"para"?: string,"preco"?: number | null,"xp_minimo"?: number
                   }
                   Relationships: [
                     
@@ -1180,6 +1180,9 @@ isOneToOne: false
                            },
 "meu_progresso":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"pecas_de_chefe_ganhas":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "minha_situacao_no_ranking":
 { Args: Record<PropertyKey, never>; Returns: {

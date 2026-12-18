@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(4);
 
-select is((select count(*) from public.pecas where id not like 'teste-%' and para <> 'ninja'), 135::bigint, 'catálogo com as 135 peças (primeiro lote, Hangar novo e 17 da loja ampliada)');
+select is((select count(*) from public.pecas where id not like 'teste-%' and para <> 'ninja'), 139::bigint, 'catálogo com as 139 peças (primeiro lote, Hangar novo, 17 da loja ampliada e 4 de chefe)');
 select is((select count(*) from public.pecas where para = 'professor'), 7::bigint, 'sete peças só do professor');
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
