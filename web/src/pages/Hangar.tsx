@@ -21,6 +21,8 @@ import { carregarLoja, situacaoDaPeca, type Loja, type SituacaoDaPeca } from '..
 import { Moeda } from '../components/Moeda'
 import { CompraDaPeca, LojaDoHangar } from './LojaDoHangar'
 import { OpcaoPeca } from '../components/OpcaoPeca'
+import { BonecoComVagas, Mochila } from '../components/Mochila'
+import { montarItens, type FiltroDaMochila } from '../lib/mochila'
 import { useModoNinja } from '../ninja/ModoNinja'
 import { apelidoDoNinja, guardarApelidoDoNinja } from '../ninja/progressoNinja'
 import './Hangar.css'
@@ -116,8 +118,9 @@ export function Hangar() {
   // Só o aluno tem loja: professor e ninja usam tudo de graça.
   const [loja, setLoja] = useState<Loja | null>(null)
   const [params] = useSearchParams()
-  const [aba, setAba] = useState(() => (params.get('aba') === 'loja' ? 'loja' : 'corpo'))
+  const [aba, setAba] = useState(() => (params.get('aba') === 'loja' ? 'loja' : params.get('aba') === 'mochila' ? 'mochila' : 'corpo'))
   const [sub, setSub] = useState<Record<string, number>>({})
+  const [filtro, setFiltro] = useState<FiltroDaMochila>('tudo')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [mensagem, setMensagem] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null)
@@ -162,7 +165,8 @@ export function Hangar() {
     const s = situacao(p)
     return s.tipo !== 'loja' || s.aVenda
   }
-  const abas = loja ? [...ABAS, { id: 'loja', rotulo: 'Loja', grupos: [] }] : ABAS
+  const abas = [...ABAS, { id: 'mochila', rotulo: 'Mochila', grupos: [] }, ...(loja ? [{ id: 'loja', rotulo: 'Loja', grupos: [] }] : [])]
+  const itensDaMochila = montarItens({ papel, ninja, loja })
   const abaAtual = abas.find((a) => a.id === aba) ?? ABAS[0]!
   // Peças da loja que o aluno está só experimentando (ainda não comprou).
   const experimentando = PECAS.filter(
@@ -231,9 +235,20 @@ export function Hangar() {
       </header>
 
       <div className="hangar-oficina">
-        <section className="cartao hangar-previa" aria-label="Prévia do boneco">
+        <section className={`cartao hangar-previa${aba === 'mochila' ? ' hangar-previa-mochila' : ''}`} aria-label="Prévia do boneco">
           <div className="hangar-palco">
-            <Avatar escolhas={escolhas} tamanho={192} rotulo={ninja ? 'Prévia do seu ninja' : 'Prévia do seu boneco'} comFundo />
+            {aba === 'mochila' ? (
+              <BonecoComVagas
+                escolhas={escolhas}
+                rotulo={ninja ? 'Prévia do seu ninja' : 'Prévia do seu boneco'}
+                filtro={filtro}
+                aoTocarNaVaga={(c) => {
+                  setFiltro((f) => (f === c ? 'tudo' : c))
+                }}
+              />
+            ) : (
+              <Avatar escolhas={escolhas} tamanho={192} rotulo={ninja ? 'Prévia do seu ninja' : 'Prévia do seu boneco'} comFundo />
+            )}
           </div>
           <div className="hangar-acoes">
             <button
@@ -295,6 +310,18 @@ export function Hangar() {
                   setMensagem(null)
                   setEscolhas((atual) => ({ ...atual, [p.camada]: p.id }))
                 }}
+              />
+            )}
+            {abaAtual.id === 'mochila' && perfil && (
+              <Mochila
+                itens={itensDaMochila}
+                escolhas={escolhas}
+                filtro={filtro}
+                aoMudarFiltro={setFiltro}
+                aoColocar={(i) => escolher(i.camada, i.peca)}
+                aoTirar={(i) => escolher(i.camada, null)}
+                perfilId={perfil.id}
+                ninja={ninja}
               />
             )}
             {abaAtual.submenu && (

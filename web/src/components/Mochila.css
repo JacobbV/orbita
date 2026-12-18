@@ -1,0 +1,238 @@
+/* Mochila do Hangar */
+
+.mochila-palco {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+}
+
+.mochila-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mochila-boneco {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.mochila-boneco svg {
+  width: 100%;
+  max-width: 144px;
+  height: auto;
+}
+
+.mochila-vaga {
+  position: relative;
+  width: 44px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: var(--espaco);
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.mochila-vaga-cheia {
+  border-color: #3a4590;
+}
+
+.mochila-vaga-atual {
+  border-color: var(--ciano);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35);
+}
+
+.mochila-vaga-mais {
+  font-size: 1.25rem;
+  opacity: 0.5;
+}
+
+.mochila-vaga-rotulo {
+  position: absolute;
+  inset: auto 0 0 0;
+  font-size: 0.375rem;
+  line-height: 1.6;
+  text-align: center;
+  background: rgba(11, 14, 31, 0.85);
+}
+
+@media (min-width: 840px) {
+  .mochila-palco {
+    grid-template-columns: 56px minmax(0, 1fr) 56px;
+  }
+  .mochila-boneco svg {
+    max-width: 192px;
+  }
+  .mochila-vaga {
+    width: 56px;
+    height: 60px;
+  }
+}
+
+.mochila {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mochila-resumo {
+  color: var(--texto-suave);
+}
+
+.mochila-resumo strong {
+  color: var(--texto);
+}
+
+.mochila-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mochila-filtro {
+  min-height: var(--alvo-toque);
+  padding: 0 14px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.mochila-filtro-atual {
+  background: var(--nebulosa);
+  border-color: var(--nebulosa);
+  color: #1b1035;
+  font-weight: 600;
+}
+
+.mochila-grade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.mochila-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 72px;
+  padding: 0;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: var(--espaco);
+  cursor: pointer;
+}
+
+span.mochila-item {
+  cursor: default;
+  border-color: #3a4590;
+}
+
+.mochila-rara {
+  border-color: var(--estrela);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.16), var(--espaco) 70%);
+}
+
+.mochila-loja {
+  border-color: var(--nebulosa);
+}
+
+.mochila-item-aberto {
+  outline: 3px solid var(--ciano);
+  outline-offset: 1px;
+}
+
+.mochila-equipado {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  padding: 2px 3px;
+  border-radius: 3px;
+  background: var(--ciano);
+  color: var(--espaco);
+  font-size: 0.4375rem;
+}
+
+.mochila-vazia,
+.mochila-dica {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.mochila-detalhe {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+}
+
+.mochila-detalhe-rara {
+  border-color: var(--estrela);
+  background: rgba(251, 191, 36, 0.05);
+}
+
+.mochila-detalhe-loja {
+  border-color: var(--nebulosa);
+}
+
+.mochila-detalhe-desenho {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--raio-pequeno);
+  background: var(--espaco);
+}
+
+.mochila-detalhe-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mochila-detalhe-texto h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.mochila-detalhe-texto p {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.mochila-etiqueta {
+  padding: 3px 5px;
+  border-radius: 3px;
+  font-size: 0.5rem;
+  color: var(--espaco);
+}
+
+.mochila-etiqueta-rara {
+  background: var(--estrela);
+}
+
+.mochila-etiqueta-loja {
+  background: var(--nebulosa);
+}
+
+.mochila-etiqueta-comum {
+  background: var(--texto-suave);
+}
