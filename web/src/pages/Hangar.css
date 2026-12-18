@@ -434,3 +434,29 @@
 
 .loja-ganho { color: var(--estrela); }
 .loja-perda { color: #fca5a5; }
+
+/* Aba Mochila: o boneco com os espaços em volta não cabe na faixa fixa do celular. */
+@media (max-width: 839px) {
+  .hangar .hangar-previa.hangar-previa-mochila {
+    position: static;
+    box-shadow: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding: 12px;
+  }
+  .hangar-previa-mochila .hangar-palco {
+    width: 100%;
+    padding: 8px;
+  }
+  .hangar-previa-mochila .mochila-boneco svg {
+    width: 100%;
+    max-width: 144px;
+  }
+  .hangar-previa-mochila .mochila-vaga svg {
+    width: 36px;
+    height: 36px;
+  }
+  .hangar-previa-mochila .hangar-acoes {
+    flex-direction: row;
+  }
+}
