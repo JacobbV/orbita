@@ -120,6 +120,9 @@ export function Jogos() {
   const { perfil } = useAuth()
   const ninja = useModoNinja().ativo
   const guarda = perfil?.papel === 'aluno' && !ninja
+  // Professor fora do Modo Ninja: participa com o nome de exibição e o selo (sem salvar, sem ranking).
+  const souProfessor = perfil?.papel === 'professor' && !ninja
+  const nomeNosJogos = souProfessor ? perfil?.nome || 'Professor' : perfil?.apelido ?? 'Astronauta'
   const [partida, setPartida] = useState<Partida | null>(null)
   const [fim, setFim] = useState<Fim | null>(null)
   const [menu, setMenu] = useState(false)
@@ -321,15 +324,15 @@ export function Jogos() {
       {aoVivo && perfilId ? (
         <section className="cartao mj-palco" aria-label={emJogo ?? ''}>
           {aoVivo === 'xadrez' ? (
-            <XadrezAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
+            <XadrezAoVivo meuId={perfilId} apelido={nomeNosJogos} souProfessor={souProfessor} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
           ) : (
-            <FutebolAoVivo meuId={perfilId} apelido={perfil?.apelido ?? 'Astronauta'} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
+            <FutebolAoVivo meuId={perfilId} apelido={nomeNosJogos} souProfessor={souProfessor} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
           )}
         </section>
       ) : partida ? (
         <section className="cartao mj-palco" aria-label={nomeDoJogo(partida.jogo)}>
           <div className="mj-jogo" inert={fim !== null || menu}>
-            <Jogo key={partida.numero} cenario={params.get('jogo') === 'impostor' ? 'escola' : 'nave'} partida={partida} escolhas={avatar} apelido={perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} aoMudar={aoMudarPartida} />
+            <Jogo key={partida.numero} cenario={params.get('jogo') === 'impostor' ? 'escola' : 'nave'} partida={partida} escolhas={avatar} apelido={souProfessor ? nomeNosJogos : perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} aoMudar={aoMudarPartida} />
           </div>
           {menu && !fim && (
             <div className="mj-fundo" role="dialog" aria-modal="true" aria-label="Menu da partida">

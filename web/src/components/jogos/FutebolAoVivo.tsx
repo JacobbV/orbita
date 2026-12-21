@@ -24,6 +24,8 @@ interface Props {
   meuId: string
   apelido: string
   escolhas?: Escolhas
+  /** O professor joga como participante: o desafio dele chega aos alunos com o selo. */
+  souProfessor?: boolean
   aoSair: () => void
 }
 
@@ -47,7 +49,7 @@ const SINAL_DAS_TECLAS_S = 0.5
  * o jogo; o colega joga de Gelo e vê o campo ao contrário. Os outros quatro
  * jogadores são do computador. Não vale pontos.
  */
-export function FutebolAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
+export function FutebolAoVivo({ meuId, apelido, escolhas, souProfessor = false, aoSair }: Props) {
   const ouvinte = useRef<Ouvinte | null>(null)
   const registrar = useCallback((o: Ouvinte | null) => {
     ouvinte.current = o
@@ -58,7 +60,7 @@ export function FutebolAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
     aoEstado: (b) => ouvinte.current?.aoEstado(b),
     aoEntrada: (b) => ouvinte.current?.aoEntrada(b),
     aoSair: () => ouvinte.current?.aoSair(),
-  })
+  }, souProfessor)
 
   if (!saguao.partida) {
     return (

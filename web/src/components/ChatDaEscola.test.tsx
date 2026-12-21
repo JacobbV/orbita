@@ -78,9 +78,16 @@ describe('ChatDaEscola', () => {
     expect(screen.getByLabelText('Mensagem')).toBeDisabled()
   })
 
+  it('mensagem do professor tem selo e não tem denunciar', () => {
+    abrir({ professores: new Set(['p1']), mensagens: [{ ...mensagens[0]!, autorId: 'p1', apelido: 'Prof. Fictício', texto: 'Bom dia, turma!' }] })
+    expect(screen.getByText('Professor')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Denunciar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Silenciar' })).toBeNull()
+  })
+
   it('Modo Ninja só lê', () => {
     abrir({ ninja: true })
     expect(screen.queryByLabelText('Mensagem')).toBeNull()
-    expect(screen.getByText('No Modo Ninja o chat é só para ler.')).toBeInTheDocument()
+    expect(screen.getByText(/No Modo Ninja o chat é só para ler\./)).toBeInTheDocument()
   })
 })

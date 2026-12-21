@@ -17,6 +17,13 @@ describe('Partidas ao vivo (saguão)', () => {
     expect(lerOferta({ id: ID.toUpperCase(), quem: 'u1', jogo: 'xadrez' }, 0)).toBeNull()
   })
 
+  it('desafio com selo de professor só pelo canal do professor', () => {
+    const bruto = { id: ID, quem: 'p1', apelido: 'Prof. Jacó', jogo: 'xadrez' }
+    expect(lerOferta(bruto, 0)).toMatchObject({ apelido: 'Astronauta' })
+    expect(lerOferta(bruto, 0)?.professor).toBeUndefined()
+    expect(lerOferta(bruto, 0, true)).toMatchObject({ apelido: 'Prof. Jacó', professor: true })
+  })
+
   it('só aceita cores em formato #rrggbb', () => {
     expect(lerCores(CORES)).toEqual(CORES)
     expect(lerCores({ ...CORES, pele: 'red' })).toBeNull()

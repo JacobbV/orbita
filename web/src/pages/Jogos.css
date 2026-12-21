@@ -920,3 +920,15 @@
   gap: 0.4rem;
   min-height: 44px;
 }
+
+/* Desafio do professor no saguão: selo dourado. */
+.selo-professor,
+.selo-professor-etiqueta {
+  color: var(--estrela);
+}
+
+.selo-professor-etiqueta {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

@@ -1150,6 +1150,9 @@ isOneToOne: false
               "aluno_id": string,"apelido": string,"compra_id": number,"comprada_em": string,"devolvida_em": string,"nome": string,"peca": string,"peca_id": string,"preco": number
             }[]
                            },
+"ids_dos_professores":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "meu_lugar_escola":
 { Args: Record<PropertyKey, never>; Returns: {
               "andar": string,"direcao": string,"sentado": boolean,"x": number,"y": number

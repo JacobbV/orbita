@@ -44,6 +44,9 @@ export function itensDoMenu(papel: Perfil['papel'], ninja: boolean): ItemDoMenu[
   if (papel === 'professor') {
     return [
       { para: '/professor', rotulo: 'Painel' },
+      // Escola e jogos como participante: os alunos veem o selo de professor.
+      { para: '/escola', rotulo: 'Escola' },
+      { para: '/jogos', rotulo: 'Jogos' },
       { para: '/hangar', rotulo: 'Hangar' },
       { para: '/medalhas', rotulo: 'Medalhas' },
     ]

@@ -141,6 +141,8 @@ Plano completo em /mnt/project-files/ideias-novembro/PLANO-aula-escola-e-correco
   - [x] Colegas mais rápidos (11/12): o boneco desliza entre os pontos recebidos, com passos animados no próprio aparelho; posição só enquanto anda; Presença do Realtime mostra na hora quem já está na escola.
   - [x] Colegas "off" (11/12): o banco guarda o último lugar de cada um; quem está offline aparece apagado nesse lugar, e cada um volta de onde parou.
   - [x] Chat geral entre turmas (11/12): só apelidos, balão sobre a cabeça, filtro de palavrões e dados pessoais no banco, 1 mensagem a cada 3 s, denunciar (3 denúncias escondem a mensagem) e silenciar só para si; o professor vê o nome, apaga, silencia por 30 min ou 1 dia e liga/desliga o chat; guarda só as últimas 50 mensagens por 7 dias.
+  - [x] Professor participante, etapa 1 (21/12): fora do Modo Ninja, o professor entra na Escola e nos Jogos pelo menu, com selo (estrela e nome dourados). O selo só vem do canal "professor" do Realtime, onde o banco deixa só o professor escrever; nos canais abertos, apelido que imita professor vira "Astronauta". Aviso "o professor está na escola agora" na escola e na ponte. Desafios ao vivo do professor (xadrez e futebol) chegam com o selo; ele joga sem XP, sem salvar e fora do ranking. A aula ao vivo só vale quando vem do canal do professor. No chat, o professor aparece com o nome de exibição e o selo.
+  - [ ] Professor participante, etapas 2 a 4: convites "Jogar comigo" e "Venha até aqui", lista "Na escola agora" e "Ocupado"; sininho de avisos e recado começado pelo professor; e-mail resumo diário (só recado do professor, sem o texto da mensagem).
 
 ## Chefe da unidade (11/12, por etapas)
 

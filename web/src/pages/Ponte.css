@@ -570,3 +570,17 @@
   color: var(--ciano-claro);
   font-size: 0.875rem;
 }
+
+/* O professor está na escola virtual agora (selo dourado). */
+.aviso-professor-na-escola {
+  margin: 0;
+  border-color: var(--estrela);
+  color: var(--estrela);
+}
+
+.aviso-professor-na-escola a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ciano);
+}

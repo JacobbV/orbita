@@ -20,6 +20,10 @@ describe('menu do sistema', () => {
     expect(itensDoMenu('professor', true)[0]).toEqual({ para: '/ninja', rotulo: 'Ponte' })
   })
 
+  it('fora do Modo Ninja o professor também entra na Escola e nos Jogos', () => {
+    expect(itensDoMenu('professor', false).map((i) => i.para)).toEqual(['/professor', '/escola', '/jogos', '/hangar', '/medalhas'])
+  })
+
   it('no Modo Ninja o menu tem tudo do aluno, mais o Painel', () => {
     expect(itensDoMenu('professor', true).map((i) => i.para)).toEqual(['/ninja', '/mapa', '/escola', '/jogos', '/hangar', '/medalhas', '/professor'])
   })

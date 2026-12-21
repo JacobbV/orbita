@@ -16,6 +16,8 @@ export interface Adversario {
   id: string
   apelido: string
   cores: CoresMini | null
+  /** O adversário é o professor (selo vindo do canal onde só ele fala). */
+  professor?: boolean
 }
 
 export interface PartidaAoVivo {
@@ -36,7 +38,7 @@ export const ESPERA_PARA_CONECTAR_MS = 12000
  * as mensagens do jogo chegam pelos `ouvintes` quando os dois já se ouviram
  * (`conectado`).
  */
-export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minhasCores: CoresMini, ouvintes: OuvintesDoJogo) {
+export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minhasCores: CoresMini, ouvintes: OuvintesDoJogo, souProfessor = false) {
   const saguao = useRef<CanalDoSaguao | null>(null)
   const canalDaPartida = useRef<CanalDaPartida | null>(null)
   const ofertas = useRef(new Map<string, Oferta>())
@@ -65,7 +67,7 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
       aoCancelar: (id) => {
         ofertas.current.delete(id)
       },
-      aoAceite: (oferta, quem, outroApelido, com, cores) => {
+      aoAceite: (oferta, quem, outroApelido, com, cores, ehProfessor) => {
         if (partidaRef.current) return
         // Alguém aceitou o meu desafio: o primeiro vence e recebe a confirmação.
         if (oferta === meuDesafio.current && com === null) {
@@ -74,7 +76,7 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
           setEsperando(false)
           c.aceitar(id, apelido, quem, coresRef.current)
           c.cancelar(id)
-          comecar({ id, adversario: { id: quem, apelido: outroApelido, cores }, dono: true })
+          comecar({ id, adversario: { id: quem, apelido: outroApelido, cores, ...(ehProfessor ? { professor: true } : {}) }, dono: true })
           return
         }
         // Quem fez o desafio confirmou que escolheu a mim.
@@ -82,10 +84,10 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
         if (com === meuId && doDesafio) {
           aceitos.current.clear()
           ofertas.current.delete(oferta)
-          comecar({ id: oferta, adversario: { id: quem, apelido: outroApelido, cores: cores ?? doDesafio.cores }, dono: false })
+          comecar({ id: oferta, adversario: { id: quem, apelido: outroApelido, cores: cores ?? doDesafio.cores, ...(ehProfessor || doDesafio.professor ? { professor: true } : {}) }, dono: false })
         }
       },
-    })
+    }, souProfessor)
     saguao.current = c
 
     let espera: ReturnType<typeof setTimeout> | null = null
@@ -136,7 +138,7 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
       }
       c.fechar()
     }
-  }, [jogo, meuId, apelido])
+  }, [jogo, meuId, apelido, souProfessor])
 
   const criar = useCallback(() => {
     const id = novaPartida()
