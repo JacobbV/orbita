@@ -23,13 +23,20 @@ export function BonecoComVagas({
   escolhas,
   rotulo,
   aoTocarNaVaga,
+  aoSoltarNaVaga,
+  arrastando,
   filtro,
 }: {
   escolhas: Escolhas
   rotulo: string
   aoTocarNaVaga: (camada: Camada) => void
+  /** Soltaram um item (pelo id) sobre o espaço. */
+  aoSoltarNaVaga: (camada: Camada, itemId: string) => void
+  /** Camada do item que está sendo arrastado (acende o espaço certo). */
+  arrastando: Camada | null
   filtro: FiltroDaMochila
 }) {
+  const [sobre, setSobre] = useState<Camada | null>(null)
   const vaga = (camada: Camada, nome: string) => {
     const id = escolhas[camada]
     const p = peca(id)
@@ -38,10 +45,22 @@ export function BonecoComVagas({
       <button
         key={camada}
         type="button"
-        className={`mochila-vaga${item ? ' mochila-vaga-cheia' : ''}${filtro === camada ? ' mochila-vaga-atual' : ''}`}
+        className={`mochila-vaga${item ? ' mochila-vaga-cheia' : ''}${filtro === camada ? ' mochila-vaga-atual' : ''}${arrastando === camada ? ' mochila-vaga-alvo' : ''}${sobre === camada && arrastando === camada ? ' mochila-vaga-sobre' : ''}`}
         aria-label={item ? `${nome}: ${item.nome}` : `${nome}: vazio`}
         aria-pressed={filtro === camada}
         onClick={() => aoTocarNaVaga(camada)}
+        onDragOver={(e) => {
+          if (arrastando !== camada) return
+          e.preventDefault()
+          setSobre(camada)
+        }}
+        onDragLeave={() => setSobre((c) => (c === camada ? null : c))}
+        onDrop={(e) => {
+          e.preventDefault()
+          setSobre(null)
+          const id = e.dataTransfer.getData('text/plain')
+          if (id) aoSoltarNaVaga(camada, id)
+        }}
       >
         {item ? <DesenhoDoItem item={item} tamanho={36} /> : <span className="mochila-vaga-mais" aria-hidden="true">+</span>}
         <span className="mochila-vaga-rotulo pixel" aria-hidden="true">
@@ -69,6 +88,7 @@ export function Mochila({
   aoMudarFiltro,
   aoColocar,
   aoTirar,
+  aoArrastar,
   perfilId,
   ninja,
 }: {
@@ -78,6 +98,8 @@ export function Mochila({
   aoMudarFiltro: (f: FiltroDaMochila) => void
   aoColocar: (item: ItemDaMochila) => void
   aoTirar: (item: ItemDaMochila) => void
+  /** Começou (camada) ou terminou (null) o arrastar de um item. */
+  aoArrastar: (camada: Camada | null) => void
   perfilId: string
   ninja: boolean
 }) {
@@ -129,37 +151,61 @@ export function Mochila({
         )}
       </div>
 
-      <ul className="mochila-grade" aria-label="Itens da mochila">
-        {visiveis.map((item) => {
-          const equipado = escolhas[item.camada] === item.id
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={`mochila-item mochila-${item.raridade}${aberto === item.id ? ' mochila-item-aberto' : ''}`}
-                aria-pressed={aberto === item.id}
-                aria-label={`${item.nome}${equipado ? ' (no boneco)' : ''}`}
-                onClick={() => setAberto(aberto === item.id ? null : item.id)}
-              >
-                <DesenhoDoItem item={item} tamanho={56} />
-                {equipado && (
-                  <span className="mochila-equipado pixel" aria-hidden="true">
-                    EQUIP.
-                  </span>
-                )}
-              </button>
-            </li>
-          )
-        })}
-        {mostraMedalhas &&
-          medalhas.map((m) => (
-            <li key={m.codigo}>
-              <span className="mochila-item mochila-medalha" role="img" aria-label={`Medalha: ${m.nome}`} title={m.nome}>
-                <Medalha codigo={m.codigo} tamanho={36} />
-              </span>
-            </li>
-          ))}
-      </ul>
+      {filtro !== 'medalhas' && (
+        <section aria-labelledby="mochila-titulo-pecas" className="mochila-secao">
+          {filtro === 'tudo' && (
+            <h3 id="mochila-titulo-pecas" className="mochila-titulo-secao">
+              Peças
+            </h3>
+          )}
+          <ul className="mochila-grade" aria-label="Itens da mochila">
+            {visiveis.map((item) => {
+              const equipado = escolhas[item.camada] === item.id
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`mochila-item mochila-${item.raridade}${aberto === item.id ? ' mochila-item-aberto' : ''}`}
+                    aria-pressed={aberto === item.id}
+                    aria-label={`${item.nome}${equipado ? ' (no boneco)' : ''}`}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/plain', item.id)
+                      e.dataTransfer.effectAllowed = 'move'
+                      aoArrastar(item.camada)
+                    }}
+                    onDragEnd={() => aoArrastar(null)}
+                    onClick={() => setAberto(aberto === item.id ? null : item.id)}
+                  >
+                    <DesenhoDoItem item={item} tamanho={56} />
+                    {equipado && (
+                      <span className="mochila-equipado pixel" aria-hidden="true">
+                        EQUIP.
+                      </span>
+                    )}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+      {mostraMedalhas && medalhas.length > 0 && (
+        <section aria-labelledby="mochila-titulo-medalhas" className="mochila-secao">
+          <h3 id="mochila-titulo-medalhas" className="mochila-titulo-secao">
+            Medalhas <span className="mochila-contagem">({medalhas.length})</span>
+          </h3>
+          <ul className="mochila-grade mochila-grade-medalhas" aria-label="Medalhas">
+            {medalhas.map((m) => (
+              <li key={m.codigo}>
+                <span className="mochila-item mochila-medalha" role="img" aria-label={`Medalha: ${m.nome}`} title={m.nome}>
+                  <Medalha codigo={m.codigo} tamanho={36} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {visiveis.length === 0 && !(mostraMedalhas && medalhas.length > 0) && (
         <p className="mochila-vazia">
           {filtro === 'trofeus'
@@ -195,7 +241,9 @@ export function Mochila({
           </div>
         </div>
       )}
-      <p className="mochila-dica">Depois de colocar as peças, use “Salvar boneco” ao lado.</p>
+      <p className="mochila-dica">
+        Toque numa peça para colocar no boneco (no computador, também dá para arrastar até o espaço certo). Depois use “Salvar boneco”.
+      </p>
     </div>
   )
 }

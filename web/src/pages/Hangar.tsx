@@ -121,6 +121,7 @@ export function Hangar() {
   const [aba, setAba] = useState(() => (params.get('aba') === 'loja' ? 'loja' : params.get('aba') === 'mochila' ? 'mochila' : 'corpo'))
   const [sub, setSub] = useState<Record<string, number>>({})
   const [filtro, setFiltro] = useState<FiltroDaMochila>('tudo')
+  const [arrastando, setArrastando] = useState<Camada | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [mensagem, setMensagem] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null)
@@ -245,6 +246,12 @@ export function Hangar() {
                 aoTocarNaVaga={(c) => {
                   setFiltro((f) => (f === c ? 'tudo' : c))
                 }}
+                arrastando={arrastando}
+                aoSoltarNaVaga={(c, id) => {
+                  const item = itensDaMochila.find((i) => i.id === id)
+                  setArrastando(null)
+                  if (item && item.camada === c) escolher(c, item.peca)
+                }}
               />
             ) : (
               <Avatar escolhas={escolhas} tamanho={192} rotulo={ninja ? 'Prévia do seu ninja' : 'Prévia do seu boneco'} comFundo />
@@ -320,6 +327,7 @@ export function Hangar() {
                 aoMudarFiltro={setFiltro}
                 aoColocar={(i) => escolher(i.camada, i.peca)}
                 aoTirar={(i) => escolher(i.camada, null)}
+                aoArrastar={setArrastando}
                 perfilId={perfil.id}
                 ninja={ninja}
               />

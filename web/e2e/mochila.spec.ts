@@ -30,6 +30,22 @@ test.describe.serial('Mochila do Hangar', () => {
     await page.reload()
     await page.getByRole('tab', { name: 'Mochila' }).click()
     await expect(page.getByRole('button', { name: 'Roupa: Moletom roxo' })).toBeVisible()
+    // Montar o boneco dá a medalha Estilista Espacial: ela fica numa seção própria.
+    await expect(page.getByRole('heading', { name: /^Medalhas/ })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Medalhas' }).getByRole('img', { name: /Estilista Espacial/ })).toBeVisible()
+    expect(erros).toEqual([])
+  })
+
+  test('arrastar a peça até o espaço certo do boneco a coloca (computador)', async ({ page }) => {
+    const erros = registrarErros(page)
+    await entrar(page, aluno)
+    await page.goto('hangar?aba=mochila')
+    const grade = page.getByRole('list', { name: 'Itens da mochila' })
+    await grade.getByRole('button', { name: /Uniforme da nave/ }).dragTo(page.getByRole('button', { name: /^Cabeça:/ }))
+    await expect(page.getByRole('button', { name: /^Roupa: Moletom roxo/ })).toBeVisible()
+    await grade.getByRole('button', { name: /Uniforme da nave/ }).dragTo(page.getByRole('button', { name: /^Roupa:/ }))
+    await expect(page.getByRole('button', { name: 'Roupa: Uniforme da nave' })).toBeVisible()
+    await expect(page.getByText('Há mudanças não salvas.')).toBeVisible()
     expect(erros).toEqual([])
   })
 

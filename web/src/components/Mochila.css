@@ -236,3 +236,42 @@ span.mochila-item {
 .mochila-etiqueta-comum {
   background: var(--texto-suave);
 }
+
+.mochila-vaga-alvo {
+  border-color: var(--estrela);
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+}
+
+.mochila-vaga-sobre {
+  background: rgba(251, 191, 36, 0.18);
+  transform: scale(1.06);
+}
+
+.mochila-item[draggable='true'] {
+  cursor: grab;
+}
+
+.mochila-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mochila-titulo-secao {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  color: var(--texto);
+}
+
+.mochila-contagem {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.mochila-grade-medalhas {
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+}
+
+.mochila-grade-medalhas .mochila-item {
+  min-height: 56px;
+}
