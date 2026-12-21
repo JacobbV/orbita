@@ -46,9 +46,7 @@ export function App() {
           path="jogos"
           element={
             <RotaProtegida>
-              <AlunoOuNinja>
-                <Jogos />
-              </AlunoOuNinja>
+              <Jogos />
             </RotaProtegida>
           }
         />
@@ -89,9 +87,7 @@ export function App() {
             path="escola"
             element={
               <RotaProtegida>
-                <AlunoOuNinja>
-                  <Escola />
-                </AlunoOuNinja>
+                <Escola />
               </RotaProtegida>
             }
           />

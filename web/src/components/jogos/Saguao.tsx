@@ -44,7 +44,11 @@ export function Saguao({ nota, lista, esperando, aviso, aoCriar, aoCancelar, aoA
         <ul className="xadrez-desafios">
           {lista.map((o) => (
             <li key={o.id}>
-              <span>{o.apelido}</span>
+              <span>
+                {o.professor && <span className="selo-professor" aria-hidden="true">★ </span>}
+                {o.apelido}
+                {o.professor && <span className="selo-professor-etiqueta"> Professor</span>}
+              </span>
               <button type="button" className="botao" disabled={esperando} onClick={() => aoAceitar(o)}>
                 Aceitar
               </button>

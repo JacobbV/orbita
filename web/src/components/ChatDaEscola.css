@@ -119,3 +119,21 @@
   font-weight: 700;
   font-size: 0.75rem;
 }
+
+/* Mensagem do professor: selo dourado. */
+.escola-chat-lista li.do-professor {
+  border-left: 3px solid var(--estrela);
+  padding-left: 8px;
+}
+
+.escola-chat-lista li.do-professor strong,
+.escola-chat-selo {
+  color: var(--estrela);
+}
+
+.escola-chat-etiqueta {
+  font-size: 0.75rem;
+  color: var(--estrela);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

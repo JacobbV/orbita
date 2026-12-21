@@ -8,6 +8,7 @@ import type { CoresMini } from '../arte/escola-boneco'
 import type { Andar } from '../arte/escola'
 import type { Direcao, Quadro } from '../arte/escola-boneco'
 import { supabase } from './supabase'
+import { apelidoDeAluno, idsDosProfessores, TOPICO_DO_PROFESSOR } from './professor-ao-vivo'
 
 export interface Colega {
   id: string
@@ -28,6 +29,8 @@ export interface Colega {
   presente?: boolean
   /** Offline: aparece apagado no último lugar guardado no banco. */
   off?: boolean
+  /** Chegou pelo canal onde só o professor fala: mostra o selo de professor. */
+  professor?: boolean
 }
 
 export interface Amostra {
@@ -50,8 +53,12 @@ export const MAX_COLEGAS = 60
 
 const DIRECOES: readonly string[] = ['baixo', 'cima', 'esquerda', 'direita']
 
-/** Lê uma mensagem do canal; devolve null se não parecer uma posição válida. */
-export function lerColega(bruto: unknown, agora: number): Colega | null {
+/**
+ * Lê uma mensagem do canal; devolve null se não parecer uma posição válida.
+ * `doProfessor`: veio do canal onde só o professor fala. Nos outros canais,
+ * um apelido que imita o professor vira "Astronauta".
+ */
+export function lerColega(bruto: unknown, agora: number, doProfessor = false): Colega | null {
   if (!bruto || typeof bruto !== 'object') return null
   const m = bruto as Record<string, unknown>
   const cores = m.cores as Partial<CoresMini> | undefined
@@ -69,7 +76,7 @@ export function lerColega(bruto: unknown, agora: number): Colega | null {
   if (!pele || !cabelo || !camisa || !calca || !calcado) return null
   return {
     id: m.id,
-    apelido: typeof m.apelido === 'string' ? m.apelido.slice(0, 40) : 'Astronauta',
+    apelido: typeof m.apelido === 'string' && m.apelido ? (doProfessor ? m.apelido.slice(0, 40) : apelidoDeAluno(m.apelido.slice(0, 40))) : doProfessor ? 'Professor' : 'Astronauta',
     cores: { pele, cabelo, camisa, calca, calcado, longo: cores.longo === true, careca: cores.careca === true, detalhe: cor(cores.detalhe) },
     andar: m.andar,
     x: Math.max(0, Math.min(2000, m.x)),
@@ -78,6 +85,7 @@ export function lerColega(bruto: unknown, agora: number): Colega | null {
     quadro: m.quadro === 1 || m.quadro === 2 ? m.quadro : 0,
     sentado: m.sentado === true,
     visto: agora,
+    ...(doProfessor ? { professor: true } : {}),
   }
 }
 
@@ -185,83 +193,118 @@ export interface CanalDaEscola {
   fechar: () => void
 }
 
-/** Entra no canal. `falar` false: só escuta (Modo Ninja entra invisível). */
+type Canal = ReturnType<ReturnType<typeof supabase>['channel']>
+
+/**
+ * Entra nos canais da escola. `falar` false: só escuta (Modo Ninja entra invisível).
+ * `souProfessor`: o professor fala pelo canal "professor" (onde só ele escreve),
+ * para os alunos verem o selo; os alunos falam pelo canal "escola".
+ * A aula ao vivo só é aceita quando vem do canal do professor.
+ */
 export function entrarNaEscola(
   meuId: string,
   aoReceber: (c: Colega) => void,
   falar: boolean,
   aoReceberAula: (a: AulaAoVivo) => void = () => {},
   aoSair: (id: string) => void = () => {},
+  souProfessor = false,
 ): CanalDaEscola {
   const cliente = supabase()
-  const canal = cliente.channel('escola', {
-    config: { private: true, broadcast: { self: false }, presence: { key: meuId } },
+  // Contas que falaram pelo canal do professor: nos canais abertos, mensagens com esse id são cópias e ficam de fora.
+  const doProfessor = new Set<string>()
+  void idsDosProfessores().then((ids) => {
+    for (const id of ids) doProfessor.add(id)
   })
-  canal.on('broadcast', { event: 'pos' }, ({ payload }) => {
-    const c = lerColega(payload, performance.now())
-    if (c && c.id !== meuId) aoReceber(c)
-  })
-  canal.on('broadcast', { event: 'aula' }, ({ payload }) => {
-    const a = lerAula(payload, performance.now())
-    if (a) aoReceberAula(a)
-  })
-  // Presença: quem está parado (e a lista completa para quem acabou de entrar).
-  // Só repassa o que mudou: assim um colega andando não volta para o ponto antigo da Presença.
-  const naPresenca = new Map<string, string>()
-  canal.on('presence', { event: 'sync' }, () => {
-    const agora = performance.now()
-    for (const [chave, lista] of Object.entries(canal.presenceState())) {
-      const ultimo = lista[lista.length - 1]
-      const texto = JSON.stringify(ultimo)
-      if (chave === meuId || naPresenca.get(chave) === texto) continue
-      const c = lerColega(ultimo, agora)
-      if (c && c.id === chave) {
-        naPresenca.set(chave, texto)
-        aoReceber({ ...c, presente: true })
-      }
+  const prontos = new Map<Canal, boolean>()
+
+  function ligar(topico: string, ehDoProfessor: boolean): Canal {
+    const canal = cliente.channel(topico, {
+      config: { private: true, broadcast: { self: false }, presence: { key: meuId } },
+    })
+    const aceitar = (bruto: unknown, agora: number, presente: boolean) => {
+      const c = lerColega(bruto, agora, ehDoProfessor)
+      if (!c || c.id === meuId) return null
+      if (ehDoProfessor) doProfessor.add(c.id)
+      else if (doProfessor.has(c.id)) return null
+      return presente ? { ...c, presente: true } : c
     }
-  })
-  canal.on('presence', { event: 'leave' }, ({ key }) => {
-    if (typeof key !== 'string' || key === meuId) return
-    naPresenca.delete(key)
-    aoSair(key)
-  })
-  let pronto = false
+    canal.on('broadcast', { event: 'pos' }, ({ payload }) => {
+      const c = aceitar(payload, performance.now(), false)
+      if (c) aoReceber(c)
+    })
+    if (ehDoProfessor) {
+      canal.on('broadcast', { event: 'aula' }, ({ payload }) => {
+        const a = lerAula(payload, performance.now())
+        if (a) aoReceberAula(a)
+      })
+    }
+    // Presença: quem está parado (e a lista completa para quem acabou de entrar).
+    // Só repassa o que mudou: assim um colega andando não volta para o ponto antigo da Presença.
+    const naPresenca = new Map<string, string>()
+    canal.on('presence', { event: 'sync' }, () => {
+      const agora = performance.now()
+      for (const [chave, lista] of Object.entries(canal.presenceState())) {
+        const ultimo = lista[lista.length - 1]
+        const texto = JSON.stringify(ultimo)
+        if (chave === meuId || naPresenca.get(chave) === texto) continue
+        const c = aceitar(ultimo, agora, true)
+        if (c && c.id === chave) {
+          naPresenca.set(chave, texto)
+          aoReceber(c)
+        }
+      }
+    })
+    canal.on('presence', { event: 'leave' }, ({ key }) => {
+      if (typeof key !== 'string' || key === meuId) return
+      if (!ehDoProfessor && doProfessor.has(key)) return
+      naPresenca.delete(key)
+      aoSair(key)
+    })
+    canal.subscribe((estado) => {
+      prontos.set(canal, estado === 'SUBSCRIBED')
+      if (estado === 'SUBSCRIBED' && canal === fala) marcar()
+    })
+    return canal
+  }
+
+  const escola = ligar('escola', false)
+  const professor = ligar(TOPICO_DO_PROFESSOR, true)
+  const fala = souProfessor ? professor : escola
+  const pronto = () => prontos.get(fala) === true
+
   let parado: MinhaPosicao | null = null
   let ultimoTrack = 0
   let espera = 0
-  const marcar = () => {
+  function marcar() {
     espera = 0
-    if (!falar || !pronto || !parado) return
+    if (!falar || !pronto() || !parado) return
     ultimoTrack = performance.now()
-    void canal.track({ ...parado })
+    void fala.track({ ...parado })
   }
-  canal.subscribe((estado) => {
-    pronto = estado === 'SUBSCRIBED'
-    if (pronto) marcar()
-  })
   return {
     enviar: (p) => {
-      if (!falar || !pronto) return
-      void canal.send({ type: 'broadcast', event: 'pos', payload: p })
+      if (!falar || !pronto()) return
+      void fala.send({ type: 'broadcast', event: 'pos', payload: p })
     },
     parar: (p) => {
       if (!falar) return
       parado = p
-      if (!pronto) return
+      if (!pronto()) return
       // Também manda o ponto final por Broadcast, para o boneco parar no lugar certo.
-      void canal.send({ type: 'broadcast', event: 'pos', payload: p })
+      void fala.send({ type: 'broadcast', event: 'pos', payload: p })
       const falta = 1000 - (performance.now() - ultimoTrack)
       if (falta <= 0) marcar()
       else if (!espera) espera = window.setTimeout(marcar, falta)
     },
     enviarAula: (aulaId, sala) => {
-      if (!pronto) return
-      void canal.send({ type: 'broadcast', event: 'aula', payload: { aulaId, sala } })
+      // Só o canal do professor leva a aula ao vivo.
+      if (!souProfessor || prontos.get(professor) !== true) return
+      void professor.send({ type: 'broadcast', event: 'aula', payload: { aulaId, sala } })
     },
     fechar: () => {
       if (espera) window.clearTimeout(espera)
-      void cliente.removeChannel(canal)
+      void cliente.removeChannel(escola)
+      void cliente.removeChannel(professor)
     },
   }
 }

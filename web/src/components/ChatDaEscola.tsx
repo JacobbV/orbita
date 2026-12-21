@@ -19,11 +19,15 @@ interface Props {
   silenciados: Set<string>
   professor: boolean
   ninja: boolean
+  /** Contas de professor: as mensagens delas ganham o selo. */
+  professores?: ReadonlySet<string>
   aoSilenciarParaMim: (autorId: string) => void
   aoMudarLigado: (ligado: boolean) => void
   aoApagar: (id: number) => void
   aoFechar: () => void
 }
+
+const SEM_PROFESSORES: ReadonlySet<string> = new Set()
 
 function hora(iso: string): string {
   const d = new Date(iso)
@@ -31,7 +35,7 @@ function hora(iso: string): string {
 }
 
 /** Chat geral da escola: todas as turmas, só apelidos, com denúncia e moderação do professor. */
-export function ChatDaEscola({ mensagens, ligado, silenciadoAte, silenciados, professor, ninja, aoSilenciarParaMim, aoMudarLigado, aoApagar, aoFechar }: Props) {
+export function ChatDaEscola({ mensagens, ligado, silenciadoAte, silenciados, professor, ninja, professores = SEM_PROFESSORES, aoSilenciarParaMim, aoMudarLigado, aoApagar, aoFechar }: Props) {
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -88,16 +92,20 @@ export function ChatDaEscola({ mensagens, ligado, silenciadoAte, silenciados, pr
       {silenciado && <p className="escola-chat-aviso" role="status">O professor tirou seu chat por um tempo.</p>}
       <ol className="escola-chat-lista" ref={lista} aria-live="polite">
         {visiveis.length === 0 && <li className="escola-chat-vazio">Ninguém falou ainda. Diga oi!</li>}
-        {visiveis.map((m) => (
-          <li key={m.id} className={m.minha ? 'minha' : undefined}>
+        {visiveis.map((m) => {
+          const doProfessor = professores.has(m.autorId)
+          return (
+          <li key={m.id} className={[m.minha ? 'minha' : '', doProfessor ? 'do-professor' : ''].filter(Boolean).join(' ') || undefined}>
             <p>
+              {doProfessor && <span className="escola-chat-selo" aria-hidden="true">★ </span>}
               <strong>{m.apelido}</strong>
+              {doProfessor && <span className="escola-chat-etiqueta"> Professor</span>}
               {m.nome && <span className="escola-chat-nome"> ({m.nome})</span>}
               <span className="escola-chat-hora"> {hora(m.criadaEm)}</span>
               {professor && m.denuncias ? <span className="escola-chat-denuncias"> · {m.denuncias} denúncia{m.denuncias > 1 ? 's' : ''}</span> : null}
             </p>
             <p className="escola-chat-texto">{m.texto}</p>
-            {!m.minha && (
+            {!m.minha && !doProfessor && (
               <div className="escola-chat-acoes">
                 {!professor && (
                   <>
@@ -125,7 +133,8 @@ export function ChatDaEscola({ mensagens, ligado, silenciadoAte, silenciados, pr
               </div>
             )}
           </li>
-        ))}
+          )
+        })}
       </ol>
       {silenciados.size > 0 && !professor && (
         <p className="escola-chat-regras">
@@ -137,7 +146,7 @@ export function ChatDaEscola({ mensagens, ligado, silenciadoAte, silenciados, pr
       )}
       {aviso && <p className="escola-chat-aviso" role="status">{aviso}</p>}
       {ninja ? (
-        <p className="escola-chat-regras">No Modo Ninja o chat é só para ler.</p>
+        <p className="escola-chat-regras">No Modo Ninja o chat é só para ler. Para falar como professor, saia do Modo Ninja e entre na Escola pelo menu.</p>
       ) : (
         <form className="escola-chat-form" onSubmit={enviar}>
           <label className="sr-only" htmlFor="escola-chat-texto">Mensagem</label>
