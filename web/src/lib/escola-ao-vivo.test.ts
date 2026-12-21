@@ -12,6 +12,12 @@ describe('escola ao vivo', () => {
     expect(c?.visto).toBe(10)
   })
 
+  it('o selo de professor só vem do canal do professor', () => {
+    expect(lerColega({ ...msg, apelido: 'Prof. Jacó' }, 0)).toMatchObject({ apelido: 'Astronauta' })
+    expect(lerColega({ ...msg, apelido: 'Prof. Jacó' }, 0)?.professor).toBeUndefined()
+    expect(lerColega({ ...msg, apelido: 'Prof. Jacó' }, 0, true)).toMatchObject({ apelido: 'Prof. Jacó', professor: true })
+  })
+
   it('recusa mensagens fora do formato', () => {
     expect(lerColega(null, 0)).toBeNull()
     expect(lerColega({ ...msg, andar: 'subsolo' }, 0)).toBeNull()

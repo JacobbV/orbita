@@ -200,8 +200,8 @@ describe('Jogos', () => {
     expect(within(lista).getByText('520 pontos')).toBeInTheDocument()
   })
 
-  it('o professor fora do Modo Ninja volta ao painel', async () => {
+  it('o professor fora do Modo Ninja entra nos jogos como participante', async () => {
     abrir('/jogos', { ...ALUNO, perfil: { ...ALUNO.perfil, papel: 'professor' as const } })
-    expect(await screen.findByRole('heading', { level: 1 })).not.toHaveTextContent('Jogos da escola')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Jogos da escola')
   })
 })

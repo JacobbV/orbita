@@ -4,6 +4,7 @@ import { SalaDaTurma } from '../components/SalaDaTurma'
 import { aplicarLuzesDaEscola } from '../lib/pixelArt/cenas/escola'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
+import { idsDosProfessores } from '../lib/professor-ao-vivo'
 import { Aviso } from '../components/Aviso'
 import { Carregando } from '../components/Carregando'
 import { ALTURA_MAPA, LARGURA_MAPA, TILE, desenharAndar, salasDo, type Andar, type Sala } from '../arte/escola'
@@ -128,6 +129,23 @@ function pintarQuadrosDeCores(cores: CoresMini): Record<string, HTMLCanvasElemen
   return saida
 }
 
+/** Nome sobre o boneco: o professor (fora do Modo Ninja) aparece com o nome de exibição; o aluno, com o apelido. */
+function nomeNaEscola(perfil: { papel: string; nome: string; apelido?: string | null } | null, ninja: boolean): string {
+  if (perfil?.papel === 'professor') return ninja ? (perfil.apelido ?? 'Professor') : perfil.nome || 'Professor'
+  return perfil?.apelido ?? 'Astronauta'
+}
+
+/** Estrela dourada do selo de professor (5 x 5 pixels da arte), com o centro em (cx, cy). */
+const ESTRELA = ['..#..', '.###.', '#####', '.###.', '.#.#.']
+function desenharEstrela(ctx: CanvasRenderingContext2D, cx: number, cy: number, e: number) {
+  const x0 = Math.round(cx - 2.5 * e)
+  const y0 = Math.round(cy - 2.5 * e)
+  ctx.fillStyle = '#0B0E1F'
+  ESTRELA.forEach((linha, y) => [...linha].forEach((ch, x) => ch === '#' && ctx.fillRect(x0 + x * e - e / 2, y0 + y * e - e / 2, 2 * e, 2 * e)))
+  ctx.fillStyle = '#FBBF24'
+  ESTRELA.forEach((linha, y) => [...linha].forEach((ch, x) => ch === '#' && ctx.fillRect(x0 + x * e, y0 + y * e, e, e)))
+}
+
 /** Escola virtual (degrau 1): o Bloco 1 do IF em dois andares, com o mini-boneco do aluno. */
 export function Escola() {
   const { perfil } = useAuth()
@@ -168,7 +186,7 @@ export function Escola() {
     )
   }
   if (!avatar) return <Carregando />
-  return <Mapa escolhas={avatar} disciplinas={disciplinas ?? []} provas={provas} ninja={ninja} meuId={perfilId} professor={perfil?.papel === 'professor'} apelido={perfil?.apelido ?? (perfil?.papel === 'professor' ? 'Professor' : 'Astronauta')} />
+  return <Mapa escolhas={avatar} disciplinas={disciplinas ?? []} provas={provas} ninja={ninja} meuId={perfilId} professor={perfil?.papel === 'professor'} apelido={nomeNaEscola(perfil, ninja)} />
 }
 
 function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor }: { escolhas: Escolhas; disciplinas: DisciplinaDaPonte[]; provas: ProvaDoAluno[]; ninja: boolean; apelido: string; meuId: string | undefined; professor: boolean }) {
@@ -533,10 +551,16 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
         const rotulo = c.off ? `${c.apelido} · off` : c.apelido
         const larg = ctx.measureText(rotulo).width + 3 * e
         const ty = cy - img.height * e + 2 * e
+        if (c.professor) {
+          // Selo do professor: moldura e nome dourados, estrela por cima.
+          ctx.fillStyle = '#FBBF24'
+          ctx.fillRect(Math.round(cx - larg / 2) - e, ty - 7 * e, Math.round(larg) + 2 * e, 8 * e)
+        }
         ctx.fillStyle = 'rgba(11,14,31,0.78)'
         ctx.fillRect(Math.round(cx - larg / 2), ty - 6 * e, Math.round(larg), 6 * e)
-        ctx.fillStyle = c.off ? '#9CA3C7' : '#E5E7F5'
+        ctx.fillStyle = c.professor ? '#FBBF24' : c.off ? '#9CA3C7' : '#E5E7F5'
         ctx.fillText(rotulo, cx, ty - e / 2)
+        if (c.professor) desenharEstrela(ctx, cx, ty - 11 * e, e)
         ctx.globalAlpha = 1
       }
       for (const id of spritesColegas.current.keys()) if (!colegas.current.has(id)) spritesColegas.current.delete(id)
@@ -605,6 +629,8 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
         ctx.fillRect(sx - 5 * e, sy - 1 * e, 10 * e, 2 * e)
         ctx.drawImage(spr, sx - (spr.width / 2) * e, sy - (spr.height - 1) * e, spr.width * e, spr.height * e)
       }
+      // O professor vê a própria estrela, a mesma que os alunos veem sobre ele.
+      if (spr && professor && !ninja) desenharEstrela(ctx, Math.round(j.x * e - camX), Math.round(j.y * e - camY) - (spr.height + (j.sentado ? 2 : 5)) * e, e)
       raf = requestAnimationFrame(ciclo)
     }
     raf = requestAnimationFrame(ciclo)
@@ -644,7 +670,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
       window.removeEventListener('keydown', baixo)
       window.removeEventListener('keyup', cima)
     }
-  }, [andares, quadros, escolhas, meuId, apelido])
+  }, [andares, quadros, escolhas, meuId, apelido, professor, ninja])
 
   const tocar = useCallback((ev: React.PointerEvent<HTMLCanvasElement>) => {
     const cv = tela.current
@@ -700,6 +726,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
         !ninja,
         setAulaAoVivo,
         (id) => marcarOff(colegas.current, id),
+        professor && !ninja,
       )
     } catch {
       return // sem Realtime a escola funciona do mesmo jeito, só sem colegas
@@ -733,7 +760,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
       canal.current = null
       mapa.clear()
     }
-  }, [meuId, ninja])
+  }, [meuId, ninja, professor])
 
   // Professor: repete o sinal da aula a cada 5 s enquanto transmite.
   useEffect(() => {
@@ -793,6 +820,28 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     )
   }
 
+  // Contas de professor, para o selo nas mensagens do chat.
+  const [professores, setProfessores] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(() => {
+    let ativo = true
+    void idsDosProfessores().then((ids) => ativo && setProfessores(ids))
+    return () => {
+      ativo = false
+    }
+  }, [])
+  // Aviso "o professor está na escola": olha os bonecos uma vez por segundo.
+  const [professorAqui, setProfessorAqui] = useState<string | null>(null)
+  useEffect(() => {
+    const olhar = () => {
+      let nome: string | null = null
+      for (const c of colegas.current.values()) if (c.professor && !c.off) nome = c.apelido
+      setProfessorAqui(nome)
+    }
+    olhar()
+    const id = window.setInterval(olhar, 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
   // Presença: um sinal por minuto enquanto sentado numa sala de estudo (o banco conta o tempo).
   useEffect(() => {
     if (!sentado || ninja) return
@@ -839,6 +888,11 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
       {avisoCadeira && <p className="escola-explica" role="status">{avisoCadeira}</p>}
       <div className="escola-palco" ref={palco}>
         <canvas ref={tela} className="escola-tela" onPointerDown={tocar} role="img" aria-label={`Mapa da escola, ${andarAtual === 'terreo' ? 'térreo' : 'andar de cima'}`} />
+        {professorAqui && (
+          <p className="escola-prof-aqui" role="status">
+            <span aria-hidden="true">★</span> {professorAqui} está na escola agora
+          </p>
+        )}
         <div className="escola-ferramentas">
           <button type="button" className="escola-botao" onClick={levantarOuSentar} aria-pressed={sentado}>
             {sentado ? 'Levantar' : 'Sentar'}
@@ -920,6 +974,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
           silenciados={silenciados}
           professor={professor}
           ninja={ninja}
+          professores={professores}
           aoSilenciarParaMim={(id) => setSilenciados(alternarSilenciadoPorMim(id))}
           aoMudarLigado={setChatLigado}
           aoApagar={(id) => setMensagens((l) => l.filter((m) => m.id !== id))}
