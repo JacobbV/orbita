@@ -267,4 +267,25 @@ describe('limparEscolhas', () => {
     abrir('/hangar', PROFESSOR)
     expect(await screen.findByRole('tab', { name: 'Mochila' })).toBeInTheDocument()
   })
+
+  it('arrastar uma peça só vale para o espaço certo do boneco', async () => {
+    abrir('/hangar?aba=mochila', ALUNO)
+    const moletom = await screen.findByRole('button', { name: /^Moletom roxo$/ })
+    const dados: Record<string, string> = {}
+    const dataTransfer = {
+      setData: (t: string, v: string) => {
+        dados[t] = v
+      },
+      getData: (t: string) => dados[t] ?? '',
+      effectAllowed: '',
+    }
+    fireEvent.dragStart(moletom, { dataTransfer })
+    // Solta no espaço errado (Cabeça): nada muda.
+    fireEvent.drop(screen.getByRole('button', { name: 'Cabeça: vazio' }), { dataTransfer })
+    expect(screen.queryByRole('button', { name: /Moletom roxo \(no boneco\)/ })).toBeNull()
+    // Solta no espaço certo (Roupa): entra no boneco.
+    fireEvent.drop(screen.getByRole('button', { name: /^Roupa: / }), { dataTransfer })
+    expect(screen.getByRole('button', { name: 'Roupa: Moletom roxo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Moletom roxo \(no boneco\)/ })).toBeInTheDocument()
+  })
 })
