@@ -109,6 +109,22 @@
   font-size: 0.8125rem;
 }
 
+/* Aviso de que o professor está na escola (selo dourado). */
+.escola-prof-aqui {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  margin: 0;
+  max-width: 45%;
+  padding: 6px 10px;
+  border: 2px solid var(--estrela);
+  border-radius: 8px;
+  background: rgba(11, 14, 31, 0.88);
+  color: var(--estrela);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+
 .escola-ferramentas {
   position: absolute;
   top: 8px;
@@ -215,4 +231,13 @@
   display: block;
   font-size: 0.8rem;
   color: var(--texto-suave);
+}
+
+/* No celular os botões ocupam o topo do mapa: o aviso fica logo acima dele. */
+@media (max-width: 767px) {
+  .escola-prof-aqui {
+    position: static;
+    max-width: none;
+    margin: 0 0 8px;
+  }
 }

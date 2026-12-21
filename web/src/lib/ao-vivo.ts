@@ -1,4 +1,5 @@
 import type { CoresMini } from '../arte/escola-boneco'
+import { apelidoDeAluno, idsDosProfessores, TOPICO_DO_PROFESSOR } from './professor-ao-vivo'
 import { supabase } from './supabase'
 
 // Partidas ao vivo entre dois alunos pelo Realtime (Broadcast, canais privados).
@@ -22,6 +23,8 @@ export interface Oferta {
   cores: CoresMini | null
   /** performance.now() local do último sinal. */
   visto: number
+  /** Desafio do professor (chegou pelo canal onde só ele fala). */
+  professor?: boolean
 }
 
 export function texto(v: unknown, max: number): string | null {
@@ -43,14 +46,24 @@ export function lerCores(bruto: unknown): CoresMini | null {
   return { pele, cabelo, camisa, calca, calcado, longo: c.longo === true, careca: c.careca === true, detalhe: cor(c.detalhe) }
 }
 
-export function lerOferta(bruto: unknown, agora: number): Oferta | null {
+/**
+ * Lê um desafio. `doProfessor`: veio do canal onde só o professor fala; nos
+ * outros canais, um apelido que imita o professor vira "Astronauta".
+ */
+export function lerOferta(bruto: unknown, agora: number, doProfessor = false): Oferta | null {
   if (!bruto || typeof bruto !== 'object') return null
   const m = bruto as Record<string, unknown>
   const id = texto(m.id, 64)
   const quem = texto(m.quem, 64)
   if (!id || !quem || !FORMATO_DA_PARTIDA.test(id)) return null
   if (m.jogo !== 'xadrez' && m.jogo !== 'futebol') return null
-  return { id, quem, apelido: typeof m.apelido === 'string' && m.apelido ? m.apelido.slice(0, 40) : 'Astronauta', jogo: m.jogo, cores: lerCores(m.cores), visto: agora }
+  return { id, quem, apelido: lerApelido(m.apelido, doProfessor), jogo: m.jogo, cores: lerCores(m.cores), visto: agora, ...(doProfessor ? { professor: true } : {}) }
+}
+
+function lerApelido(v: unknown, doProfessor: boolean): string {
+  if (typeof v !== 'string' || !v) return doProfessor ? 'Professor' : 'Astronauta'
+  const curto = v.slice(0, 40)
+  return doProfessor ? curto : apelidoDeAluno(curto)
 }
 
 /** Tira ofertas que ficaram quietas e limita a quantidade. */
@@ -88,7 +101,7 @@ export interface OuvintesDoSaguao {
   aoOferta: (o: Oferta) => void
   aoCancelar: (id: string) => void
   /** Alguém aceitou uma oferta, ou quem fez a oferta confirmou (então `com` é o escolhido). */
-  aoAceite: (oferta: string, quem: string, apelido: string, com: string | null, cores: CoresMini | null) => void
+  aoAceite: (oferta: string, quem: string, apelido: string, com: string | null, cores: CoresMini | null, professor: boolean) => void
 }
 
 type Cliente = ReturnType<typeof supabase>
@@ -117,12 +130,29 @@ function abrir(topico: string, preparar: (canal: Canal) => void, aoConectar?: ()
 
 const quemFalou = (p: unknown) => texto((p as Record<string, unknown> | null)?.quem, 64)
 
-/** Saguão: desafios abertos, aceitar e confirmar. Não leva dados de jogo. */
-export function entrarNosJogos(meuId: string, o: OuvintesDoSaguao): CanalDoSaguao {
-  const { enviar, fechar } = abrir('jogos', (canal) => {
+/**
+ * Saguão: desafios abertos, aceitar e confirmar. Não leva dados de jogo.
+ * Os alunos falam no canal "jogos"; o professor (`souProfessor`) fala no canal
+ * "professor", onde só ele escreve, e por isso o desafio dele chega com o selo.
+ * Todo mundo ouve os dois.
+ */
+export function entrarNosJogos(meuId: string, o: OuvintesDoSaguao, souProfessor = false): CanalDoSaguao {
+  // Contas que falaram pelo canal do professor: no canal aberto, mensagens com esse id são cópias.
+  const doProfessor = new Set<string>()
+  void idsDosProfessores().then((ids) => {
+    for (const id of ids) doProfessor.add(id)
+  })
+  const preparar = (ehDoProfessor: boolean) => (canal: Canal) => {
+    const confiar = (quem: string) => {
+      if (ehDoProfessor) {
+        doProfessor.add(quem)
+        return true
+      }
+      return !doProfessor.has(quem)
+    }
     canal.on('broadcast', { event: 'oferta' }, ({ payload }) => {
-      const of = lerOferta(payload, performance.now())
-      if (of && of.quem !== meuId) o.aoOferta(of)
+      const of = lerOferta(payload, performance.now(), ehDoProfessor)
+      if (of && of.quem !== meuId && confiar(of.quem)) o.aoOferta(of)
     })
     canal.on('broadcast', { event: 'cancelar' }, ({ payload }) => {
       const id = texto((payload as Record<string, unknown> | null)?.id, 64)
@@ -132,14 +162,20 @@ export function entrarNosJogos(meuId: string, o: OuvintesDoSaguao): CanalDoSagua
       const p = (payload ?? {}) as Record<string, unknown>
       const oferta = texto(p.oferta, 64)
       const quem = quemFalou(p)
-      if (oferta && quem && quem !== meuId) o.aoAceite(oferta, quem, typeof p.apelido === 'string' && p.apelido ? p.apelido.slice(0, 40) : 'Astronauta', texto(p.com, 64), lerCores(p.cores))
+      if (oferta && quem && quem !== meuId && confiar(quem)) o.aoAceite(oferta, quem, lerApelido(p.apelido, ehDoProfessor), texto(p.com, 64), lerCores(p.cores), ehDoProfessor)
     })
-  })
+  }
+  const alunos = abrir('jogos', preparar(false))
+  const professor = abrir(TOPICO_DO_PROFESSOR, preparar(true))
+  const enviar = souProfessor ? professor.enviar : alunos.enviar
   return {
     oferecer: (jogo, id, apelido, cores) => enviar('oferta', { id, quem: meuId, apelido, jogo, cores }),
     cancelar: (id) => enviar('cancelar', { id }),
     aceitar: (id, apelido, com, cores) => enviar('aceite', { oferta: id, quem: meuId, apelido, cores, ...(com ? { com } : {}) }),
-    fechar,
+    fechar: () => {
+      alunos.fechar()
+      professor.fechar()
+    },
   }
 }
 

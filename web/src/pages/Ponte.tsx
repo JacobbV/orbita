@@ -1,3 +1,4 @@
+import { AvisoProfessorNaEscola } from '../components/ProfessorNaEscola'
 import { useContext, useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
@@ -122,6 +123,8 @@ export function Ponte() {
           {dados.temOutrosPedidos ? 'Meus pedidos de acesso' : 'Pedir outra disciplina'}
         </Link>
       </header>
+
+      <AvisoProfessorNaEscola />
 
       {!perfil?.apelido && <EscolherApelido />}
 

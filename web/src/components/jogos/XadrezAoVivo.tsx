@@ -13,6 +13,8 @@ interface Props {
   meuId: string
   apelido: string
   escolhas?: Escolhas
+  /** O professor joga como participante: o desafio dele chega aos alunos com o selo. */
+  souProfessor?: boolean
   aoSair: () => void
 }
 
@@ -40,7 +42,7 @@ const PROMOCOES: Array<{ tipo: Tipo; nome: string }> = [
 ]
 
 /** Xadrez ao vivo contra um colega: quem cria o desafio joga de Sol e começa. */
-export function XadrezAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
+export function XadrezAoVivo({ meuId, apelido, escolhas, souProfessor = false, aoSair }: Props) {
   const ouvinte = useRef<Ouvinte | null>(null)
   const registrar = useCallback((o: Ouvinte | null) => {
     ouvinte.current = o
@@ -53,7 +55,7 @@ export function XadrezAoVivo({ meuId, apelido, escolhas, aoSair }: Props) {
     aoEstado: () => {},
     aoEntrada: () => {},
     aoSair: () => ouvinte.current?.aoSair(),
-  })
+  }, souProfessor)
 
   if (!saguao.partida) {
     return (
