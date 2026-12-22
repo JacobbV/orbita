@@ -241,3 +241,41 @@
     margin: 0 0 8px;
   }
 }
+
+/* Convite do professor: por cima do mapa, no meio, com selo dourado. */
+.escola-convite {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: min(380px, calc(100% - 16px));
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px solid var(--estrela);
+  background: rgba(11, 14, 31, 0.95);
+}
+
+.escola-convite p { margin: 0 0 10px; }
+.escola-convite-selo { color: var(--estrela); }
+.escola-convite-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Lista "Na escola agora" (professor). */
+.escola-na-escola-lista,
+.escola-na-escola-respostas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.escola-na-escola-lista li {
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.escola-na-escola-lista p { margin: 0 0 6px; }
+.escola-na-escola-respostas li { color: var(--estrela); }
+.escola-na-escola { max-height: 60vh; overflow: auto; }

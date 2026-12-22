@@ -31,6 +31,8 @@ export interface Colega {
   off?: boolean
   /** Chegou pelo canal onde só o professor fala: mostra o selo de professor. */
   professor?: boolean
+  /** Professor marcou "Ocupado". */
+  ocupado?: boolean
 }
 
 export interface Amostra {
@@ -86,6 +88,7 @@ export function lerColega(bruto: unknown, agora: number, doProfessor = false): C
     sentado: m.sentado === true,
     visto: agora,
     ...(doProfessor ? { professor: true } : {}),
+    ...(doProfessor && m.ocupado === true ? { ocupado: true } : {}),
   }
 }
 
@@ -181,6 +184,65 @@ export interface MinhaPosicao {
   direcao: Direcao
   quadro: Quadro
   sentado: boolean
+  /** Só o professor: marcou "Ocupado". */
+  ocupado?: boolean
+}
+
+// -----------------------------------------------------------------------------
+// Convites do professor ("Jogar comigo" e "Venha até aqui") e respostas
+// -----------------------------------------------------------------------------
+
+/** Quanto tempo o convite fica na tela do aluno. */
+export const CONVITE_DURA_MS = 120_000
+
+export type Convite =
+  | { id: string; para: string; de: string; nome: string; tipo: 'jogar'; jogo: JogoDoConvite; partida: string; visto: number }
+  | { id: string; para: string; de: string; nome: string; tipo: 'vir'; andar: Andar; x: number; y: number; visto: number }
+
+export type JogoDoConvite = 'xadrez' | 'futebol'
+
+/** Convite antes de sair (sem a hora de chegada). */
+export type NovoConvite = { [K in Convite['tipo']]: Omit<Extract<Convite, { tipo: K }>, 'visto'> }[Convite['tipo']]
+
+export interface RespostaAoConvite {
+  convite: string
+  de: string
+  apelido: string
+  aceitou: boolean
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+/** Convite que chegou pelo canal do professor; null se não for para mim ou não parecer válido. */
+export function lerConvite(bruto: unknown, meuId: string, agora: number): Convite | null {
+  if (!bruto || typeof bruto !== 'object') return null
+  const m = bruto as Record<string, unknown>
+  if (m.para !== meuId) return null
+  if (typeof m.id !== 'string' || !UUID.test(m.id)) return null
+  if (typeof m.de !== 'string' || m.de.length > 64) return null
+  const nome = typeof m.nome === 'string' && m.nome ? m.nome.slice(0, 40) : 'Professor'
+  if (m.tipo === 'jogar') {
+    if (m.jogo !== 'xadrez' && m.jogo !== 'futebol') return null
+    if (typeof m.partida !== 'string' || !UUID.test(m.partida)) return null
+    return { id: m.id, para: meuId, de: m.de, nome, tipo: 'jogar', jogo: m.jogo, partida: m.partida, visto: agora }
+  }
+  if (m.tipo === 'vir') {
+    if (m.andar !== 'terreo' && m.andar !== 'superior') return null
+    if (typeof m.x !== 'number' || typeof m.y !== 'number' || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return null
+    return { id: m.id, para: meuId, de: m.de, nome, tipo: 'vir', andar: m.andar, x: Math.max(0, Math.min(2000, m.x)), y: Math.max(0, Math.min(2000, m.y)), visto: agora }
+  }
+  return null
+}
+
+/** Resposta de um aluno a um convite meu (só o professor usa); null se não for para mim. */
+export function lerResposta(bruto: unknown, meuId: string): RespostaAoConvite | null {
+  if (!bruto || typeof bruto !== 'object') return null
+  const m = bruto as Record<string, unknown>
+  if (m.para !== meuId) return null
+  if (typeof m.convite !== 'string' || !UUID.test(m.convite)) return null
+  if (typeof m.de !== 'string' || m.de.length > 64) return null
+  if (typeof m.aceitou !== 'boolean') return null
+  return { convite: m.convite, de: m.de, apelido: typeof m.apelido === 'string' && m.apelido ? apelidoDeAluno(m.apelido.slice(0, 40)) : 'Astronauta', aceitou: m.aceitou }
 }
 
 export interface CanalDaEscola {
@@ -190,7 +252,21 @@ export interface CanalDaEscola {
   parar: (p: MinhaPosicao) => void
   /** Professor: sinal da aula ao vivo (repetir a cada poucos segundos). */
   enviarAula: (aulaId: number, sala: string) => void
+  /** Professor: convida um aluno. */
+  convidar: (c: NovoConvite) => void
+  /** Aluno: responde a um convite do professor. */
+  responder: (paraProfessor: string, r: RespostaAoConvite) => void
   fechar: () => void
+}
+
+export interface OuvintesDaEscola {
+  aoReceber: (c: Colega) => void
+  aoReceberAula?: (a: AulaAoVivo) => void
+  aoSair?: (id: string) => void
+  /** Aluno: o professor me convidou. */
+  aoConvite?: (c: Convite) => void
+  /** Professor: um aluno respondeu. */
+  aoResposta?: (r: RespostaAoConvite) => void
 }
 
 type Canal = ReturnType<ReturnType<typeof supabase>['channel']>
@@ -203,12 +279,10 @@ type Canal = ReturnType<ReturnType<typeof supabase>['channel']>
  */
 export function entrarNaEscola(
   meuId: string,
-  aoReceber: (c: Colega) => void,
+  ouvintes: OuvintesDaEscola,
   falar: boolean,
-  aoReceberAula: (a: AulaAoVivo) => void = () => {},
-  aoSair: (id: string) => void = () => {},
-  souProfessor = false,
-): CanalDaEscola {
+  souProfessor = false): CanalDaEscola {
+  const { aoReceber, aoReceberAula = () => {}, aoSair = () => {}, aoConvite = () => {}, aoResposta = () => {} } = ouvintes
   const cliente = supabase()
   // Contas que falaram pelo canal do professor: nos canais abertos, mensagens com esse id são cópias e ficam de fora.
   const doProfessor = new Set<string>()
@@ -236,6 +310,15 @@ export function entrarNaEscola(
       canal.on('broadcast', { event: 'aula' }, ({ payload }) => {
         const a = lerAula(payload, performance.now())
         if (a) aoReceberAula(a)
+      })
+      canal.on('broadcast', { event: 'convite' }, ({ payload }) => {
+        const c = lerConvite(payload, meuId, performance.now())
+        if (c) aoConvite(c)
+      })
+    } else if (souProfessor) {
+      canal.on('broadcast', { event: 'resposta' }, ({ payload }) => {
+        const r = lerResposta(payload, meuId)
+        if (r) aoResposta(r)
       })
     }
     // Presença: quem está parado (e a lista completa para quem acabou de entrar).
@@ -300,6 +383,14 @@ export function entrarNaEscola(
       // Só o canal do professor leva a aula ao vivo.
       if (!souProfessor || prontos.get(professor) !== true) return
       void professor.send({ type: 'broadcast', event: 'aula', payload: { aulaId, sala } })
+    },
+    convidar: (c) => {
+      if (!souProfessor || prontos.get(professor) !== true) return
+      void professor.send({ type: 'broadcast', event: 'convite', payload: c })
+    },
+    responder: (paraProfessor, r) => {
+      if (prontos.get(escola) !== true) return
+      void escola.send({ type: 'broadcast', event: 'resposta', payload: { ...r, para: paraProfessor } })
     },
     fechar: () => {
       if (espera) window.clearTimeout(espera)

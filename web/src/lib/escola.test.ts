@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ESCADAS, SALAS, TILE, portaDa } from '../arte/escola'
 import {
   INICIO,
+  rotaAte,
   acaoDaSala,
   andar,
   assentoPerto,
@@ -278,5 +279,20 @@ describe('cantinhos de jogos do pátio', () => {
 
   it('longe de tudo no pátio, nenhum cantinho abre', () => {
     expect(cantinhoPerto(26 * TILE, 25 * TILE)).toBeUndefined()
+  })
+})
+
+describe('"Venha até aqui"', () => {
+  it('no mesmo andar, vai até a pessoa', () => {
+    const r = rotaAte(INICIO, { andar: 'terreo', x: INICIO.x + 48, y: INICIO.y })
+    expect(r?.pelaEscada).toBe(false)
+    expect(r?.rota.length).toBeGreaterThan(0)
+  })
+
+  it('em outro andar, vai até uma escada que leva para lá', () => {
+    const r = rotaAte(INICIO, { andar: 'superior', x: INICIO.x, y: INICIO.y })
+    expect(r?.pelaEscada).toBe(true)
+    const fim = r?.rota[r.rota.length - 1]
+    expect(fim && ESCADAS.some((e) => e.andar === 'terreo' && fim[0] >= e.x && fim[0] < e.x + e.w && fim[1] >= e.y && fim[1] < e.y + e.h)).toBe(true)
   })
 })

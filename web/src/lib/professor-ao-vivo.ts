@@ -43,3 +43,18 @@ export function idsDosProfessores(): Promise<Set<string>> {
 export function esquecerIdsDosProfessores(): void {
   idsGuardados = null
 }
+
+export interface NomeDoAluno {
+  nome: string
+  turmas: string
+}
+
+/** Só o professor: nome e turmas de quem está na escola (até 60 por vez). */
+export async function nomesDosAlunos(ids: string[]): Promise<Map<string, NomeDoAluno>> {
+  const mapa = new Map<string, NomeDoAluno>()
+  if (ids.length === 0) return mapa
+  const { data, error } = await supabase().rpc('alunos_na_escola', { p_ids: ids.slice(0, 60) })
+  if (error) throw error
+  for (const a of data ?? []) mapa.set(a.id, { nome: a.nome, turmas: a.turmas })
+  return mapa
+}

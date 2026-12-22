@@ -7,6 +7,7 @@ import {
   podarOfertas,
   type CanalDaPartida,
   type CanalDoSaguao,
+  type Combinado,
   type JogoAoVivo,
   type Oferta,
   type OuvintesDaPartida,
@@ -38,11 +39,16 @@ export const ESPERA_PARA_CONECTAR_MS = 12000
  * as mensagens do jogo chegam pelos `ouvintes` quando os dois já se ouviram
  * (`conectado`).
  */
-export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minhasCores: CoresMini, ouvintes: OuvintesDoJogo, souProfessor = false) {
+export type { Combinado }
+
+export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minhasCores: CoresMini, ouvintes: OuvintesDoJogo, souProfessor = false, combinado: Combinado = {}) {
   const saguao = useRef<CanalDoSaguao | null>(null)
   const canalDaPartida = useRef<CanalDaPartida | null>(null)
   const ofertas = useRef(new Map<string, Oferta>())
   const meuDesafio = useRef<string | null>(null)
+  /** Desafio combinado com uma pessoa só: só ela pode aceitar. */
+  const meuDesafioPara = useRef<string | null>(null)
+  const combinadoRef = useRef(combinado)
   /** Desafios que eu aceitei, guardados à parte: o "cancelar" do dono pode chegar antes da confirmação. */
   const aceitos = useRef(new Map<string, Oferta>())
   const partidaRef = useRef<PartidaAoVivo | null>(null)
@@ -62,7 +68,23 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
   useEffect(() => {
     const c = entrarNosJogos(meuId, {
       aoOferta: (o) => {
-        if (o.jogo === jogo) ofertas.current.set(o.id, o)
+        if (o.jogo !== jogo || (o.para && o.para !== meuId)) return
+        ofertas.current.set(o.id, o)
+        // Convite aceito na escola: entra direto no desafio combinado do professor.
+        const aceitar = combinadoRef.current.aceitar
+        if (aceitar && o.id === aceitar && o.professor && !partidaRef.current && !aceitos.current.has(o.id)) {
+          combinadoRef.current = {}
+          aceitos.current.set(o.id, o)
+          c.aceitar(o.id, apelido, null, coresRef.current)
+        }
+      },
+      aoRecusa: (oferta, _quem, outroApelido) => {
+        if (oferta !== meuDesafio.current) return
+        c.cancelar(oferta)
+        meuDesafio.current = null
+        meuDesafioPara.current = null
+        setEsperando(false)
+        setAviso(`${outroApelido} respondeu "agora não".`)
       },
       aoCancelar: (id) => {
         ofertas.current.delete(id)
@@ -71,8 +93,10 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
         if (partidaRef.current) return
         // Alguém aceitou o meu desafio: o primeiro vence e recebe a confirmação.
         if (oferta === meuDesafio.current && com === null) {
+          if (meuDesafioPara.current && quem !== meuDesafioPara.current) return
           const id = meuDesafio.current
           meuDesafio.current = null
+          meuDesafioPara.current = null
           setEsperando(false)
           c.aceitar(id, apelido, quem, coresRef.current)
           c.cancelar(id)
@@ -124,8 +148,18 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
       setLista([...ofertas.current.values()].sort((a, b) => a.apelido.localeCompare(b.apelido)))
     }, 1500)
     const sinal = setInterval(() => {
-      if (meuDesafio.current) c.oferecer(jogo, meuDesafio.current, apelido, coresRef.current)
+      if (meuDesafio.current) c.oferecer(jogo, meuDesafio.current, apelido, coresRef.current, meuDesafioPara.current ?? undefined)
     }, 3000)
+    // Convite feito na escola: o professor já chega com o desafio aberto, só para o aluno chamado.
+    const { desafio, para } = combinadoRef.current
+    if (desafio && para) {
+      combinadoRef.current = {}
+      meuDesafio.current = desafio
+      meuDesafioPara.current = para
+      setEsperando(true)
+      setAviso('Convite enviado. Esperando o aluno aceitar…')
+      c.oferecer(jogo, desafio, apelido, coresRef.current, para)
+    }
     return () => {
       clearInterval(faxina)
       clearInterval(sinal)
@@ -143,6 +177,7 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
   const criar = useCallback(() => {
     const id = novaPartida()
     meuDesafio.current = id
+    meuDesafioPara.current = null
     setAviso('')
     setEsperando(true)
     saguao.current?.oferecer(jogo, id, apelido, coresRef.current)
@@ -151,6 +186,7 @@ export function useSaguao(jogo: JogoAoVivo, meuId: string, apelido: string, minh
   const cancelar = useCallback(() => {
     if (meuDesafio.current) saguao.current?.cancelar(meuDesafio.current)
     meuDesafio.current = null
+    meuDesafioPara.current = null
     setEsperando(false)
   }, [])
 

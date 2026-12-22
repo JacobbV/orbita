@@ -18,7 +18,7 @@ import {
 } from '../../lib/futebol-ao-vivo'
 import { ALTURA, LARGURA, pintarCampo } from './campoDeFutebol'
 import { Conectando, Saguao } from './Saguao'
-import { useSaguao, type PartidaAoVivo } from './useSaguao'
+import { useSaguao, type Combinado, type PartidaAoVivo } from './useSaguao'
 
 interface Props {
   meuId: string
@@ -26,6 +26,8 @@ interface Props {
   escolhas?: Escolhas
   /** O professor joga como participante: o desafio dele chega aos alunos com o selo. */
   souProfessor?: boolean
+  /** Desafio combinado por convite do professor na escola. */
+  combinado?: Combinado
   aoSair: () => void
 }
 
@@ -49,7 +51,7 @@ const SINAL_DAS_TECLAS_S = 0.5
  * o jogo; o colega joga de Gelo e vê o campo ao contrário. Os outros quatro
  * jogadores são do computador. Não vale pontos.
  */
-export function FutebolAoVivo({ meuId, apelido, escolhas, souProfessor = false, aoSair }: Props) {
+export function FutebolAoVivo({ meuId, apelido, escolhas, souProfessor = false, combinado, aoSair }: Props) {
   const ouvinte = useRef<Ouvinte | null>(null)
   const registrar = useCallback((o: Ouvinte | null) => {
     ouvinte.current = o
@@ -60,7 +62,7 @@ export function FutebolAoVivo({ meuId, apelido, escolhas, souProfessor = false, 
     aoEstado: (b) => ouvinte.current?.aoEstado(b),
     aoEntrada: (b) => ouvinte.current?.aoEntrada(b),
     aoSair: () => ouvinte.current?.aoSair(),
-  }, souProfessor)
+  }, souProfessor, combinado)
 
   if (!saguao.partida) {
     return (

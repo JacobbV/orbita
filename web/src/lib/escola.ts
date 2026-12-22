@@ -311,3 +311,38 @@ export function avisosDoQuadro(disciplinas: DisciplinaDaPonte[], provas: ProvaDo
 
 /** Salas de estudo: sentado nelas por um tempo, o aluno ganha XP de presença. */
 export const SALAS_DE_ESTUDO: readonly string[] = ['sala-7', 'sala-8', 'lab-1', 'lab-2', 'lab-cad', 'biblioteca']
+
+// -----------------------------------------------------------------------------
+// "Venha até aqui": caminho até outra pessoa, passando pela escada se preciso
+// -----------------------------------------------------------------------------
+export interface RotaAte {
+  rota: [number, number][]
+  /** O caminho termina numa escada: depois de trocar de andar, falta o resto. */
+  pelaEscada: boolean
+}
+
+/**
+ * Caminho do ponto atual até (x, y) no andar indicado. No mesmo andar, vai até o
+ * tile da pessoa ou o vizinho mais perto onde dá para pisar. Em outro andar, vai
+ * até a escada mais perto que leva para lá. Devolve null se não houver caminho.
+ */
+export function rotaAte(de: Pick<Jogador, 'andar' | 'x' | 'y'>, alvo: { andar: Andar; x: number; y: number }): RotaAte | null {
+  const inicio = tileDoPonto(de.x, de.y)
+  const achado: { rota: [number, number][] | null } = { rota: null }
+  const tentar = (para: [number, number]) => {
+    const r = caminho(de.andar, inicio, para)
+    if (r && (!achado.rota || r.length < achado.rota.length)) achado.rota = r
+  }
+  if (de.andar === alvo.andar) {
+    const [tx, ty] = tileDoPonto(alvo.x, alvo.y)
+    tentar([tx, ty])
+    if (!achado.rota) for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) tentar([tx + dx, ty + dy])
+    return achado.rota ? { rota: achado.rota, pelaEscada: false } : null
+  }
+  for (const e of ESCADAS) {
+    const destino = ESCADAS.find((o) => o.id === e.liga)
+    if (!e.ativa || e.andar !== de.andar || destino?.andar !== alvo.andar) continue
+    tentar([e.x + Math.floor(e.w / 2), e.y + Math.floor(e.h / 2)])
+  }
+  return achado.rota ? { rota: achado.rota, pelaEscada: true } : null
+}
