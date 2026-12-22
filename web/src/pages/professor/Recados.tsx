@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Aviso } from '../../components/Aviso'
 import { Carregando } from '../../components/Carregando'
 import { mensagemDeErro } from '../../lib/erros'
+import { MAX_RECADO_DO_PROFESSOR, destinosDosRecados, mandarRecadoDoProfessor, problemaNoRecadoDoProfessor, recadosEnviados, type Destino, type Enviado } from '../../lib/avisos'
 import { MAX_RESPOSTA, quando, recadosDoProfessor, responderRecado, rotuloDoAssunto, type RecadoDoProfessor } from '../../lib/recados'
 import '../../components/RecadosDaCoped.css'
 
@@ -23,22 +24,129 @@ export function Recados() {
   const lista = todos ? recados : recados.filter((r) => !r.resposta)
 
   return (
-    <section className="painel-secao" aria-labelledby="recados-titulo">
-      <h2 id="recados-titulo">Recados dos alunos</h2>
-      <p className="painel-intro">
-        Os alunos escrevem na COPED da escola virtual. Só você e o aluno leem cada recado. {pendentes} sem resposta.
-      </p>
-      <label className="coped-filtro">
-        <input type="checkbox" checked={todos} onChange={(e) => setTodos(e.target.checked)} /> Mostrar também os respondidos
-      </label>
-      {lista.length === 0 ? (
-        <p>{todos ? 'Nenhum recado ainda.' : 'Nenhum recado esperando resposta.'}</p>
-      ) : (
-        <ul className="coped-lista-professor">
-          {lista.map((r) => (
-            <ItemDoRecado key={r.id} recado={r} aoResponder={carregar} />
-          ))}
-        </ul>
+    <>
+      <EscreverAosAlunos />
+      <section className="painel-secao" aria-labelledby="recados-titulo">
+        <h2 id="recados-titulo">Recados dos alunos</h2>
+        <p className="painel-intro">Os alunos escrevem na COPED da escola virtual. Só você e o aluno leem cada recado. {pendentes} sem resposta.</p>
+        <label className="coped-filtro">
+          <input type="checkbox" checked={todos} onChange={(e) => setTodos(e.target.checked)} /> Mostrar também os respondidos
+        </label>
+        {lista.length === 0 ? (
+          <p>{todos ? 'Nenhum recado ainda.' : 'Nenhum recado esperando resposta.'}</p>
+        ) : (
+          <ul className="coped-lista-professor">
+            {lista.map((r) => (
+              <ItemDoRecado key={r.id} recado={r} aoResponder={carregar} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}
+
+/** O professor começa o recado: para um aluno aprovado ou aviso para a turma. */
+function EscreverAosAlunos() {
+  const [destinos, setDestinos] = useState<Destino[] | null>(null)
+  const [enviados, setEnviados] = useState<Enviado[] | null>(null)
+  const [destino, setDestino] = useState('')
+  const [texto, setTexto] = useState('')
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  const carregarEnviados = useCallback(() => {
+    recadosEnviados().then(setEnviados, () => setEnviados([]))
+  }, [])
+  useEffect(() => {
+    destinosDosRecados().then(setDestinos, (e) => setAviso(mensagemDeErro(e)))
+    carregarEnviados()
+  }, [carregarEnviados])
+
+  const escolhido = destinos?.find((d) => `${d.tipo}:${d.id}` === destino) ?? null
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    const problema = problemaNoRecadoDoProfessor(destino, texto)
+    if (problema || !escolhido) {
+      setAviso(problema ?? 'Escolha para quem vai o recado.')
+      return
+    }
+    setEnviando(true)
+    mandarRecadoDoProfessor(escolhido, texto).then(
+      (quantos) => {
+        setAviso(
+          escolhido.tipo === 'turma'
+            ? `Aviso enviado para ${quantos} ${quantos === 1 ? 'aluno' : 'alunos'} da turma ${escolhido.rotulo}.`
+            : `Recado enviado para ${escolhido.rotulo}.`,
+        )
+        setTexto('')
+        setEnviando(false)
+        carregarEnviados()
+      },
+      (erro) => {
+        setAviso(mensagemDeErro(erro))
+        setEnviando(false)
+      },
+    )
+  }
+
+  const turmas = destinos?.filter((d) => d.tipo === 'turma') ?? []
+  const alunos = destinos?.filter((d) => d.tipo === 'aluno') ?? []
+
+  return (
+    <section className="painel-secao" aria-labelledby="escrever-titulo">
+      <h2 id="escrever-titulo">Escrever para os alunos</h2>
+      <p className="painel-intro">O aluno vê no sininho do topo, com o seu nome. O que você manda fica registrado: não dá para editar nem apagar depois.</p>
+      <form className="coped-form" onSubmit={enviar}>
+        <label htmlFor="recado-destino">Para quem</label>
+        <select id="recado-destino" value={destino} onChange={(e) => setDestino(e.target.value)} disabled={!destinos}>
+          <option value="">Escolha um aluno ou uma turma</option>
+          {turmas.length > 0 && (
+            <optgroup label="Aviso para a turma toda">
+              {turmas.map((d) => (
+                <option key={`turma:${d.id}`} value={`turma:${d.id}`}>
+                  {d.rotulo} ({d.detalhe})
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {alunos.length > 0 && (
+            <optgroup label="Só para um aluno">
+              {alunos.map((d) => (
+                <option key={`aluno:${d.id}`} value={`aluno:${d.id}`}>
+                  {d.rotulo} ({d.detalhe})
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+        <label htmlFor="recado-texto">Recado</label>
+        <textarea id="recado-texto" rows={3} maxLength={MAX_RECADO_DO_PROFESSOR} value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <p className="coped-conta">
+          {texto.trim().length}/{MAX_RECADO_DO_PROFESSOR}
+        </p>
+        <button type="submit" className="botao botao-primario" disabled={enviando}>
+          {escolhido?.tipo === 'turma' ? 'Enviar aviso para a turma' : 'Enviar recado'}
+        </button>
+        {aviso && <p role="status">{aviso}</p>}
+      </form>
+      {enviados && enviados.length > 0 && (
+        <>
+          <h3>Enviados</h3>
+          <ul className="coped-lista-professor" aria-label="Recados enviados">
+            {enviados.map((m) => (
+              <li key={m.envio} className="coped-item">
+                <p className="coped-meta">
+                  <strong>{m.turma ? `Turma ${m.turma}` : m.alunoNome}</strong>
+                  {!m.turma && m.alunoApelido && ` · ${m.alunoApelido}`} · {quando(m.criadoEm)} ·{' '}
+                  {m.turma ? `${m.lidas} de ${m.total} leram` : m.lidas > 0 ? 'lido' : 'ainda não lido'}
+                </p>
+                <p>{m.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   )

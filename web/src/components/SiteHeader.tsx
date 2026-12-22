@@ -5,6 +5,7 @@ import { ehRotaDoSistema, itensDoMenu } from '../lib/menu'
 import { Logo } from './Logo'
 import { MenuDoPerfil } from './MenuDoPerfil'
 import { ResumoNoTopo } from './ResumoNoTopo'
+import { Sininho } from './Sininho'
 import './SiteHeader.css'
 
 /**
@@ -54,6 +55,7 @@ export function SiteHeader() {
                 </Link>
               )}
               {noSistema && perfil?.papel === 'aluno' && <ResumoNoTopo />}
+              {noSistema && perfil?.papel === 'aluno' && !ninja.ativo && <Sininho />}
               <MenuDoPerfil perfil={perfil} itens={itens} ninja={ninja.ativo} onSair={() => void sairDaConta()} />
             </>
           ) : (
