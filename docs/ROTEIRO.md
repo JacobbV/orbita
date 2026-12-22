@@ -9,7 +9,7 @@ Legenda: `[x]` feito · `[ ]` falta · 💡 ideia (ainda não decidida)
 - No ar tudo o que foi mergeado até o PR #77. Nenhum PR aberto.
 - Fases 1, 2, 3 e 4 do PROJETO.md prontas. Fase 5 (Java, C e C++ com servidor) não começou.
 - Além das fases: Modo Ninja, apelidos, Hangar novo, loja com moedas, ranking opcional por apelido, mapa da disciplina em galáxia, escola virtual com colegas e chat, 8 jogos, partidas ao vivo e chefe da unidade (C1 e C2).
-- Em andamento: arte dos chefes (C3) e peças raras do Hangar; Impostor com a escola de cenário; futebol ao vivo mais liso.
+- Em andamento: Impostor com a escola de cenário; futebol ao vivo mais liso.
 - Maior pendência: teste real com contas de aluno e professor no celular, e teste do chat geral com dois aparelhos antes de liberar aos alunos.
 
 ## Fase 1: login, aprovação e liberação de aulas (no ar)
@@ -150,7 +150,7 @@ Desafio final de cada unidade: um exercício de código maior. Quem acerta todos
 
 - [x] C1 banco e painel: chefe por unidade (nome e exercício do desafio), ligar e desligar por turma (só com a aula do desafio liberada), registro de quem venceu e XP que acompanha a reconferência; bloco "Chefe da unidade" no cartão da unidade, na aba Aulas.
 - [x] C2 aluno: chefe no fim da unidade no mapa (cadeado, pronto para a luta, derrotado), faixa de luta no exercício do desafio com barra de vida que cai a cada teste certo, animação da derrota e medalha "Chefe Derrotado" (escudo), que sai junto se a reconferência retirar a vitória. Desenho provisório: o chefão roxo do Caça-bugs.
-- [ ] C3 arte (em andamento): 8 chefes desenhados à mão (4 de Algoritmos e 4 de Dev Web) e 4 peças raras do Hangar, com prévia para aprovação antes de ligar. Os nomes dos chefes de Dev Web são provisórios.
+- [x] C3 arte: 8 chefes desenhados à mão (4 de Algoritmos e 4 de Dev Web), aprovados e ligados ao site pelo nome (PRs #82 e #86), e 4 peças raras do Hangar liberadas ao derrotar o chefe, com a regra validada no banco (PR #83). Os nomes dos chefes de Dev Web são provisórios.
 
 ## Fase 4: provas (no ar)
 
@@ -191,7 +191,7 @@ Desafio final de cada unidade: um exercício de código maior. Quem acerta todos
 - [ ] Teste do chat geral com dois aparelhos e aviso à coordenação antes de liberar.
 - [ ] Envio dos slides de Algoritmos e Dev Web pelo painel; slides de Fundamentos.
 - [ ] Confirmar se a edição no Canva pôs elemento da biblioteca do Canva no campo do futebol (ver CREDITS.md).
-- [ ] Aprovar a arte dos chefes e os nomes finais dos chefes de Dev Web.
+- [ ] Definir os nomes finais dos chefes de Dev Web e testar a luta e as peças raras com contas reais.
 
 ## Recomendações
 
