@@ -1,0 +1,122 @@
+.sininho {
+  position: relative;
+}
+
+.sininho-botao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alvo-toque);
+  height: var(--alvo-toque);
+  border: 1px solid color-mix(in srgb, var(--ciano) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ciano) 8%, transparent);
+  color: var(--ciano);
+  cursor: pointer;
+}
+
+.sininho-botao:hover {
+  filter: brightness(1.15);
+}
+
+.sininho-numero {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--plasma);
+  color: #1a0b14;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.sininho-caixa {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--casco);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.sininho-caixa h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.sininho-caixa ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sininho-item {
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+}
+
+.sininho-novo {
+  border-color: var(--estrela);
+}
+
+.sininho-item p {
+  margin: 0;
+}
+
+.sininho-titulo {
+  color: var(--estrela);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.sininho-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--estrela);
+  color: #1a1405;
+  font-size: 0.6875rem;
+}
+
+.sininho-contexto,
+.sininho-quando,
+.sininho-vazio,
+.sininho-rodape {
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+}
+
+.sininho-texto {
+  margin-block: 4px !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sininho-rodape {
+  margin: 10px 0 0;
+}
+
+@media (max-width: 479px) {
+  .sininho-caixa {
+    position: fixed;
+    top: calc(var(--altura-topo) + 4px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}

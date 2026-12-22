@@ -1145,6 +1145,30 @@ isOneToOne: false
 "escolher_cadeira":
 { Args: { "p_assento": string,"p_sala": string }; Returns: undefined
                            },
+"destinos_dos_recados":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "detalhe": string,"id": string,"rotulo": string,"tipo": string
+            }[]
+                           },
+"mandar_aviso_a_turma":
+{ Args: { "p_texto": string; "p_turma": number }; Returns: number
+                           },
+"mandar_recado_ao_aluno":
+{ Args: { "p_aluno": string; "p_texto": string }; Returns: string
+                           },
+"marcar_avisos_lidos":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"meus_avisos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "contexto": string | null,"criado_em": string,"de": string | null,"id": number,"lido": boolean,"texto": string,"tipo": string
+            }[]
+                           },
+"recados_enviados_pelo_professor":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "aluno_apelido": string | null,"aluno_nome": string | null,"criado_em": string,"envio": string,"lidas": number,"texto": string,"total": number,"turma": string | null
+            }[]
+                           },
 "alunos_na_escola":
 { Args: { "p_ids": string[] }; Returns: {
               "apelido": string | null,"id": string,"nome": string,"turmas": string
