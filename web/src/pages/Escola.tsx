@@ -4,7 +4,9 @@ import { SalaDaTurma } from '../components/SalaDaTurma'
 import { aplicarLuzesDaEscola } from '../lib/pixelArt/cenas/escola'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
-import { idsDosProfessores } from '../lib/professor-ao-vivo'
+import { idsDosProfessores, nomesDosAlunos, type NomeDoAluno } from '../lib/professor-ao-vivo'
+import { CartaoDoConvite, PainelNaEscola, type AlunoNaEscola } from '../components/ConvitesDoProfessor'
+import { novaPartida, recusarDesafio } from '../lib/ao-vivo'
 import { Aviso } from '../components/Aviso'
 import { Carregando } from '../components/Carregando'
 import { ALTURA_MAPA, LARGURA_MAPA, TILE, desenharAndar, salasDo, type Andar, type Sala } from '../arte/escola'
@@ -25,6 +27,7 @@ import {
   apostilasDaBiblioteca,
   avisosDoQuadro,
   caminho,
+  rotaAte,
   escadaNoPonto,
   exerciciosLiberados,
   salaDoJogador,
@@ -48,8 +51,11 @@ import {
   posicaoNaTela,
   receberColega,
   salvarLugarNaEscola,
+  CONVITE_DURA_MS,
   type AulaAoVivo,
   type CanalDaEscola,
+  type Convite,
+  type RespostaAoConvite,
   type Colega,
   type LugarSalvo,
 } from '../lib/escola-ao-vivo'
@@ -294,6 +300,17 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
   const [aulaAoVivo, setAulaAoVivo] = useState<AulaAoVivo | null>(null)
   const [transmitindo, setTransmitindo] = useState<{ aulaId: number; sala: string } | null>(null)
   const [minhaCadeira, setMinhaCadeira] = useState<string | null>(null)
+  // Convites do professor: o que chegou para mim (aluno) e, para o professor, a lista, o "Ocupado" e as respostas.
+  const [convite, setConvite] = useState<Convite | null>(null)
+  const [respostas, setRespostas] = useState<RespostaAoConvite[]>([])
+  const [painelAberto, setPainelAberto] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const ocupadoRef = useRef(false)
+  const [esperandoResposta, setEsperandoResposta] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const [nomes, setNomes] = useState<ReadonlyMap<string, NomeDoAluno>>(() => new Map())
+  const [avisoPainel, setAvisoPainel] = useState<string | null>(null)
+  // "Venha até aqui" em outro andar: depois da escada, segue até o professor.
+  const irAteDepois = useRef<{ andar: Andar; x: number; y: number } | null>(null)
   // Chat geral: mensagens, balões sobre a cabeça e quem eu silenciei (só para mim).
   const [chatAberto, setChatAberto] = useState(false)
   const [mensagens, setMensagens] = useState<MensagemDoChat[]>([])
@@ -548,7 +565,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
         ctx.font = `${Math.round(3.5 * e)}px 'Orbita Pixel Acentos', 'Press Start 2P', monospace`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'bottom'
-        const rotulo = c.off ? `${c.apelido} · off` : c.apelido
+        const rotulo = c.off ? `${c.apelido} · off` : c.ocupado ? `${c.apelido} · ocupado` : c.apelido
         const larg = ctx.measureText(rotulo).width + 3 * e
         const ty = cy - img.height * e + 2 * e
         if (c.professor) {
@@ -603,7 +620,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
       // ao parar ou sentar, um aviso só (Presença). Parado não manda nada.
       const envio = `${j.andar}|${Math.round(j.x)}|${Math.round(j.y)}|${j.direcao}|${j.sentado ? 1 : 0}`
       if (meuId) {
-        const minha = { id: meuId, apelido, cores: minhasCores, andar: j.andar, x: Math.round(j.x), y: Math.round(j.y), direcao: j.direcao, quadro: 0 as const, sentado: Boolean(j.sentado) }
+        const minha = { id: meuId, apelido, cores: minhasCores, andar: j.andar, x: Math.round(j.x), y: Math.round(j.y), direcao: j.direcao, quadro: 0 as const, sentado: Boolean(j.sentado), ...(ocupadoRef.current ? { ocupado: true } : {}) }
         if (envio !== ultimoEnvio.texto && agora - ultimoEnvio.quando >= 200) {
           ultimoEnvio.texto = envio
           ultimoEnvio.quando = agora
@@ -722,10 +739,24 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     try {
       aberto = entrarNaEscola(
         meuId,
-        (c) => receberColega(colegas.current, c),
+        {
+          aoReceber: (c) => receberColega(colegas.current, c),
+          aoReceberAula: setAulaAoVivo,
+          aoSair: (id) => marcarOff(colegas.current, id),
+          aoConvite: (c) => {
+            if (!ninja) setConvite(c)
+          },
+          aoResposta: (r) => {
+            setRespostas((l) => [...l.filter((x) => x.convite !== r.convite), r].slice(-5))
+            setEsperandoResposta((m) => {
+              if (!m.has(r.de)) return m
+              const n = new Map(m)
+              n.delete(r.de)
+              return n
+            })
+          },
+        },
         !ninja,
-        setAulaAoVivo,
-        (id) => marcarOff(colegas.current, id),
         professor && !ninja,
       )
     } catch {
@@ -830,17 +861,127 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
     }
   }, [])
   // Aviso "o professor está na escola": olha os bonecos uma vez por segundo.
-  const [professorAqui, setProfessorAqui] = useState<string | null>(null)
+  const [professorAqui, setProfessorAqui] = useState<{ nome: string; ocupado: boolean } | null>(null)
+  // Professor: quem está na escola agora (online, sem os "off").
+  const [alunosAqui, setAlunosAqui] = useState<AlunoNaEscola[]>([])
+  const alunosAquiTexto = useRef('')
   useEffect(() => {
     const olhar = () => {
-      let nome: string | null = null
-      for (const c of colegas.current.values()) if (c.professor && !c.off) nome = c.apelido
-      setProfessorAqui(nome)
+      let achou: { nome: string; ocupado: boolean } | null = null
+      const lista: AlunoNaEscola[] = []
+      for (const c of colegas.current.values()) {
+        if (c.off) continue
+        if (c.professor) achou = { nome: c.apelido, ocupado: Boolean(c.ocupado) }
+        else lista.push({ id: c.id, apelido: c.apelido, andar: c.andar })
+      }
+      setProfessorAqui((antes) => (antes?.nome === achou?.nome && antes?.ocupado === achou?.ocupado ? antes : achou))
+      lista.sort((a, b) => a.apelido.localeCompare(b.apelido))
+      const texto = JSON.stringify(lista)
+      if (texto !== alunosAquiTexto.current) {
+        alunosAquiTexto.current = texto
+        setAlunosAqui(lista)
+      }
     }
     olhar()
     const id = window.setInterval(olhar, 1000)
     return () => window.clearInterval(id)
   }, [])
+
+  // Professor: nome e turma de quem aparece na lista (só busca quem ainda não conhece).
+  useEffect(() => {
+    if (!professor || ninja || !painelAberto) return
+    const faltam = alunosAqui.map((a) => a.id).filter((id) => !nomes.has(id))
+    if (faltam.length === 0) return
+    let ativo = true
+    nomesDosAlunos(faltam).then(
+      (novos) => ativo && setNomes((antes) => new Map([...antes, ...novos])),
+      () => {},
+    )
+    return () => {
+      ativo = false
+    }
+  }, [professor, ninja, painelAberto, alunosAqui, nomes])
+
+  // Convite que ninguém respondeu some depois de 2 minutos (dos dois lados).
+  useEffect(() => {
+    if (!convite) return
+    const id = window.setTimeout(() => setConvite(null), CONVITE_DURA_MS)
+    return () => window.clearTimeout(id)
+  }, [convite])
+  useEffect(() => {
+    if (esperandoResposta.size === 0) return
+    const id = window.setInterval(() => {
+      const agora = Date.now()
+      setEsperandoResposta((m) => {
+        const n = new Map([...m].filter(([, ate]) => ate > agora))
+        return n.size === m.size ? m : n
+      })
+    }, 5000)
+    return () => window.clearInterval(id)
+  }, [esperandoResposta])
+  const minhaPosicao = () => {
+    const j = jogador.current
+    return { id: meuId ?? '', apelido: apelidoRef.current, cores: coresDoMini(escolhasRef.current), andar: j.andar, x: Math.round(j.x), y: Math.round(j.y), direcao: j.direcao, quadro: 0 as const, sentado: Boolean(j.sentado) }
+  }
+  const mudarOcupado = (sim: boolean) => {
+    ocupadoRef.current = sim
+    setOcupado(sim)
+    if (meuId) canal.current?.parar({ ...minhaPosicao(), ...(sim ? { ocupado: true } : {}) })
+  }
+  const esperar = (alunoId: string) => setEsperandoResposta((m) => new Map(m).set(alunoId, Date.now() + CONVITE_DURA_MS))
+  const chamarParaJogar = (alunoId: string, jogo: 'xadrez' | 'futebol') => {
+    if (!meuId || !canal.current) return
+    const partida = novaPartida()
+    canal.current.convidar({ id: crypto.randomUUID(), para: alunoId, de: meuId, nome: apelidoRef.current, tipo: 'jogar', jogo, partida })
+    esperar(alunoId)
+    // Dá tempo do convite sair antes de trocar de página; lá o desafio já abre só para esse aluno.
+    window.setTimeout(() => navegar(`/jogos?aovivo=${jogo}&desafio=${partida}&para=${encodeURIComponent(alunoId)}`), 600)
+  }
+  const chamarAqui = (alunoId: string) => {
+    if (!meuId || !canal.current) return
+    const j = jogador.current
+    canal.current.convidar({ id: crypto.randomUUID(), para: alunoId, de: meuId, nome: apelidoRef.current, tipo: 'vir', andar: j.andar, x: Math.round(j.x), y: Math.round(j.y) })
+    esperar(alunoId)
+    setAvisoPainel('Convite enviado. Fique por perto: o aluno vem andando até o lugar onde você está agora.')
+  }
+
+  /** Anda sozinho até o ponto (passando pela escada se for em outro andar). */
+  const irAte = (alvo: { andar: Andar; x: number; y: number }) => {
+    const j = jogador.current
+    if (j.sentado) {
+      jogador.current = { andar: j.andar, x: j.x, y: j.y, direcao: j.direcao }
+      setSentado(false)
+    }
+    const r = rotaAte(jogador.current, alvo)
+    if (!r) {
+      setAvisoCadeira('Não achei um caminho até o professor. Procure no mapa.')
+      return
+    }
+    rota.current = r.rota
+    sentarAoChegar.current = null
+    irAteDepois.current = r.pelaEscada ? alvo : null
+    setAvisoCadeira(r.pelaEscada ? 'Indo até a escada: o professor está no outro andar.' : 'Indo até o professor…')
+  }
+  // Trocou de andar no caminho até o professor: segue o resto.
+  useEffect(() => {
+    const alvo = irAteDepois.current
+    if (!alvo || alvo.andar !== andarAtual) return
+    irAteDepois.current = null
+    const r = rotaAte(jogador.current, alvo)
+    if (r) rota.current = r.rota
+  }, [andarAtual])
+
+  const responderConvite = (aceitou: boolean) => {
+    const c = convite
+    if (!c || !meuId) return
+    setConvite(null)
+    canal.current?.responder(c.de, { convite: c.id, de: meuId, apelido: apelidoRef.current, aceitou })
+    if (c.tipo === 'jogar') {
+      if (aceitou) navegar(`/jogos?aovivo=${c.jogo}&aceitar=${c.partida}`)
+      // O professor já está no saguão esperando: avisa por lá também.
+      else recusarDesafio(c.partida, meuId, apelidoRef.current)
+    } else if (aceitou) irAte(c)
+  }
 
   // Presença: um sinal por minuto enquanto sentado numa sala de estudo (o banco conta o tempo).
   useEffect(() => {
@@ -890,7 +1031,7 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
         <canvas ref={tela} className="escola-tela" onPointerDown={tocar} role="img" aria-label={`Mapa da escola, ${andarAtual === 'terreo' ? 'térreo' : 'andar de cima'}`} />
         {professorAqui && (
           <p className="escola-prof-aqui" role="status">
-            <span aria-hidden="true">★</span> {professorAqui} está na escola agora
+            <span aria-hidden="true">★</span> {professorAqui.nome} está na escola agora{professorAqui.ocupado ? ' (ocupado)' : ''}
           </p>
         )}
         <div className="escola-ferramentas">
@@ -900,6 +1041,11 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
           {sentado && !ninja && !professor && sala?.tipo === 'lab' && (
             <button type="button" className="escola-botao" onClick={marcarCadeira}>
               {minhaCadeira ? 'Marcar ou soltar cadeira' : 'Marcar como minha'}
+            </button>
+          )}
+          {professor && !ninja && (
+            <button type="button" className="escola-botao" onClick={() => setPainelAberto((a) => !a)} aria-pressed={painelAberto}>
+              Na escola ({alunosAqui.length})
             </button>
           )}
           <button type="button" className="escola-botao" onClick={() => {
@@ -965,6 +1111,20 @@ function Mapa({ escolhas, disciplinas, provas, ninja, apelido, meuId, professor 
             Entrar na aula
           </Link>
         </section>
+      )}
+      {convite && !professor && <CartaoDoConvite convite={convite} aoAceitar={() => responderConvite(true)} aoRecusar={() => responderConvite(false)} />}
+      {painelAberto && professor && !ninja && (
+        <PainelNaEscola
+          alunos={alunosAqui.map((a) => ({ ...a, ...nomes.get(a.id) }))}
+          ocupado={ocupado}
+          esperando={new Set(esperandoResposta.keys())}
+          respostas={respostas}
+          aviso={avisoPainel}
+          aoOcupado={mudarOcupado}
+          aoChamarParaJogar={chamarParaJogar}
+          aoChamarAqui={chamarAqui}
+          aoFechar={() => setPainelAberto(false)}
+        />
       )}
       {chatAberto && (
         <ChatDaEscola

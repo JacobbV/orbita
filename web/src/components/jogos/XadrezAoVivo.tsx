@@ -7,7 +7,7 @@ import { aplicar, emXeque, estadoInicial, lancesLegais, situacao, type Cor, type
 import { aplicarLanceDoColega, lerLance } from '../../lib/xadrez-ao-vivo'
 import { Peca, Tabuleiro } from './Tabuleiro'
 import { Conectando, Saguao } from './Saguao'
-import { useSaguao, type PartidaAoVivo } from './useSaguao'
+import { useSaguao, type Combinado, type PartidaAoVivo } from './useSaguao'
 
 interface Props {
   meuId: string
@@ -15,6 +15,8 @@ interface Props {
   escolhas?: Escolhas
   /** O professor joga como participante: o desafio dele chega aos alunos com o selo. */
   souProfessor?: boolean
+  /** Desafio combinado por convite do professor na escola. */
+  combinado?: Combinado
   aoSair: () => void
 }
 
@@ -42,7 +44,7 @@ const PROMOCOES: Array<{ tipo: Tipo; nome: string }> = [
 ]
 
 /** Xadrez ao vivo contra um colega: quem cria o desafio joga de Sol e começa. */
-export function XadrezAoVivo({ meuId, apelido, escolhas, souProfessor = false, aoSair }: Props) {
+export function XadrezAoVivo({ meuId, apelido, escolhas, souProfessor = false, combinado, aoSair }: Props) {
   const ouvinte = useRef<Ouvinte | null>(null)
   const registrar = useCallback((o: Ouvinte | null) => {
     ouvinte.current = o
@@ -55,7 +57,7 @@ export function XadrezAoVivo({ meuId, apelido, escolhas, souProfessor = false, a
     aoEstado: () => {},
     aoEntrada: () => {},
     aoSair: () => ouvinte.current?.aoSair(),
-  }, souProfessor)
+  }, souProfessor, combinado)
 
   if (!saguao.partida) {
     return (

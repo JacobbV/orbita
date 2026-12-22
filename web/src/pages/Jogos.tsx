@@ -12,6 +12,7 @@ import { Futebol } from '../components/jogos/Futebol'
 import { Impostor } from '../components/jogos/Impostor'
 import { Xadrez } from '../components/jogos/Xadrez'
 import { XadrezAoVivo } from '../components/jogos/XadrezAoVivo'
+import { lerCombinado } from '../lib/ao-vivo'
 import { FutebolAoVivo } from '../components/jogos/FutebolAoVivo'
 import { Forca } from '../components/jogos/Forca'
 import { Memoria } from '../components/jogos/Memoria'
@@ -126,12 +127,14 @@ export function Jogos() {
   const [partida, setPartida] = useState<Partida | null>(null)
   const [fim, setFim] = useState<Fim | null>(null)
   const [menu, setMenu] = useState(false)
-  const [aoVivo, setAoVivo] = useState<'xadrez' | 'futebol' | null>(null)
+  const [params, setParams] = useSearchParams()
+  // Convite do professor na escola: abre direto o saguão do jogo, com o desafio combinado.
+  const [combinado] = useState(() => lerCombinado(params))
+  const [aoVivo, setAoVivo] = useState<'xadrez' | 'futebol' | null>(() => combinado?.jogo ?? null)
   const [melhores, setMelhores] = useState<Pontuacao[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [avatar, setAvatar] = useState<Escolhas | null>(null)
   const [secao, setSecao] = useState<Secao>('jogos')
-  const [params, setParams] = useSearchParams()
   const cantinho = CANTINHOS_DE_JOGOS[params.get('jogo') ?? ''] ?? null
   const [categoria, setCategoria] = useState<CategoriaDoJogo | 'todas'>('todas')
   const [rkJogo, setRkJogo] = useState<JogoId>('memoria')
@@ -157,6 +160,19 @@ export function Jogos() {
       ativo = false
     }
   }, [perfilId, perfil?.papel, ninja])
+
+  // Tira o convite do endereço, para não voltar ao recarregar a página.
+  useEffect(() => {
+    if (!combinado) return
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        for (const k of ['aovivo', 'desafio', 'para', 'aceitar']) n.delete(k)
+        return n
+      },
+      { replace: true },
+    )
+  }, [combinado, setParams])
 
   useEffect(() => {
     const aoMudar = () => setTelaCheia(Boolean(document.fullscreenElement))
@@ -324,9 +340,9 @@ export function Jogos() {
       {aoVivo && perfilId ? (
         <section className="cartao mj-palco" aria-label={emJogo ?? ''}>
           {aoVivo === 'xadrez' ? (
-            <XadrezAoVivo meuId={perfilId} apelido={nomeNosJogos} souProfessor={souProfessor} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
+            <XadrezAoVivo meuId={perfilId} apelido={nomeNosJogos} souProfessor={souProfessor} {...(combinado ? { combinado: combinado.saguao } : {})} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
           ) : (
-            <FutebolAoVivo meuId={perfilId} apelido={nomeNosJogos} souProfessor={souProfessor} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
+            <FutebolAoVivo meuId={perfilId} apelido={nomeNosJogos} souProfessor={souProfessor} {...(combinado ? { combinado: combinado.saguao } : {})} {...(avatar ? { escolhas: avatar } : {})} aoSair={voltarAoModoJogo} />
           )}
         </section>
       ) : partida ? (
