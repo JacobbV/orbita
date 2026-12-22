@@ -1145,6 +1145,11 @@ isOneToOne: false
 "escolher_cadeira":
 { Args: { "p_assento": string,"p_sala": string }; Returns: undefined
                            },
+"alunos_na_escola":
+{ Args: { "p_ids": string[] }; Returns: {
+              "apelido": string | null,"id": string,"nome": string,"turmas": string
+            }[]
+                           },
 "historico_da_loja":
 { Args: { "p_limite": number }; Returns: {
               "aluno_id": string,"apelido": string,"compra_id": number,"comprada_em": string,"devolvida_em": string,"nome": string,"peca": string,"peca_id": string,"preco": number

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ATRASO_MS, MAX_COLEGAS, SUMIU_APOS_MS, lerAula, lerColega, marcarOff, podarColegas, posicaoNaTela, receberColega, type Colega } from './escola-ao-vivo'
+import { ATRASO_MS, MAX_COLEGAS, SUMIU_APOS_MS, lerAula, lerColega, lerConvite, lerResposta, marcarOff, podarColegas, posicaoNaTela, receberColega, type Colega } from './escola-ao-vivo'
 
 const cores = { pele: '#e8b48a', cabelo: '#222222', camisa: '#3e7bf0', calca: '#2a3160', calcado: '#2a2230', longo: false, careca: false, detalhe: null }
 const msg = { id: 'a', apelido: 'Cometa Veloz', cores, andar: 'superior', x: 100, y: 80, direcao: 'baixo', quadro: 1, sentado: false }
@@ -16,6 +16,32 @@ describe('escola ao vivo', () => {
     expect(lerColega({ ...msg, apelido: 'Prof. Jacó' }, 0)).toMatchObject({ apelido: 'Astronauta' })
     expect(lerColega({ ...msg, apelido: 'Prof. Jacó' }, 0)?.professor).toBeUndefined()
     expect(lerColega({ ...msg, apelido: 'Prof. Jacó' }, 0, true)).toMatchObject({ apelido: 'Prof. Jacó', professor: true })
+  })
+
+  it('"ocupado" só vale vindo do canal do professor', () => {
+    expect(lerColega({ ...msg, ocupado: true }, 0)?.ocupado).toBeUndefined()
+    expect(lerColega({ ...msg, ocupado: true }, 0, true)?.ocupado).toBe(true)
+  })
+
+  it('lê só os convites feitos para mim', () => {
+    const id = '3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f'
+    const partida = '4f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f'
+    const jogar = { id, para: 'eu', de: 'p1', nome: 'Prof. Fictício', tipo: 'jogar', jogo: 'xadrez', partida }
+    expect(lerConvite(jogar, 'eu', 5)).toMatchObject({ tipo: 'jogar', jogo: 'xadrez', partida, nome: 'Prof. Fictício', visto: 5 })
+    expect(lerConvite(jogar, 'outro', 5)).toBeNull()
+    expect(lerConvite({ ...jogar, jogo: 'damas' }, 'eu', 5)).toBeNull()
+    expect(lerConvite({ ...jogar, partida: 'x' }, 'eu', 5)).toBeNull()
+    const vir = { id, para: 'eu', de: 'p1', nome: 'Prof. Fictício', tipo: 'vir', andar: 'superior', x: 300, y: 9999 }
+    expect(lerConvite(vir, 'eu', 0)).toMatchObject({ tipo: 'vir', andar: 'superior', x: 300, y: 2000 })
+    expect(lerConvite({ ...vir, andar: 'subsolo' }, 'eu', 0)).toBeNull()
+  })
+
+  it('lê a resposta ao convite, sem deixar o aluno imitar o professor', () => {
+    const r = { para: 'p1', convite: '3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f', de: 'a1', apelido: 'Cometa Veloz', aceitou: true }
+    expect(lerResposta(r, 'p1')).toEqual({ convite: r.convite, de: 'a1', apelido: 'Cometa Veloz', aceitou: true })
+    expect(lerResposta(r, 'p2')).toBeNull()
+    expect(lerResposta({ ...r, apelido: 'Professora X' }, 'p1')?.apelido).toBe('Astronauta')
+    expect(lerResposta({ ...r, aceitou: 'sim' }, 'p1')).toBeNull()
   })
 
   it('recusa mensagens fora do formato', () => {

@@ -25,6 +25,8 @@ export interface Oferta {
   visto: number
   /** Desafio do professor (chegou pelo canal onde só ele fala). */
   professor?: boolean
+  /** Desafio combinado com uma pessoa só (convite do professor): os outros não veem. */
+  para?: string
 }
 
 export function texto(v: unknown, max: number): string | null {
@@ -57,7 +59,8 @@ export function lerOferta(bruto: unknown, agora: number, doProfessor = false): O
   const quem = texto(m.quem, 64)
   if (!id || !quem || !FORMATO_DA_PARTIDA.test(id)) return null
   if (m.jogo !== 'xadrez' && m.jogo !== 'futebol') return null
-  return { id, quem, apelido: lerApelido(m.apelido, doProfessor), jogo: m.jogo, cores: lerCores(m.cores), visto: agora, ...(doProfessor ? { professor: true } : {}) }
+  const para = texto(m.para, 64)
+  return { id, quem, apelido: lerApelido(m.apelido, doProfessor), jogo: m.jogo, cores: lerCores(m.cores), visto: agora, ...(doProfessor ? { professor: true } : {}), ...(para ? { para } : {}) }
 }
 
 function lerApelido(v: unknown, doProfessor: boolean): string {
@@ -90,7 +93,8 @@ export function topicoDaPartida(id: string): string {
 export const OI_A_CADA_MS = 500
 
 export interface CanalDoSaguao {
-  oferecer: (jogo: JogoAoVivo, id: string, apelido: string, cores: CoresMini) => void
+  /** `para`: desafio combinado com uma pessoa só. */
+  oferecer: (jogo: JogoAoVivo, id: string, apelido: string, cores: CoresMini, para?: string) => void
   cancelar: (id: string) => void
   /** Aceita uma oferta (com = null) ou, sendo o dono dela, confirma o escolhido. */
   aceitar: (id: string, apelido: string, com: string | null, cores: CoresMini) => void
@@ -102,6 +106,8 @@ export interface OuvintesDoSaguao {
   aoCancelar: (id: string) => void
   /** Alguém aceitou uma oferta, ou quem fez a oferta confirmou (então `com` é o escolhido). */
   aoAceite: (oferta: string, quem: string, apelido: string, com: string | null, cores: CoresMini | null, professor: boolean) => void
+  /** Quem foi convidado para um desafio combinado disse "agora não". */
+  aoRecusa?: (oferta: string, quem: string, apelido: string) => void
 }
 
 type Cliente = ReturnType<typeof supabase>
@@ -164,12 +170,18 @@ export function entrarNosJogos(meuId: string, o: OuvintesDoSaguao, souProfessor 
       const quem = quemFalou(p)
       if (oferta && quem && quem !== meuId && confiar(quem)) o.aoAceite(oferta, quem, lerApelido(p.apelido, ehDoProfessor), texto(p.com, 64), lerCores(p.cores), ehDoProfessor)
     })
+    canal.on('broadcast', { event: 'recusa' }, ({ payload }) => {
+      const p = (payload ?? {}) as Record<string, unknown>
+      const oferta = texto(p.oferta, 64)
+      const quem = quemFalou(p)
+      if (oferta && quem && quem !== meuId && confiar(quem)) o.aoRecusa?.(oferta, quem, lerApelido(p.apelido, ehDoProfessor))
+    })
   }
   const alunos = abrir('jogos', preparar(false))
   const professor = abrir(TOPICO_DO_PROFESSOR, preparar(true))
   const enviar = souProfessor ? professor.enviar : alunos.enviar
   return {
-    oferecer: (jogo, id, apelido, cores) => enviar('oferta', { id, quem: meuId, apelido, jogo, cores }),
+    oferecer: (jogo, id, apelido, cores, para) => enviar('oferta', { id, quem: meuId, apelido, jogo, cores, ...(para ? { para } : {}) }),
     cancelar: (id) => enviar('cancelar', { id }),
     aceitar: (id, apelido, com, cores) => enviar('aceite', { oferta: id, quem: meuId, apelido, cores, ...(com ? { com } : {}) }),
     fechar: () => {
@@ -177,6 +189,17 @@ export function entrarNosJogos(meuId: string, o: OuvintesDoSaguao, souProfessor 
       professor.fechar()
     },
   }
+}
+
+/**
+ * "Agora não" a um desafio combinado (convite do professor), mandado de fora do
+ * saguão: abre o canal "jogos" só para avisar e fecha logo depois.
+ */
+export function recusarDesafio(oferta: string, meuId: string, apelido: string): void {
+  const c = abrir('jogos', () => {}, () => {
+    c.enviar('recusa', { oferta, quem: meuId, apelido })
+    setTimeout(() => c.fechar(), 1000)
+  })
 }
 
 export interface CanalDaPartida {
@@ -276,4 +299,27 @@ export function entrarNaPartida(partida: string, meuId: string, adversario: stri
       fechar()
     },
   }
+}
+
+/** Desafio combinado por convite do professor: `desafio` (o professor cria com este código, só para `para`) ou `aceitar` (o aluno aceita este código). */
+export interface Combinado {
+  desafio?: string
+  para?: string
+  aceitar?: string
+}
+
+/** Lê do endereço o convite do professor (`aovivo`, e `desafio` + `para` ou `aceitar`). */
+export function lerCombinado(p: URLSearchParams): { jogo: 'xadrez' | 'futebol'; saguao: Combinado } | null {
+  const jogo = p.get('aovivo')
+  if (jogo !== 'xadrez' && jogo !== 'futebol') return null
+  const codigo = (k: string) => {
+    const v = p.get(k)
+    return v && FORMATO_DA_PARTIDA.test(v) ? v : undefined
+  }
+  const desafio = codigo('desafio')
+  const para = p.get('para')
+  const aceitar = codigo('aceitar')
+  if (desafio && para && para.length <= 64) return { jogo, saguao: { desafio, para } }
+  if (aceitar) return { jogo, saguao: { aceitar } }
+  return { jogo, saguao: {} }
 }
