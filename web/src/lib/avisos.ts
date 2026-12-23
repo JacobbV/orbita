@@ -118,3 +118,15 @@ export async function recadosEnviados(): Promise<Enviado[]> {
     lidas: e.lidas,
   }))
 }
+
+/** Se o aluno quer o resumo diário por e-mail (começa ligado). */
+export async function lerAvisosPorEmail(): Promise<boolean> {
+  const { data, error } = await supabase().rpc('avisos_por_email')
+  if (error) throw error
+  return Boolean(data)
+}
+
+export async function mudarAvisosPorEmail(ligado: boolean): Promise<void> {
+  const { error } = await supabase().rpc('mudar_avisos_por_email', { p_ligado: ligado })
+  if (error) throw error
+}

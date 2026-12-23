@@ -120,3 +120,28 @@
     width: auto;
   }
 }
+
+.sininho-email {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: var(--alvo-toque);
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.sininho-email input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.sininho-email small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
