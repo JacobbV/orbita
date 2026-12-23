@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { CONFERIR_A_CADA_MS, marcarAvisosLidos, meusAvisos, naoLidos, tituloDoAviso, type AvisoDoSininho } from '../lib/avisos'
+import {
+  CONFERIR_A_CADA_MS,
+  lerAvisosPorEmail,
+  marcarAvisosLidos,
+  meusAvisos,
+  mudarAvisosPorEmail,
+  naoLidos,
+  tituloDoAviso,
+  type AvisoDoSininho,
+} from '../lib/avisos'
 import { quando } from '../lib/recados'
 import './Sininho.css'
 
@@ -30,6 +39,7 @@ export function Sininho() {
   const [destacados, setDestacados] = useState<ReadonlySet<number>>(new Set())
   const { pathname } = useLocation()
   const caixa = useRef<HTMLDivElement>(null)
+  const [porEmail, setPorEmail] = useState<boolean | null>(null)
 
   const conferir = useCallback(() => {
     meusAvisos().then(setAvisos, () => {}) // o sininho é um extra: sem rede, fica como está
@@ -77,6 +87,7 @@ export function Sininho() {
       return
     }
     setAberto(true)
+    if (porEmail === null) lerAvisosPorEmail().then(setPorEmail, () => {})
     if (!avisos || novos === 0) {
       setDestacados(new Set())
       return
@@ -125,6 +136,23 @@ export function Sininho() {
             </ul>
           )}
           <p className="sininho-rodape">Para responder, mande um recado na COPED da escola.</p>
+          {porEmail !== null && (
+            <label className="sininho-email">
+              <input
+                type="checkbox"
+                checked={porEmail}
+                onChange={(e) => {
+                  const ligado = e.target.checked
+                  setPorEmail(ligado)
+                  mudarAvisosPorEmail(ligado).catch(() => setPorEmail(!ligado))
+                }}
+              />
+              <span>
+                Receber resumo por e-mail
+                <small>Se você não ler aqui em 1 hora, chega no máximo 1 e-mail por dia, só dizendo quantos avisos novos há.</small>
+              </span>
+            </label>
+          )}
         </section>
       )}
     </div>

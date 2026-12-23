@@ -1169,6 +1169,12 @@ isOneToOne: false
               "aluno_apelido": string | null,"aluno_nome": string | null,"criado_em": string,"envio": string,"lidas": number,"texto": string,"total": number,"turma": string | null
             }[]
                            },
+"avisos_por_email":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"mudar_avisos_por_email":
+{ Args: { "p_ligado": boolean }; Returns: undefined
+                           },
 "alunos_na_escola":
 { Args: { "p_ids": string[] }; Returns: {
               "apelido": string | null,"id": string,"nome": string,"turmas": string

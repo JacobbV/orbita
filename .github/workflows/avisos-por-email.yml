@@ -1,0 +1,61 @@
+# Avisos por e-mail: de hora em hora, das 8h às 19h (horário de Brasília),
+# manda o resumo dos recados do professor que o aluno não leu no site.
+# O banco decide quem recebe (1 por aluno por dia, teto de 60 por dia, sem o
+# texto do recado). Também pode ser disparado à mão na aba Actions.
+#
+# Segredos usados (Settings > Secrets and variables > Actions):
+#   SUPABASE_SERVICE_ROLE_KEY  chave de serviço do projeto orbita (nunca no site)
+#   GMAIL_USUARIO              endereço do Gmail da QYUDEV
+#   GMAIL_SENHA_APP            senha de app do Gmail da QYUDEV
+# Sem esses segredos, a Action só avisa e termina, sem erro.
+name: Avisos por e-mail
+
+on:
+  schedule:
+    # 11h a 22h UTC = 8h a 19h em Brasília (sem horário de verão).
+    - cron: '7 11-22 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: avisos-por-email
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  resumo:
+    name: Resumo dos avisos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://zunusztfzmsaeinxsjjc.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GMAIL_USUARIO: ${{ secrets.GMAIL_USUARIO }}
+      GMAIL_SENHA_APP: ${{ secrets.GMAIL_SENHA_APP }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Conferir os segredos
+        id: segredos
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$GMAIL_USUARIO" ] || [ -z "$GMAIL_SENHA_APP" ]; then
+            echo "::notice::Avisos por e-mail ainda não configurados (faltam segredos). Nada foi enviado."
+            echo "pronto=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=sim" >> "$GITHUB_OUTPUT"
+          fi
+        working-directory: .
+      - if: steps.segredos.outputs.pronto == 'sim'
+        uses: actions/checkout@v4
+      - if: steps.segredos.outputs.pronto == 'sim'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - if: steps.segredos.outputs.pronto == 'sim'
+        run: npm ci --ignore-scripts
+      - if: steps.segredos.outputs.pronto == 'sim'
+        run: node scripts/resumo-de-avisos.ts
