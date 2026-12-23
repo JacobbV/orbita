@@ -124,6 +124,20 @@ function slideAberto(moldura: HTMLElement, n: number) {
   })
 }
 
+/**
+ * Primeiro aviso de slide de um teste. O ouvinte da página liga num efeito do
+ * React, e o findBy* devolve a moldura antes de o efeito rodar (fora do act).
+ * Na CI, sob carga, o aviso chegava antes do ouvinte e se perdia: o botão
+ * Desfazer (que aparece quando o slide é conhecido) nunca vinha. Aqui o aviso
+ * se repete até a página mostrar que recebeu.
+ */
+async function avisarSlide(moldura: HTMLElement, n: number) {
+  await waitFor(() => {
+    slideAberto(moldura, n)
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument()
+  })
+}
+
 describe('Slides: marcador de página', () => {
   it('marca onde parou e guarda na hora; a pontinha aparece no slide marcado', async () => {
     const u = userEvent.setup()
@@ -132,7 +146,7 @@ describe('Slides: marcador de página', () => {
     const moldura = await screen.findByTitle('Slides: Listas')
     const botao = await screen.findByRole('button', { name: 'Marcar onde parei' })
     expect(botao).toBeDisabled()
-    slideAberto(moldura, 5)
+    await avisarSlide(moldura, 5)
     expect(botao).toBeEnabled()
     await u.click(botao)
     expect(await screen.findByRole('button', { name: 'Parei aqui' })).toHaveAttribute('aria-pressed', 'true')
@@ -156,7 +170,7 @@ describe('Slides: marcador de página', () => {
     const moldura = (await screen.findByTitle('Slides: Listas')) as HTMLIFrameElement
     const enviadas: unknown[] = []
     vi.spyOn(moldura.contentWindow!, 'postMessage').mockImplementation(((m: unknown) => void enviadas.push(m)) as typeof window.postMessage)
-    slideAberto(moldura, 1)
+    await avisarSlide(moldura, 1)
     // Duas esperas (slides e anotações): sob carga na máquina do GitHub passa de 1 s.
     expect(await screen.findByText('Você parou no slide 12.')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Continuar do slide 12' }))
@@ -170,7 +184,7 @@ describe('Slides: marcador de página', () => {
     falso.resposta = SLIDES
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
-    slideAberto(moldura, 1)
+    await avisarSlide(moldura, 1)
     await u.click(await screen.findByRole('button', { name: 'Ficar aqui' }))
     slideAberto(moldura, 2)
     expect(screen.queryByText('Você parou no slide 12.')).toBeNull()
@@ -181,7 +195,7 @@ describe('Slides: marcador de página', () => {
     falso.resposta = SLIDES
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
-    slideAberto(moldura, 1)
+    await avisarSlide(moldura, 1)
     // A fita depende de duas esperas (slides e anotações); na máquina do GitHub, sob carga, passou de 1 s.
     expect(await screen.findByTestId('fita-do-marcador')).toBeInTheDocument()
     expect(screen.queryByText(/Você parou no slide/)).toBeNull()
@@ -246,7 +260,7 @@ describe('Slides: lápis, marca-texto, borracha e limpar', () => {
     falso.resposta = SLIDES
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
-    slideAberto(moldura, 3)
+    await avisarSlide(moldura, 3)
     const limpar = await screen.findByRole('button', { name: 'Limpar tela' })
     await waitFor(() => expect(limpar).toBeEnabled())
     await u.click(limpar)
@@ -268,7 +282,7 @@ describe('Slides: lápis, marca-texto, borracha e limpar', () => {
     falso.resposta = SLIDES
     abrir('/slides/7', ALUNO)
     const moldura = await screen.findByTitle('Slides: Listas')
-    slideAberto(moldura, 2)
+    await avisarSlide(moldura, 2)
     const desfazer = await screen.findByRole('button', { name: 'Desfazer' })
     await waitFor(() => expect(desfazer).toBeEnabled())
     await u.click(desfazer)
