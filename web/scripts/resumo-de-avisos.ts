@@ -26,6 +26,13 @@ const correio = nodemailer.createTransport({
   auth: process.env.SMTP_HOST ? undefined : { user: usuario, pass: exigir('GMAIL_SENHA_APP').replace(/\s+/g, '') },
 })
 
+// Na rodada à mão (Run workflow), confere o login no Gmail mesmo sem ninguém
+// na fila, para o teste mostrar se a senha de app está certa.
+if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+  await correio.verify()
+  console.log('Login no Gmail: ok.')
+}
+
 const { data: fila, error } = await banco.rpc('resumos_para_enviar')
 if (error) throw error
 
