@@ -46,10 +46,17 @@ export function Recados() {
   )
 }
 
-/** O professor começa o recado: para um aluno aprovado ou aviso para a turma. */
+/** "Nome (Apelido)": dentro da turma escolhida, o nome da turma sobra. */
+function comApelido(d: Destino): string {
+  const apelido = d.detalhe.includes(' · ') ? d.detalhe.split(' · ')[0] : ''
+  return apelido ? `${d.rotulo} (${apelido})` : d.rotulo
+}
+
+/** O professor começa o recado: escolhe a turma e depois todos ou um aluno dela. */
 function EscreverAosAlunos() {
   const [destinos, setDestinos] = useState<Destino[] | null>(null)
   const [enviados, setEnviados] = useState<Enviado[] | null>(null)
+  const [turma, setTurma] = useState('')
   const [destino, setDestino] = useState('')
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState<string | null>(null)
@@ -92,33 +99,43 @@ function EscreverAosAlunos() {
   }
 
   const turmas = destinos?.filter((d) => d.tipo === 'turma') ?? []
-  const alunos = destinos?.filter((d) => d.tipo === 'aluno') ?? []
+  const daTurma = destinos?.filter((d) => d.tipo === 'aluno' && d.turmas.includes(turma)) ?? []
+  const turmaEscolhida = turmas.find((d) => d.id === turma) ?? null
+
+  const escolherTurma = (id: string) => {
+    setTurma(id)
+    // Já começa com "todos da turma"; o professor troca por um aluno se quiser.
+    setDestino(id ? `turma:${id}` : '')
+  }
 
   return (
     <section className="painel-secao" aria-labelledby="escrever-titulo">
       <h2 id="escrever-titulo">Escrever para os alunos</h2>
       <p className="painel-intro">O aluno vê no sininho do topo, com o seu nome. O que você manda fica registrado: não dá para editar nem apagar depois.</p>
       <form className="coped-form" onSubmit={enviar}>
+        <label htmlFor="recado-turma">Turma</label>
+        <select id="recado-turma" value={turma} onChange={(e) => escolherTurma(e.target.value)} disabled={!destinos}>
+          <option value="">Escolha a turma</option>
+          {turmas.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.rotulo} ({d.detalhe})
+            </option>
+          ))}
+        </select>
         <label htmlFor="recado-destino">Para quem</label>
-        <select id="recado-destino" value={destino} onChange={(e) => setDestino(e.target.value)} disabled={!destinos}>
-          <option value="">Escolha um aluno ou uma turma</option>
-          {turmas.length > 0 && (
-            <optgroup label="Aviso para a turma toda">
-              {turmas.map((d) => (
-                <option key={`turma:${d.id}`} value={`turma:${d.id}`}>
-                  {d.rotulo} ({d.detalhe})
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {alunos.length > 0 && (
-            <optgroup label="Só para um aluno">
-              {alunos.map((d) => (
-                <option key={`aluno:${d.id}`} value={`aluno:${d.id}`}>
-                  {d.rotulo} ({d.detalhe})
-                </option>
-              ))}
-            </optgroup>
+        <select id="recado-destino" value={destino} onChange={(e) => setDestino(e.target.value)} disabled={!turmaEscolhida}>
+          {!turmaEscolhida && <option value="">Escolha a turma primeiro</option>}
+          {turmaEscolhida && (
+            <>
+              <option value={`turma:${turmaEscolhida.id}`}>Todos da turma ({turmaEscolhida.detalhe})</option>
+              <optgroup label="Só para um aluno">
+                {daTurma.map((d) => (
+                  <option key={d.id} value={`aluno:${d.id}`}>
+                    {comApelido(d)}
+                  </option>
+                ))}
+              </optgroup>
+            </>
           )}
         </select>
         <label htmlFor="recado-texto">Recado</label>

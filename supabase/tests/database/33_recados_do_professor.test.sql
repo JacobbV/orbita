@@ -1,7 +1,7 @@
 -- Professor participante, etapa 3: recados do professor e sininho. Nomes inventados.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 
 create function pg_temp.criar_conta(p_id uuid, p_email text, p_meta jsonb default '{}')
 returns void language sql as $$
@@ -50,6 +50,10 @@ select cmp_ok(public.mandar_aviso_a_turma((select id from public.turmas where no
 select is((select count(*)::int from public.mensagens_do_professor where aluno_id = 'e9000000-0000-0000-0000-0000000000a3'), 0, 'quem não foi aprovado não recebe o aviso');
 select ok(exists (select 1 from public.destinos_dos_recados() where tipo = 'aluno' and rotulo = 'Vega Recado'), 'destinos: aluno aprovado aparece');
 select ok(not exists (select 1 from public.destinos_dos_recados() where rotulo = 'Orion Pendente'), 'destinos: pendente não aparece');
+select ok((select (select id::text from public.turmas where nome = '1º INFO M' limit 1) = any(turmas) from public.destinos_dos_recados() where tipo = 'aluno' and rotulo = 'Vega Recado'),
+  'destinos: o aluno diz a turma dele');
+select is((select turmas from public.destinos_dos_recados() where tipo = 'turma' and rotulo = '1º INFO M'),
+  array[(select id::text from public.turmas where nome = '1º INFO M' limit 1)], 'destinos: a turma diz o próprio id');
 select ok(exists (select 1 from public.recados_enviados_pelo_professor() where turma = '1º INFO M' and total >= 2 and lidas = 0), 'enviados: aviso da turma com quantos leram');
 
 -- Registrado: ninguém edita nem apaga (nem com permissão de dono da tabela)

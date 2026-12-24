@@ -18,8 +18,8 @@ async function abrir(browser: Browser, email: string, caminho: string): Promise<
   return page
 }
 
-async function escolher(page: Page, texto: RegExp) {
-  const select = page.getByLabel('Para quem')
+async function escolherTurma(page: Page, texto: RegExp) {
+  const select = page.getByLabel('Turma', { exact: true })
   const valor = await select.locator('option').filter({ hasText: texto }).first().getAttribute('value')
   await select.selectOption(valor ?? '')
 }
@@ -37,12 +37,18 @@ test.describe.serial('Recados do professor', () => {
     const p = await abrir(browser, professor, 'professor?aba=recados')
     await expect(p.getByRole('heading', { name: 'Escrever para os alunos' })).toBeVisible()
     // Pelo id: rodadas anteriores deixam alunos com o mesmo nome no banco local.
-    await p.getByLabel('Para quem').selectOption(`aluno:${alunoId}`)
+    const paraQuem = p.getByLabel('Para quem')
+    await expect(paraQuem).toBeDisabled()
+    await escolherTurma(p, /^1º INFO M \(/)
+    // Ao escolher a turma, já vem "todos da turma"; a lista só tem alunos dela.
+    await expect(paraQuem.locator('option:checked')).toHaveText(/^Todos da turma \(\d+ alunos?\)$/)
+    await expect(paraQuem.locator(`option[value="aluno:${alunoId}"]`)).toHaveText(/^Nara Recado Fictícia \(.+\)$/)
+    await paraQuem.selectOption(`aluno:${alunoId}`)
     await p.getByLabel('Recado', { exact: true }).fill(`Passa na COPED amanhã para conversar sobre o projeto (${RODADA}).`)
     await p.getByRole('button', { name: 'Enviar recado' }).click()
     await expect(p.getByText(`Recado enviado para ${NOME_DO_ALUNO}.`)).toBeVisible()
 
-    await escolher(p, /^1º INFO M \(/)
+    await paraQuem.selectOption((await paraQuem.locator('option').first().getAttribute('value')) ?? '')
     await p.getByLabel('Recado', { exact: true }).fill(`Aviso da turma: a prova ficou para sexta (${RODADA}).`)
     await p.getByRole('button', { name: 'Enviar aviso para a turma' }).click()
     await expect(p.getByText(/Aviso enviado para \d+ alunos? da turma 1º INFO M\./)).toBeVisible()
@@ -70,7 +76,12 @@ test.describe.serial('Recados do professor', () => {
     await expect(a.getByRole('button', { name: 'Avisos' })).toBeVisible()
 
     await p.reload()
-    await expect(p.getByRole('list', { name: 'Recados enviados' }).getByRole('listitem').filter({ hasText: `projeto (${RODADA})` })).toContainText('lido')
+    await expect(
+      p
+        .getByRole('list', { name: 'Recados enviados' })
+        .getByRole('listitem')
+        .filter({ hasText: `projeto (${RODADA})` }),
+    ).toContainText('lido')
     expect(erros).toEqual([])
     await Promise.all([p.context().close(), a.context().close()])
   })
