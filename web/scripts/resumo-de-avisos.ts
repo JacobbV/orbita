@@ -10,8 +10,9 @@ import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import { ENDERECO_DO_SITE, montarEmailDeAvisos } from '../src/lib/email-de-avisos.ts'
 
+// Espaço ou quebra de linha sobrando ao colar o segredo no GitHub não atrapalha.
 function exigir(nome: string): string {
-  const v = process.env[nome]
+  const v = process.env[nome]?.trim()
   if (!v) throw new Error(`Falta a variável ${nome}.`)
   return v
 }
@@ -22,7 +23,7 @@ const correio = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
   port: Number(process.env.SMTP_PORTA || 465),
   secure: process.env.SMTP_SEGURO !== '0',
-  auth: process.env.SMTP_HOST ? undefined : { user: usuario, pass: exigir('GMAIL_SENHA_APP') },
+  auth: process.env.SMTP_HOST ? undefined : { user: usuario, pass: exigir('GMAIL_SENHA_APP').replace(/\s+/g, '') },
 })
 
 const { data: fila, error } = await banco.rpc('resumos_para_enviar')
