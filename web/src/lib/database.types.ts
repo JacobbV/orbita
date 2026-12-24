@@ -1147,7 +1147,7 @@ isOneToOne: false
                            },
 "destinos_dos_recados":
 { Args: Record<PropertyKey, never>; Returns: {
-              "detalhe": string,"id": string,"rotulo": string,"tipo": string
+              "detalhe": string,"id": string,"rotulo": string,"tipo": string,"turmas": string[]
             }[]
                            },
 "mandar_aviso_a_turma":

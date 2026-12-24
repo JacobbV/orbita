@@ -27,6 +27,8 @@ export interface Destino {
   id: string
   rotulo: string
   detalhe: string
+  /** Ids das turmas: a própria, no caso da turma; as do aluno, no caso do aluno. */
+  turmas: string[]
 }
 
 export interface Enviado {
@@ -89,7 +91,7 @@ export async function destinosDosRecados(): Promise<Destino[]> {
   if (error) throw error
   return (data ?? [])
     .filter((d) => d.tipo === 'aluno' || d.tipo === 'turma')
-    .map((d) => ({ tipo: d.tipo as Destino['tipo'], id: d.id, rotulo: d.rotulo, detalhe: d.detalhe }))
+    .map((d) => ({ tipo: d.tipo as Destino['tipo'], id: d.id, rotulo: d.rotulo, detalhe: d.detalhe, turmas: d.turmas ?? [] }))
 }
 
 /** Manda para um aluno ou para a turma; devolve para quantos alunos foi. */
