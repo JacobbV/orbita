@@ -10,8 +10,9 @@ import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import { ENDERECO_DO_SITE, montarEmailDeAvisos } from '../src/lib/email-de-avisos.ts'
 
+// Espaço ou quebra de linha sobrando ao colar o segredo no GitHub não atrapalha.
 function exigir(nome: string): string {
-  const v = process.env[nome]
+  const v = process.env[nome]?.trim()
   if (!v) throw new Error(`Falta a variável ${nome}.`)
   return v
 }
@@ -22,8 +23,15 @@ const correio = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
   port: Number(process.env.SMTP_PORTA || 465),
   secure: process.env.SMTP_SEGURO !== '0',
-  auth: process.env.SMTP_HOST ? undefined : { user: usuario, pass: exigir('GMAIL_SENHA_APP') },
+  auth: process.env.SMTP_HOST ? undefined : { user: usuario, pass: exigir('GMAIL_SENHA_APP').replace(/\s+/g, '') },
 })
+
+// Na rodada à mão (Run workflow), confere o login no Gmail mesmo sem ninguém
+// na fila, para o teste mostrar se a senha de app está certa.
+if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+  await correio.verify()
+  console.log('Login no Gmail: ok.')
+}
 
 const { data: fila, error } = await banco.rpc('resumos_para_enviar')
 if (error) throw error
