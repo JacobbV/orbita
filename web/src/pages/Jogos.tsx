@@ -16,6 +16,7 @@ import { lerCombinado } from '../lib/ao-vivo'
 import { FutebolAoVivo } from '../components/jogos/FutebolAoVivo'
 import { Forca } from '../components/jogos/Forca'
 import { Memoria } from '../components/jogos/Memoria'
+import { Nave } from '../components/jogos/Nave'
 import { meusPedidos } from '../lib/api'
 import { mensagemDeErro } from '../lib/erros'
 import {
@@ -348,13 +349,13 @@ export function Jogos() {
       ) : partida ? (
         <section className="cartao mj-palco" aria-label={nomeDoJogo(partida.jogo)}>
           <div className="mj-jogo" inert={fim !== null || menu}>
-            <Jogo key={partida.numero} cenario={params.get('jogo') === 'impostor' ? 'escola' : 'nave'} partida={partida} escolhas={avatar} apelido={souProfessor ? nomeNosJogos : perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} aoMudar={aoMudarPartida} />
+            <Jogo key={partida.numero} pausado={menu || fim !== null} cenario={params.get('jogo') === 'impostor' ? 'escola' : 'nave'} partida={partida} escolhas={avatar} apelido={souProfessor ? nomeNosJogos : perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo) => terminar(partida, pontos, resumo)} aoMudar={aoMudarPartida} />
           </div>
           {menu && !fim && (
             <div className="mj-fundo" role="dialog" aria-modal="true" aria-label="Menu da partida">
               <div className="cartao mj-caixa">
                 <h2>{nomeDoJogo(partida.jogo)}</h2>
-                <p className="jogos-nota">O tempo da partida não para enquanto o menu está aberto.</p>
+                <p className="jogos-nota">{partida.jogo === 'nave' ? 'A partida está pausada.' : 'O tempo da partida não para enquanto o menu está aberto.'}</p>
                 {jogoSalva(partida.jogo) && (
                   <p className="jogos-nota">
                     {partida.jogo === 'castelo'
@@ -587,6 +588,7 @@ function Jogo({
   aoMudar,
   escolhas,
   apelido,
+  pausado,
 }: {
   cenario: 'nave' | 'escola'
   partida: Partida
@@ -594,10 +596,12 @@ function Jogo({
   aoMudar: (estado: EstadoSalvo) => void
   escolhas: Escolhas | null
   apelido: string
+  pausado: boolean
 }) {
   const s = partida.salvo
   const mudou = aoMudar as (estado: object) => void
   if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} fase={partida.fase} aoTerminar={aoTerminar} salvo={lerCacaBugs(s)} aoMudar={mudou} {...(escolhas ? { escolhas } : {})} />
+  if (partida.jogo === 'nave') return <Nave nivel={partida.nivel} pausado={pausado} aoTerminar={aoTerminar} />
   if (partida.jogo === 'futebol') return <Futebol nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'castelo') return <Castelo nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerCastelo(s)} aoMudar={mudou} />
   if (partida.jogo === 'impostor') return <Impostor nivel={partida.nivel} aoTerminar={aoTerminar} cenario={cenario} {...(escolhas ? { escolhas } : {})} />

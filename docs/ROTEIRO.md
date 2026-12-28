@@ -176,6 +176,8 @@ Desafio final de cada unidade: um exercício de código maior. Quem acerta todos
 - [x] Xadrez, Forca, Caça-palavras, Memória, Caça-bugs (5 cenários, plataformas e escadas reais, chefão), Castelo do Código, Futebol espacial e Impostor na nave (mapa de 11 salas com câmera).
 - [x] Partidas ao vivo com canal próprio por partida (PRs #69 e #74); xadrez ao vivo com reenvio dos lances e aviso de conexão (PR #76).
 - [ ] Futebol ao vivo mais liso (último PR da série, em andamento).
+- [x] Esquadrão Órbita, jogo de naves visto por trás: fase 1 com 5 ondas, portais de Verdadeiro ou Falso e a Nave Loop.
+- [ ] Esquadrão Órbita: fases 2 e 3, salvar e continuar, medalha e som.
 - 💡 Tecla de trocar jogador e menu de times no futebol; zonas do Caça-bugs que mudam ao andar; arte nova no Xadrez, na Memória e no Caça-palavras.
 
 ### Salvar e jogar depois (PR #70, no ar)
