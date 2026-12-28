@@ -133,6 +133,13 @@ export const BIBLIOTECAS: Credito[] = [
     uso: 'Editor de código do laboratório',
   },
   {
+    nome: 'three.js',
+    autor: 'Mrdoob e colaboradores',
+    link: 'https://threejs.org',
+    licenca: 'MIT',
+    uso: 'Desenho 3D do jogo de corrida (em teste)',
+  },
+  {
     nome: 'Pyodide',
     autor: 'Colaboradores do Pyodide',
     link: 'https://pyodide.org',

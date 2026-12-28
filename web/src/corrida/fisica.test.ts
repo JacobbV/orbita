@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import { anguloMaximo, novoCarro, simular, type Carro, type Comandos } from './fisica'
+
+const ASFALTO = 1.15
+const GRAMA = 0.55
+const SOLTO: Comandos = { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }
+
+function rodar(c: Carro, k: Partial<Comandos>, segundos: number, aderencia = ASFALTO) {
+  for (let t = 0; t < segundos; t += 1 / 60) simular(c, { ...SOLTO, ...k }, aderencia, 1 / 60)
+  return c
+}
+
+describe('física do carro', () => {
+  it('fica parado sem comandos', () => {
+    const c = rodar(novoCarro(), {}, 3)
+    expect(c.u).toBe(0)
+    expect(c.z).toBeCloseTo(0, 3)
+  })
+
+  it('acelera de 0 a 100 km/h entre 3,5 e 7 segundos, trocando de marcha', () => {
+    const c = novoCarro()
+    let t = 0
+    while (c.u < 100 / 3.6 && t < 20) {
+      rodar(c, { acelerador: 1 }, 0.1)
+      t += 0.1
+    }
+    expect(t).toBeGreaterThan(3.5)
+    expect(t).toBeLessThan(7)
+    expect(c.marcha).toBeGreaterThan(1)
+    expect(Math.abs(c.x)).toBeLessThan(0.01)
+  })
+
+  it('tem velocidade máxima', () => {
+    const c = rodar(novoCarro(), { acelerador: 1 }, 60)
+    expect(c.u * 3.6).toBeGreaterThan(200)
+    expect(c.u * 3.6).toBeLessThan(270)
+  })
+
+  it('freia de 150 km/h até parar em menos de 120 metros, sem andar para trás', () => {
+    const c = novoCarro()
+    c.u = 150 / 3.6
+    c.marcha = 4
+    while (c.u > 0.5) simular(c, { ...SOLTO, freio: 1 }, ASFALTO, 1 / 60)
+    expect(c.z).toBeGreaterThan(60)
+    expect(c.z).toBeLessThan(120)
+  })
+
+  it('volante para a direita leva o carro para a direita (x negativo)', () => {
+    const c = novoCarro()
+    c.u = 15
+    c.marcha = 2
+    rodar(c, { volante: 1, acelerador: 0.3 }, 1)
+    expect(c.direcao).toBeLessThan(0)
+    expect(c.x).toBeLessThan(-1)
+  })
+
+  it('em alta velocidade o carro não faz a curva fechada', () => {
+    const giroAte = (velocidade: number) => {
+      const c = novoCarro()
+      c.u = velocidade
+      c.marcha = 4
+      rodar(c, { volante: 1 }, 1)
+      return Math.abs(c.u / c.giro) // raio da curva
+    }
+    expect(giroAte(45)).toBeGreaterThan(giroAte(15) * 2)
+    expect(anguloMaximo(60)).toBeLessThan(anguloMaximo(5))
+  })
+
+  it('na grama vira menos e perde velocidade', () => {
+    const curva = (aderencia: number) => {
+      const c = novoCarro()
+      c.u = 30
+      c.marcha = 3
+      return rodar(c, { volante: 1 }, 1, aderencia)
+    }
+    expect(Math.abs(curva(GRAMA).direcao)).toBeLessThan(Math.abs(curva(ASFALTO).direcao))
+    const solto = (aderencia: number) => {
+      const c = novoCarro()
+      c.u = 30
+      c.marcha = 3
+      return rodar(c, {}, 2, aderencia).u
+    }
+    expect(solto(GRAMA)).toBeLessThan(solto(ASFALTO))
+  })
+
+  it('o freio de mão faz a traseira derrapar', () => {
+    const c = novoCarro()
+    c.u = 25
+    c.marcha = 3
+    let derrapou = false
+    for (let i = 0; i < 60; i++) {
+      simular(c, { ...SOLTO, volante: 1, freioDeMao: true }, ASFALTO, 1 / 60)
+      derrapou ||= c.derrapando
+    }
+    expect(derrapou).toBe(true)
+  })
+
+  it('segurando o freio parado, engata a ré; o acelerador volta para a frente', () => {
+    const c = rodar(novoCarro(), { freio: 1 }, 2)
+    expect(c.marcha).toBe(-1)
+    expect(c.z).toBeLessThan(-1)
+    rodar(c, { acelerador: 1 }, 3)
+    expect(c.marcha).toBeGreaterThan(0)
+    expect(c.u).toBeGreaterThan(0)
+  })
+
+  it('não estoura os números com comandos extremos', () => {
+    const c = novoCarro()
+    for (let i = 0; i < 1800; i++) {
+      const lado = Math.floor(i / 40) % 2 ? 1 : -1
+      simular(c, { volante: lado, acelerador: 1, freio: i % 300 < 60 ? 1 : 0, freioDeMao: i % 500 < 40 }, ASFALTO, 1 / 30)
+    }
+    expect(Number.isFinite(c.x + c.z + c.u + c.v + c.giro)).toBe(true)
+    expect(Math.abs(c.giro)).toBeLessThan(8)
+  })
+})

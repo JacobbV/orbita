@@ -14,3 +14,4 @@ supabase/.branches/
 
 # Python do navegador, copiado de node_modules no dev e no build
 web/public/pyodide/
+dist-corrida/

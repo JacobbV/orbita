@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Corrida: teste 1</title>
+<meta name="claude:search" content="Teste de um jogo de corrida em 3D: um carro azul numa pista oval. Dirija com o teclado no computador ou com volante e pedais na tela do celular.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:#0b0e1f;color:#e5e7f5;font:15px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.c{position:fixed;background:#0b0e1fcc;border-radius:12px;padding:8px 12px}
+button{font:inherit;color:inherit;background:#0b0e1fcc;border:1px solid #2a3160;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+#topo{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left))}
+#tempo{font-size:24px;font-weight:700}
+#voltas,#fluidez{color:#9ca3c7;font-size:13px}
+#botoes{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:8px}
+#painel{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;min-width:104px}
+#velocidade{font-size:34px;font-weight:700}
+#marcha{color:#fbbf24;font-weight:700}
+#aviso{position:fixed;top:24%;width:100%;text-align:center;font-size:20px;font-weight:700;color:#fbbf24;text-shadow:0 2px 8px #000;pointer-events:none}
+#teclas{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;color:#9ca3c7;max-width:240px}
+#teclas b{color:#e5e7f5}
+.toque #teclas{display:none}
+#volante,.pedal{position:fixed;display:none;touch-action:none}
+.toque #volante,.toque .pedal{display:block}
+#volante{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:140px;height:140px}
+.pedal{bottom:calc(18px + env(safe-area-inset-bottom));width:88px;border-radius:16px;border:2px solid #fff9;font-weight:700;text-align:center;padding-top:40px}
+#frear{right:calc(118px + env(safe-area-inset-right));height:100px;background:#b91c1ccc}
+#acelerar{right:calc(18px + env(safe-area-inset-right));height:150px;background:#15803dcc}
+#deite{display:none}
+.toque #painel{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:4px 12px}
+.toque #velocidade{font-size:24px}
+.toque #aviso{top:34%}
+@media (orientation:portrait){.toque #deite{display:block;left:10px;right:10px;top:40%;text-align:center}.toque #painel{top:84px}#botoes{flex-direction:column}}
+#falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
+#falha[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="pista"></canvas>
+<div class="c" id="topo"><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
+<div id="botoes"><button id="recomecar">Recomeçar</button><button id="telacheia">Tela cheia</button></div>
+<div id="aviso"></div>
+<div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div></div>
+<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>R</b> recomeça</div>
+<svg id="volante" viewBox="0 0 150 150" aria-label="Volante"><circle cx="75" cy="75" r="64" fill="#0b0e1f73" stroke="#e5e7f5" stroke-width="13"/><path d="M14 72H136M75 78V136" stroke="#e5e7f5" stroke-width="12"/><circle cx="75" cy="76" r="20" fill="#22d3ee"/><path d="M69 11H81" stroke="#22d3ee" stroke-width="13"/></svg>
+<div class="pedal" id="frear">Freio</div>
+<div class="pedal" id="acelerar">Acelerar</div>
+<div class="c" id="deite">Deite o celular para jogar melhor.</div>
+<div id="falha" hidden>Este navegador não conseguiu abrir o 3D.<br>Tente no Chrome ou atualize o navegador.</div>
+<!-- codigo -->
+</body>
+</html>
