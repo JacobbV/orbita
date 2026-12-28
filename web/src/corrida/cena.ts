@@ -84,7 +84,8 @@ function criarCarro() {
   const vidro = new THREE.MeshStandardMaterial({ color: 0x10182c, metalness: 0.7, roughness: 0.12 })
   const preto = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.8 })
   const aro = new THREE.MeshStandardMaterial({ color: 0xc9ced8, metalness: 0.8, roughness: 0.3 })
-  const lanterna = new THREE.MeshBasicMaterial({ color: 0x7a1010 })
+  const lanterna = new THREE.MeshBasicMaterial({ color: 0x4a0a0a })
+  const luzDeRe = new THREE.MeshBasicMaterial({ color: 0x8a9099 })
 
   const carro = new THREE.Group()
   const carroceria = new THREE.Group()
@@ -96,6 +97,9 @@ function criarCarro() {
     caixa(1.9, 0.2, 0.3, preto, 0, 0.36, -2.15),
     caixa(0.5, 0.14, 0.06, lanterna, -0.6, 0.72, -2.23),
     caixa(0.5, 0.14, 0.06, lanterna, 0.6, 0.72, -2.23),
+    caixa(0.5, 0.07, 0.05, lanterna, 0, 1.0, -2.17),
+    caixa(0.18, 0.12, 0.06, luzDeRe, -0.22, 0.72, -2.23),
+    caixa(0.18, 0.12, 0.06, luzDeRe, 0.22, 0.72, -2.23),
   )
   carro.add(carroceria)
 
@@ -118,7 +122,7 @@ function criarCarro() {
   )
   sombra.position.y = 0.04
   carro.add(sombra)
-  return { carro, carroceria, rodas, lanterna }
+  return { carro, carroceria, rodas, lanterna, luzDeRe }
 }
 
 function criarCenario(cena: THREE.Scene) {
@@ -235,7 +239,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   sol.position.set(-60, 80, 30)
   cena.add(sol)
   criarCenario(cena)
-  const { carro, carroceria, rodas, lanterna } = criarCarro()
+  const { carro, carroceria, rodas, lanterna, luzDeRe } = criarCarro()
   cena.add(carro)
 
   let rumo = 0
@@ -259,7 +263,9 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       r.roda.rotation.x += (c.u * dt) / 0.36
       if (r.frente) r.eixo.rotation.y = -volante * angulo
     }
-    lanterna.color.set(freando ? 0xff3b30 : 0x7a1010)
+    // Freio: vermelho forte. Ré: branco.
+    lanterna.color.set(freando ? 0xff4a36 : 0x4a0a0a)
+    luzDeRe.color.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
 
     // Câmera atrás do carro, acompanhando com um pequeno atraso
     const alvo = c.direcao + (Math.abs(c.u) > 4 ? Math.atan2(c.v, Math.abs(c.u)) * 0.5 : 0)

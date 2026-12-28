@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { novoCarro, simular } from './fisica'
-import { LARGURA, localizar, pontoNaPista, VOLTA } from './pista'
+import { ASFALTO, GRAMA, novoCarro, simular } from './fisica'
+import { encostarNaMureta, LARGURA, localizar, pontoNaPista, VOLTA } from './pista'
 
 describe('volta completa', () => {
   it('dá para fazer a volta inteira sem sair do asfalto, freando antes das curvas', () => {
@@ -26,5 +26,19 @@ describe('volta completa', () => {
     expect(andou).toBeGreaterThanOrEqual(VOLTA)
     expect(maior).toBeLessThan(LARGURA / 2)
     expect(pico).toBeGreaterThan(130)
+  })
+})
+
+describe('mureta', () => {
+  it.each([0.3, 0.8, 1.5, 2.6])('batendo com ângulo %s e acelerando, o carro segue andando', (angulo) => {
+    const c = novoCarro(0, 40, angulo)
+    c.u = 60 / 3.6
+    c.marcha = 2
+    for (let i = 0; i < 60 * 5; i++) {
+      const naGrama = Math.abs(localizar(c).lado) > LARGURA / 2 + 0.9
+      simular(c, { volante: 0, acelerador: 1, freio: 0, freioDeMao: false }, naGrama ? GRAMA : ASFALTO, 1 / 60)
+      encostarNaMureta(c, 1 / 60)
+    }
+    expect(c.u * 3.6).toBeGreaterThan(50)
   })
 })

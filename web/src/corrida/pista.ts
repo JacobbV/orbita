@@ -44,3 +44,23 @@ export function localizar({ x, z }: Ponto): { s: number; lado: number } {
   if (dx <= 0) return { s: z, lado: -x }
   return { s: RETA + curva + (RETA - z), lado: x - 2 * RAIO }
 }
+
+/** Mureta: segura o carro, tira velocidade e o alinha com a pista, para ele não ficar preso. */
+export function encostarNaMureta(
+  c: Ponto & { direcao: number; u: number; v: number; giro: number },
+  dt: number,
+) {
+  const onde = localizar(c)
+  if (Math.abs(onde.lado) <= MURETA) return onde
+  const p = pontoNaPista(onde.s, Math.sign(onde.lado) * MURETA)
+  c.x = p.x
+  c.z = p.z
+  c.v = 0
+  c.giro = 0
+  const rumo = Math.cos(c.direcao - p.direcao) >= 0 ? p.direcao : p.direcao + Math.PI
+  const desvio = Math.atan2(Math.sin(rumo - c.direcao), Math.cos(rumo - c.direcao))
+  // Quanto mais de frente a batida, mais velocidade se perde
+  c.u *= Math.exp(-dt * (0.3 + 8 * Math.abs(Math.sin(desvio))))
+  c.direcao += desvio * (1 - Math.exp(-10 * dt))
+  return onde
+}

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { anguloMaximo, novoCarro, simular, type Carro, type Comandos } from './fisica'
+import { anguloMaximo, ASFALTO, GRAMA, novoCarro, simular, type Carro, type Comandos } from './fisica'
 
-const ASFALTO = 1.15
-const GRAMA = 0.55
 const SOLTO: Comandos = { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }
 
 function rodar(c: Carro, k: Partial<Comandos>, segundos: number, aderencia = ASFALTO) {
@@ -102,6 +100,30 @@ describe('física do carro', () => {
     rodar(c, { acelerador: 1 }, 3)
     expect(c.marcha).toBeGreaterThan(0)
     expect(c.u).toBeGreaterThan(0)
+  })
+
+  it('segurando o volante em velocidade, faz a curva sem derrapar nem rodar', () => {
+    for (const kmh of [60, 120, 200]) {
+      const c = novoCarro()
+      c.u = kmh / 3.6
+      c.marcha = kmh > 150 ? 5 : 3
+      let derrapou = false
+      for (let i = 0; i < 180; i++) {
+        simular(c, { ...SOLTO, volante: 1, acelerador: 1 }, ASFALTO, 1 / 60)
+        derrapou ||= c.derrapando
+      }
+      expect(derrapou).toBe(false)
+      expect(Math.abs(c.v)).toBeLessThan(2)
+    }
+  })
+
+  it('arranca rápido no asfalto e sai da grama sem ficar preso', () => {
+    expect(rodar(novoCarro(), { acelerador: 1 }, 1).u * 3.6).toBeGreaterThan(22)
+    expect(rodar(novoCarro(), { acelerador: 1 }, 3, GRAMA).u * 3.6).toBeGreaterThan(45)
+  })
+
+  it('a ré passa de 40 km/h', () => {
+    expect(rodar(novoCarro(), { freio: 1 }, 4).u * 3.6).toBeLessThan(-40)
   })
 
   it('não estoura os números com comandos extremos', () => {

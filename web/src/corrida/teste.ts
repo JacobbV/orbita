@@ -1,7 +1,7 @@
 // Página do teste da etapa 1: controles, painel e laço do jogo.
 import { criarCena } from './cena'
-import { anguloMaximo, novoCarro, simular, type Comandos } from './fisica'
-import { LARGURA, localizar, MURETA, pontoNaPista, VOLTA } from './pista'
+import { anguloMaximo, ASFALTO, GRAMA, novoCarro, simular, type Comandos } from './fisica'
+import { encostarNaMureta, LARGURA, localizar, VOLTA } from './pista'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -37,13 +37,16 @@ function iniciar() {
   }
 
   const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR']
+  // Alguns teclados não informam o código físico da tecla: usa a letra
+  const codigo = (e: KeyboardEvent) => e.code || (e.key.length === 1 && e.key !== ' ' ? `Key${e.key.toUpperCase()}` : e.key === ' ' ? 'Space' : e.key)
   window.addEventListener('keydown', (e) => {
-    if (!usadas.includes(e.code)) return
+    const tecla = codigo(e)
+    if (!usadas.includes(tecla)) return
     e.preventDefault()
-    if (e.code === 'KeyR') recomecar()
-    else teclas.add(e.code)
+    if (tecla === 'KeyR') recomecar()
+    else teclas.add(tecla)
   })
-  window.addEventListener('keyup', (e) => teclas.delete(e.code))
+  window.addEventListener('keyup', (e) => teclas.delete(codigo(e)))
   window.addEventListener('blur', () => teclas.clear())
   window.addEventListener('touchstart', () => {
     toque = true
@@ -81,6 +84,8 @@ function iniciar() {
   // iPhone não tem tela cheia para páginas: esconde o botão
   el('telacheia').hidden = !document.fullscreenEnabled
   el('recomecar').addEventListener('click', recomecar)
+  // O botão clicado não fica com o foco, senão o Espaço apertaria ele de novo
+  document.addEventListener('click', () => (document.activeElement as HTMLElement | null)?.blur())
   el('telacheia').addEventListener('click', () => {
     void document.documentElement.requestFullscreen?.().catch(() => undefined)
   })
@@ -98,7 +103,7 @@ function iniciar() {
     const lado = tem('ArrowRight', 'KeyD') - tem('ArrowLeft', 'KeyA')
     // No teclado o volante gira aos poucos; no toque ele segue o dedo
     const alvo = dedo === null ? lado : toques.volante
-    const rapidez = dedo !== null ? 12 : lado === 0 ? 6 : 3.2
+    const rapidez = dedo !== null ? 12 : lado === 0 ? 7 : 2.4
     volante += limitar(alvo - volante, -rapidez * dt, rapidez * dt)
     const k: Comandos = {
       volante,
@@ -109,17 +114,9 @@ function iniciar() {
 
     const onde = localizar(carro)
     const naGrama = Math.abs(onde.lado) > LARGURA / 2 + 0.9
-    simular(carro, k, naGrama ? 0.55 : 1.15, dt)
+    simular(carro, k, naGrama ? GRAMA : ASFALTO, dt)
 
-    // Mureta: segura o carro e tira velocidade
-    const depois = localizar(carro)
-    if (Math.abs(depois.lado) > MURETA) {
-      const p = pontoNaPista(depois.s, Math.sign(depois.lado) * MURETA)
-      carro.x = p.x
-      carro.z = p.z
-      carro.u *= 1 - Math.min(1, dt * 4)
-      carro.v = 0
-    }
+    const depois = encostarNaMureta(carro, dt)
 
     // Cronômetro: a volta só vale depois de passar pela metade da pista
     if (Math.abs(carro.u) > 0.5) valendo = true
