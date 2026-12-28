@@ -1,7 +1,12 @@
-// Página do teste da etapa 1: controles, painel e laço do jogo.
+// Página de teste da corrida: controles, painel e laço do jogo.
 import { criarCena } from './cena'
+import { criarCronometro } from './cronometro'
 import { anguloMaximo, ASFALTO, GRAMA, novoCarro, simular, type Comandos } from './fisica'
-import { encostarNaMureta, LARGURA, localizar, VOLTA } from './pista'
+import { encostarNaMureta, LARGURA, SERRA } from './pista'
+
+const VOLTA = SERRA.volta
+const LARGADA = 20
+const INICIO = SERRA.ponto(LARGADA - 8, 2.5)
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -19,31 +24,32 @@ function iniciar() {
 
   const teclas = new Set<string>()
   const toques = { volante: 0, acelerador: 0, freio: 0 }
-  let carro = novoCarro(0, 5)
+  let carro = novoCarro(INICIO.x, INICIO.z, INICIO.direcao)
   let volante = 0
-  let cronometro = 0
-  let meiaVolta = false
-  let ultimoS = 5
-  let ultima: number | null = null
-  let melhor: number | null = null
-  let valendo = false
+  const voltas = criarCronometro(VOLTA, LARGADA)
 
   function recomecar() {
-    carro = novoCarro(0, 5)
-    cronometro = 0
-    meiaVolta = false
-    ultimoS = 5
-    valendo = false
+    carro = novoCarro(INICIO.x, INICIO.z, INICIO.direcao)
+    volante = 0
+    voltas.recomecar()
+    cena.recomecar()
   }
 
-  const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR']
+  function trocarCamera() {
+    el('camera').textContent = `Câmera: ${cena.trocarCamera()}`
+  }
+  el('camera').addEventListener('click', trocarCamera)
+
+  const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR', 'KeyC']
   // Alguns teclados não informam o código físico da tecla: usa a letra
   const codigo = (e: KeyboardEvent) => e.code || (e.key.length === 1 && e.key !== ' ' ? `Key${e.key.toUpperCase()}` : e.key === ' ' ? 'Space' : e.key)
   window.addEventListener('keydown', (e) => {
     const tecla = codigo(e)
     if (!usadas.includes(tecla)) return
     e.preventDefault()
-    if (tecla === 'KeyR') recomecar()
+    if (tecla === 'KeyC') {
+      if (!e.repeat) trocarCamera()
+    } else if (tecla === 'KeyR') recomecar()
     else teclas.add(tecla)
   })
   window.addEventListener('keyup', (e) => teclas.delete(codigo(e)))
@@ -91,6 +97,16 @@ function iniciar() {
   })
   document.addEventListener('contextmenu', (e) => e.preventDefault())
 
+  // Mapa: o desenho da pista vista de cima, com o carro
+  const mapa = el('mapa')
+  const xy = Array.from({ length: 200 }, (_, i) => SERRA.ponto((i * VOLTA) / 200)).map((p) => [-p.x, -p.z] as const)
+  const [x0, y0] = [Math.min(...xy.map((p) => p[0])) - 50, Math.min(...xy.map((p) => p[1])) - 50]
+  const [x1, y1] = [Math.max(...xy.map((p) => p[0])) + 50, Math.max(...xy.map((p) => p[1])) + 50]
+  mapa.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`)
+  mapa.querySelector('polygon')!.setAttribute('points', xy.map((p) => p.join(',')).join(' '))
+  const ponto = mapa.querySelector('circle')!
+
+  let lento = 0
   let antes = performance.now()
   let quadros = 0
   let desdeFluidez = antes
@@ -112,37 +128,39 @@ function iniciar() {
       freioDeMao: teclas.has('Space'),
     }
 
-    const onde = localizar(carro)
+    const onde = SERRA.localizar(carro)
     const naGrama = Math.abs(onde.lado) > LARGURA / 2 + 0.9
     simular(carro, k, naGrama ? GRAMA : ASFALTO, dt)
 
-    const depois = encostarNaMureta(carro, dt)
+    const depois = encostarNaMureta(SERRA, carro, dt)
 
-    // Cronômetro: a volta só vale depois de passar pela metade da pista
-    if (Math.abs(carro.u) > 0.5) valendo = true
-    if (valendo) cronometro += dt
-    if (depois.s > VOLTA * 0.4 && depois.s < VOLTA * 0.6) meiaVolta = true
-    if (meiaVolta && ultimoS > VOLTA * 0.9 && depois.s < VOLTA * 0.1) {
-      ultima = cronometro
-      melhor = melhor === null ? ultima : Math.min(melhor, ultima)
-      cronometro = 0
-      meiaVolta = false
+    voltas.avancar(depois.s, Math.abs(carro.u) > 0.5, dt)
+    const v = voltas.estado
+
+    // Antes de desenhar, porque mudar a nitidez apaga a tela
+    if (lento >= 3) {
+      cena.aliviar()
+      lento = 0
     }
-    ultimoS = depois.s
-
     const freando = carro.marcha > 0 ? k.freio > 0 : k.acelerador > 0
     cena.desenhar(carro, volante, anguloMaximo(carro.u), freando, dt)
 
     el('velocidade').textContent = String(Math.round(Math.abs(carro.u) * 3.6))
     el('marcha').textContent = carro.marcha < 0 ? 'Ré' : `${carro.marcha}ª`
-    el('tempo').textContent = tempo(cronometro)
-    el('voltas').textContent = ultima === null ? '' : `Última ${tempo(ultima)} · Melhor ${tempo(melhor!)}`
+    el('tempo').textContent = tempo(v.tempo)
+    el('numero').textContent = `Volta ${v.volta}`
+    ponto.setAttribute('cx', String(-carro.x))
+    ponto.setAttribute('cy', String(-carro.z))
+    el('voltas').textContent = v.ultima === null ? '' : `Última ${tempo(v.ultima)} · Melhor ${tempo(v.melhor!)}`
     el('aviso').textContent = naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : ''
     roda.style.rotate = `${volante * 100}deg`
 
     quadros++
     if (agora - desdeFluidez >= 1000) {
-      el('fluidez').textContent = `${Math.round((quadros * 1000) / (agora - desdeFluidez))} quadros por segundo`
+      const fluidez = Math.round((quadros * 1000) / (agora - desdeFluidez))
+      el('fluidez').textContent = `${fluidez} quadros por segundo`
+      // Três segundos seguidos abaixo de 45: alivia o desenho
+      lento = fluidez < 45 && !document.hidden ? lento + 1 : 0
       quadros = 0
       desdeFluidez = agora
     }

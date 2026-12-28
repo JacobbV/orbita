@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Corrida: teste 1</title>
-<meta name="claude:search" content="Teste de um jogo de corrida em 3D: um carro azul numa pista oval. Dirija com o teclado no computador ou com volante e pedais na tela do celular.">
+<title>Corrida: Autódromo da Serra (teste)</title>
+<meta name="claude:search" content="Teste de um jogo de corrida em 3D: um carro azul no Autódromo da Serra, com árvores, morros e luz de fim de tarde. Dirija com o teclado no computador ou com volante e pedais na tela do celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -15,6 +15,8 @@ button{font:inherit;color:inherit;background:#0b0e1fcc;border:1px solid #2a3160;
 #tempo{font-size:24px;font-weight:700}
 #voltas,#fluidez{color:#9ca3c7;font-size:13px}
 #botoes{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:8px}
+#numero{font-size:13px;font-weight:700;color:#22d3ee}
+#mapa{right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:150px;height:150px;padding:6px;pointer-events:none}
 #painel{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;min-width:104px}
 #velocidade{font-size:34px;font-weight:700}
 #marcha{color:#fbbf24;font-weight:700}
@@ -28,26 +30,27 @@ button{font:inherit;color:inherit;background:#0b0e1fcc;border:1px solid #2a3160;
 .pedal{bottom:calc(18px + env(safe-area-inset-bottom));width:88px;border-radius:16px;border:2px solid #fff9;font-weight:700;text-align:center;padding-top:40px}
 #frear{right:calc(118px + env(safe-area-inset-right));height:100px;background:#b91c1ccc}
 #acelerar{right:calc(18px + env(safe-area-inset-right));height:150px;background:#15803dcc}
-#deite{display:none}
+.toque #mapa{width:96px;height:96px}
+.toque button{font-size:13px;padding:0 10px}
 .toque #painel{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:4px 12px}
 .toque #velocidade{font-size:24px}
 .toque #aviso{top:34%}
-@media (orientation:portrait){.toque #deite{display:block;left:10px;right:10px;top:40%;text-align:center}.toque #painel{top:84px}#botoes{flex-direction:column}}
+@media (orientation:portrait){.toque #painel{top:98px}#botoes{flex-direction:column}.toque #mapa{top:auto;right:auto;left:10px;top:150px}}
 #falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
 #falha[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="pista"></canvas>
-<div class="c" id="topo"><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
-<div id="botoes"><button id="recomecar">Recomeçar</button><button id="telacheia">Tela cheia</button></div>
+<div class="c" id="topo"><div id="numero">Volta 1</div><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
+<div id="botoes"><button id="camera">Câmera: Atrás</button><button id="recomecar">Recomeçar</button><button id="telacheia">Tela cheia</button></div>
+<svg class="c" id="mapa" aria-label="Mapa da pista"><polygon fill="none" stroke="#e5e7f5" stroke-width="20" stroke-linejoin="round"/><circle r="30" fill="#22d3ee" stroke="#0b0e1f" stroke-width="8"/></svg>
 <div id="aviso"></div>
 <div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div></div>
-<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>R</b> recomeça</div>
+<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> câmera · <b>R</b> recomeça</div>
 <svg id="volante" viewBox="0 0 150 150" aria-label="Volante"><circle cx="75" cy="75" r="64" fill="#0b0e1f73" stroke="#e5e7f5" stroke-width="13"/><path d="M14 72H136M75 78V136" stroke="#e5e7f5" stroke-width="12"/><circle cx="75" cy="76" r="20" fill="#22d3ee"/><path d="M69 11H81" stroke="#22d3ee" stroke-width="13"/></svg>
 <div class="pedal" id="frear">Freio</div>
 <div class="pedal" id="acelerar">Acelerar</div>
-<div class="c" id="deite">Deite o celular para jogar melhor.</div>
 <div id="falha" hidden>Este navegador não conseguiu abrir o 3D.<br>Tente no Chrome ou atualize o navegador.</div>
 <!-- codigo -->
 </body>

@@ -1,64 +1,137 @@
-// Pista de teste: um oval (duas retas e duas curvas). Coordenadas no chão: x e z, em metros.
-export const RETA = 320
-export const RAIO = 55
+// Traçado da pista. Coordenadas no chão: x e z, em metros. `lado` é o
+// afastamento do eixo: positivo para a direita de quem corre.
+
 export const LARGURA = 14
-/** Distância do centro da pista até a mureta. */
-export const MURETA = 20
-export const VOLTA = 2 * RETA + 2 * Math.PI * RAIO
+/** Distância do eixo da pista até a mureta. */
+export const MURETA = 19
+const PASSO = 2
 
 export interface Ponto {
   x: number
   z: number
 }
 
-/** Ponto do eixo da pista a `s` metros da largada, deslocado `lado` metros para fora. */
-export function pontoNaPista(s: number, lado = 0): Ponto & { direcao: number } {
-  const d = ((s % VOLTA) + VOLTA) % VOLTA
-  const curva = Math.PI * RAIO
-  const r = RAIO + lado
-  if (d < RETA) return { x: -lado, z: d, direcao: 0 }
-  if (d < RETA + curva) {
-    const a = (d - RETA) / RAIO
-    return { x: RAIO - r * Math.cos(a), z: RETA + r * Math.sin(a), direcao: a }
-  }
-  if (d < 2 * RETA + curva) return { x: 2 * RAIO + lado, z: RETA - (d - RETA - curva), direcao: Math.PI }
-  const a = (d - 2 * RETA - curva) / RAIO
-  return { x: RAIO + r * Math.cos(a), z: -r * Math.sin(a), direcao: Math.PI + a }
+export interface Pista {
+  /** Comprimento de uma volta, em metros. */
+  volta: number
+  /** Ponto do eixo a `s` metros da largada, deslocado `lado` metros. */
+  ponto(s: number, lado?: number): Ponto & { direcao: number }
+  /** Curvatura (1/raio), positiva nas curvas para a esquerda. */
+  curvatura(s: number): number
+  localizar(p: Ponto): { s: number; lado: number }
 }
 
-/**
- * Onde um ponto do chão está em relação à pista: `s` é a distância percorrida
- * na volta e `lado` o afastamento do eixo (positivo para fora do oval).
- */
-export function localizar({ x, z }: Ponto): { s: number; lado: number } {
-  const curva = Math.PI * RAIO
-  const dx = x - RAIO
-  if (z > RETA) {
-    const a = Math.atan2(z - RETA, -dx)
-    return { s: RETA + a * RAIO, lado: Math.hypot(dx, z - RETA) - RAIO }
+const menorAngulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** Curva suave e fechada que passa por todos os pontos (Catmull-Rom). */
+function suavizar(pontos: readonly (readonly [number, number])[]) {
+  const n = pontos.length
+  const fino: Ponto[] = []
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [-1, 0, 1, 2].map((k) => pontos[(i + k + n) % n]!) as [
+      readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number],
+    ]
+    for (let j = 0; j < 200; j++) {
+      const t = j / 200
+      const eixo = (k: 0 | 1) =>
+        0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)
+      fino.push({ x: eixo(0), z: eixo(1) })
+    }
   }
-  if (z < 0) {
-    const a = Math.atan2(-z, dx)
-    return { s: 2 * RETA + curva + a * RAIO, lado: Math.hypot(dx, z) - RAIO }
-  }
-  if (dx <= 0) return { s: z, lado: -x }
-  return { s: RETA + curva + (RETA - z), lado: x - 2 * RAIO }
+  return fino
 }
+
+export function criarPista(pontos: readonly (readonly [number, number])[]): Pista {
+  const fino = suavizar(pontos)
+  const acumulado = [0]
+  for (let i = 1; i <= fino.length; i++) {
+    const a = fino[i - 1]!
+    const b = fino[i % fino.length]!
+    acumulado.push(acumulado[i - 1]! + Math.hypot(b.x - a.x, b.z - a.z))
+  }
+  const volta = acumulado[fino.length]!
+  const n = Math.round(volta / PASSO)
+  const passo = volta / n
+
+  // Amostras a cada 2 metros
+  const xs = new Float64Array(n)
+  const zs = new Float64Array(n)
+  for (let i = 0, j = 0; i < n; i++) {
+    while (acumulado[j + 1]! < i * passo) j++
+    const t = (i * passo - acumulado[j]!) / (acumulado[j + 1]! - acumulado[j]!)
+    const a = fino[j]!
+    const b = fino[(j + 1) % fino.length]!
+    xs[i] = a.x + (b.x - a.x) * t
+    zs[i] = a.z + (b.z - a.z) * t
+  }
+  const volteia = (i: number) => ((i % n) + n) % n
+  const dirs = Float64Array.from(xs, (_, i) =>
+    Math.atan2(xs[volteia(i + 1)]! - xs[volteia(i - 1)]!, zs[volteia(i + 1)]! - zs[volteia(i - 1)]!),
+  )
+  const curvas = Float64Array.from(xs, (_, i) => menorAngulo(dirs[volteia(i + 3)]! - dirs[volteia(i - 3)]!) / (6 * passo))
+
+  function ponto(s: number, lado = 0) {
+    const f = (((s % volta) + volta) % volta) / passo
+    const i = Math.floor(f) % n
+    const t = f - Math.floor(f)
+    const k = (i + 1) % n
+    const direcao = dirs[i]! + menorAngulo(dirs[k]! - dirs[i]!) * t
+    return {
+      x: xs[i]! + (xs[k]! - xs[i]!) * t - Math.cos(direcao) * lado,
+      z: zs[i]! + (zs[k]! - zs[i]!) * t + Math.sin(direcao) * lado,
+      direcao,
+    }
+  }
+
+  function localizar({ x, z }: Ponto) {
+    let melhor = 0
+    let menor = Infinity
+    for (let i = 0; i < n; i++) {
+      const d = (xs[i]! - x) ** 2 + (zs[i]! - z) ** 2
+      if (d < menor) {
+        menor = d
+        melhor = i
+      }
+    }
+    // Refina a posição ao longo da pista, andando na direção do trecho
+    let s = melhor * passo
+    let p = ponto(s)
+    for (let i = 0; i < 4; i++) {
+      const frente = (x - p.x) * Math.sin(p.direcao) + (z - p.z) * Math.cos(p.direcao)
+      s += Math.min(PASSO, Math.max(-PASSO, frente * 0.8))
+      p = ponto(s)
+    }
+    return {
+      s: ((s % volta) + volta) % volta,
+      lado: -(x - p.x) * Math.cos(p.direcao) + (z - p.z) * Math.sin(p.direcao),
+    }
+  }
+
+  return { volta, ponto, localizar, curvatura: (s) => curvas[volteia(Math.round(s / passo))]! }
+}
+
+/** Autódromo da Serra: reta longa, curvas em S e um retorno. */
+export const SERRA = criarPista([
+  [0, 0], [0, 130], [0, 260], [0, 390], [35, 500], [135, 555], [245, 520], [320, 435],
+  [420, 400], [530, 440], [640, 480], [745, 430], [775, 320], [710, 225], [600, 190], [490, 215],
+  [385, 235], [300, 180], [290, 75], [350, -20], [380, -125], [320, -220], [205, -250], [85, -220], [15, -125],
+])
 
 /** Mureta: segura o carro, tira velocidade e o alinha com a pista, para ele não ficar preso. */
 export function encostarNaMureta(
+  pista: Pista,
   c: Ponto & { direcao: number; u: number; v: number; giro: number },
   dt: number,
 ) {
-  const onde = localizar(c)
+  const onde = pista.localizar(c)
   if (Math.abs(onde.lado) <= MURETA) return onde
-  const p = pontoNaPista(onde.s, Math.sign(onde.lado) * MURETA)
+  const p = pista.ponto(onde.s, Math.sign(onde.lado) * MURETA)
   c.x = p.x
   c.z = p.z
   c.v = 0
   c.giro = 0
   const rumo = Math.cos(c.direcao - p.direcao) >= 0 ? p.direcao : p.direcao + Math.PI
-  const desvio = Math.atan2(Math.sin(rumo - c.direcao), Math.cos(rumo - c.direcao))
+  const desvio = menorAngulo(rumo - c.direcao)
   // Quanto mais de frente a batida, mais velocidade se perde
   c.u *= Math.exp(-dt * (0.3 + 8 * Math.abs(Math.sin(desvio))))
   c.direcao += desvio * (1 - Math.exp(-10 * dt))
