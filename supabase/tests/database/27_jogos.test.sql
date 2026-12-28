@@ -1,7 +1,7 @@
 -- Testes dos jogos rápidos. Nomes inventados.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(17);
 
 create function pg_temp.criar_conta(p_id uuid, p_email text, p_meta jsonb default '{}')
 returns void language sql as $$
@@ -57,6 +57,8 @@ select is((select melhor from public.registrar_pontuacao_jogo('memoria', 'facil'
 select is((select partidas from public.minhas_pontuacoes_jogos() where jogo = 'memoria'), 3, 'conta as partidas');
 select is((select melhor from public.registrar_pontuacao_jogo('impostor', 'medio', 900)), 900, 'impostor na nave guarda a pontuação');
 select is((select melhor from public.registrar_pontuacao_jogo('castelo', 'facil', 1500)), 1500, 'castelo do código guarda a pontuação');
+select is((select melhor from public.registrar_pontuacao_jogo('corrida', 'dificil', 1240)), 1240, 'corrida orbital guarda a pontuação');
+select lives_ok($$ select * from public.ranking_do_jogo(pg_temp.turma('1º INFO M'), 'corrida', 'dificil') $$, 'corrida orbital tem ranking');
 select throws_ok($$ select * from public.registrar_pontuacao_jogo('damas', 'facil', 10) $$, '22023', null, 'jogo desconhecido');
 select throws_ok($$ select * from public.registrar_pontuacao_jogo('forca', 'facil', 99999) $$, '22023', null, 'pontuação acima do limite');
 select throws_ok($$ insert into public.pontuacoes_jogos (aluno_id, jogo, nivel, pontos) values ('fc000000-0000-0000-0000-0000000000a1', 'forca', 'facil', 1) $$, '42501', null, 'aluno não grava direto na tabela');
@@ -81,7 +83,7 @@ reset role;
 select pg_temp.entrar('fc000000-0000-0000-0000-00000000000f');
 set local role authenticated;
 select throws_ok($$ select * from public.registrar_pontuacao_jogo('memoria', 'facil', 10) $$, '42501', null, 'professor não salva pontuação');
-select is((select count(*)::int from public.pontuacoes_jogos), 5, 'professor lê todas as pontuações');
+select is((select count(*)::int from public.pontuacoes_jogos), 6, 'professor lê todas as pontuações');
 reset role;
 
 select * from finish();

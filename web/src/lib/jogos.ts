@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 // As regras e as pontuações são puras (testáveis); o banco guarda só a melhor
 // pontuação de cada aluno. Jogo não dá XP nem nota.
 
-export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor' | 'castelo'
+export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor' | 'castelo' | 'corrida'
 export type NivelDoJogo = 'facil' | 'medio' | 'dificil'
 
 /** Fases extras do Caça-bugs, depois do difícil. Valem como difícil no ranking. */
@@ -30,6 +30,7 @@ export const CATEGORIA_DO_JOGO: Record<JogoId, CategoriaDoJogo> = {
   castelo: 'acao',
   impostor: 'misterio',
   futebol: 'esporte',
+  corrida: 'esporte',
   xadrez: 'estrategia',
   memoria: 'palavras',
   forca: 'palavras',
@@ -68,6 +69,12 @@ export const JOGOS: InfoDoJogo[] = [
     nome: 'Futebol espacial',
     descricao: 'Futebol 3 contra 3 num campo flutuando no universo. Faça mais gols que o computador em 90 segundos.',
     niveis: { facil: 'Time lento', medio: 'Time esperto', dificil: 'Time rápido e preciso' },
+  },
+  {
+    id: 'corrida',
+    nome: 'Corrida Orbital',
+    descricao: 'Corrida de carro em pistas espaciais. São 3 voltas contra 5 pilotos: junte moedas, use o turbo e chegue na frente.',
+    niveis: { facil: 'Anel de Saturno: curvas abertas', medio: 'Vale dos Cristais: curvas em S', dificil: 'Cinturão de Asteroides: curvas fechadas e pedras' },
   },
   {
     id: 'xadrez',
