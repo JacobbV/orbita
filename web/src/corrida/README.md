@@ -4,8 +4,13 @@
 - **Pergunta do protótipo:** dirigir é gostoso no computador e no celular (iPhone 11)?
 - **Controles:** setas ou WASD, Espaço (freio de mão), R; no celular, volante e pedais.
 - **Manter:** a sensação de física realista; a derrapagem no freio de mão.
-- **Evitar:** derrapar com um toque no volante; ficar preso na grama.
+- **Evitar:** derrapar com um toque no volante; ficar preso na grama; carro pesado demais nas curvas; velocidade sem limite.
 - **Como rodar:** `npm run teste:corrida` e abrir `web/dist-corrida/index.html`.
+
+## Ajustes de direção
+- Curva da pista de teste (raio de 55 m): cerca de 105 km/h acelerando.
+- Máxima: cerca de 220 km/h. Ao virar rápido, o motor alivia sozinho.
+- Aderência de carro de corrida (pneu e aerofólio): mais agarrado conforme a velocidade sobe.
 
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).

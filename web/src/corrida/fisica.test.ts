@@ -117,6 +117,16 @@ describe('física do carro', () => {
     }
   })
 
+  it('entra a 105 km/h na curva da pista (raio de 55 m), mesmo acelerando', () => {
+    for (const acelerador of [0, 1]) {
+      const c = novoCarro()
+      c.u = 105 / 3.6
+      c.marcha = 4
+      for (let i = 0; i < 60; i++) simular(c, { ...SOLTO, volante: 1, acelerador }, ASFALTO, 1 / 60)
+      expect(Math.abs(c.u / c.giro)).toBeLessThan(55)
+    }
+  })
+
   it('arranca rápido no asfalto e sai da grama sem ficar preso', () => {
     expect(rodar(novoCarro(), { acelerador: 1 }, 1).u * 3.6).toBeGreaterThan(22)
     expect(rodar(novoCarro(), { acelerador: 1 }, 3, GRAMA).u * 3.6).toBeGreaterThan(45)

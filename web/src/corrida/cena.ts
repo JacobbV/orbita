@@ -186,7 +186,7 @@ function criarCenario(cena: THREE.Scene) {
   cena.add(copa)
 
   // Placas de distância antes das duas curvas, para saber onde frear
-  for (const inicio of [RETA, VOLTA]) {
+  for (const inicio of [RETA, RETA + VOLTA / 2]) {
     for (const metros of [150, 100, 50]) {
       const p = pontoNaPista(inicio - metros, meia + 3)
       const rumo = pontoNaPista(inicio - metros).direcao
@@ -258,7 +258,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     carro.position.set(c.x, 0, c.z)
     carro.rotation.y = c.direcao
     // A carroceria inclina na curva
-    carroceria.rotation.z = THREE.MathUtils.clamp(c.u * c.giro * 0.004, -0.06, 0.06)
+    carroceria.rotation.z = THREE.MathUtils.clamp(c.u * c.giro * 0.0045, -0.08, 0.08)
     for (const r of rodas) {
       r.roda.rotation.x += (c.u * dt) / 0.36
       if (r.frente) r.eixo.rotation.y = -volante * angulo

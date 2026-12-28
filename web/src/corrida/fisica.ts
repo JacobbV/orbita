@@ -43,7 +43,7 @@ const RE_FORCA = 8500
 const ARRASTO = 0.42
 const ROLAGEM = 160
 /** Velocidade máxima de cada marcha (m/s). */
-const MARCHAS = [17, 28, 39, 50, 61, 74]
+const MARCHAS = [16, 26, 36, 45, 54, 62]
 const RPM_MIN = 900
 const RPM_MAX = 7500
 
@@ -54,12 +54,21 @@ export function novoCarro(x = 0, z = 0, direcao = 0): Carro {
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
 /**
+ * Aderência extra nas curvas: pneu de corrida e aerofólio, que aperta o carro
+ * no chão conforme a velocidade sobe. Na grama não existe.
+ */
+export function aderenciaNaCurva(aderencia: number, velocidade: number) {
+  if (aderencia < ASFALTO) return aderencia
+  return aderencia * (1.4 + 0.5 * Math.min(1, (velocidade / 50) ** 2))
+}
+
+/**
  * Quanto as rodas viram. Em velocidade, só o bastante para a curva que o pneu
  * aguenta, para o carro não derrapar com um toque no volante.
  */
 export function anguloMaximo(velocidade: number) {
   const u = Math.max(Math.abs(velocidade), 1)
-  return Math.min(0.55, (ENTRE_EIXOS * ASFALTO * G) / (u * u) + 0.012)
+  return Math.min(0.55, (ENTRE_EIXOS * aderenciaNaCurva(ASFALTO, u) * G) / (u * u) + 0.012)
 }
 
 /** Força lateral do pneu (fração da aderência) para um ângulo de escorregamento. */
@@ -90,7 +99,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
 
   // Peso vai para a frente ao frear e para trás ao acelerar
   const peso = MASSA * G
-  const transferencia = limitar((freio * 0.12 - motor * 0.06) * peso, -0.1 * peso, 0.15 * peso)
+  const transferencia = limitar((freio * 0.12 - motor * 0.03) * peso, -0.1 * peso, 0.15 * peso)
   const cargaFrente = (peso * EIXO_TRAS) / ENTRE_EIXOS + transferencia
   const cargaTras = peso - cargaFrente
   const maxFrente = aderencia * cargaFrente
@@ -101,6 +110,8 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   if (motor > 0 && c.troca === 0 && Math.abs(c.u) < topo) {
     // Controle de tração: o motor não passa do que o pneu consegue empurrar
     tracao = Math.min(forcaDaMarcha, POTENCIA / Math.max(Math.abs(c.u), 8), maxTras * 1.25) * motor
+    // Virando rápido, o motor alivia sozinho para o carro não abrir a curva
+    tracao *= 1 - 0.75 * Math.abs(limitar(k.volante, -1, 1)) * limitar((Math.abs(c.u) - 14) / 12, 0, 1)
     if (re) tracao = -tracao
   }
   const sentido = c.u > 0.05 ? 1 : c.u < -0.05 ? -1 : 0
@@ -116,10 +127,11 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const escTras = Math.atan2(c.v - EIXO_TRAS * c.giro, base)
   // Círculo de aderência: o que o pneu gasta freando ou acelerando falta na curva
   // O controle de estabilidade guarda boa parte da aderência para a curva
-  const sobra = (usado: number, max: number) => Math.sqrt(Math.max(0.65, 1 - (usado / max) ** 2))
-  const latFrente = pneu(escFrente) * maxFrente * sobra(freioFrente, maxFrente)
+  const sobra = (usado: number, max: number) => Math.sqrt(Math.max(0.85, 1 - (usado / max) ** 2))
+  const extra = aderenciaNaCurva(aderencia, c.u) / aderencia
+  const latFrente = extra * pneu(escFrente) * maxFrente * sobra(freioFrente, maxFrente)
   const latTras =
-    pneu(escTras) * maxTras * (k.freioDeMao ? 0.4 : 1.15 * sobra(tracao + freioTras, maxTras))
+    extra * pneu(escTras) * maxTras * (k.freioDeMao ? 0.4 : 1.15 * sobra(tracao + freioTras, maxTras))
   c.derrapando = Math.abs(c.u) > 8 && Math.abs(escTras) > 0.14
 
   const resistencia = -sentido * (ROLAGEM + ARRASTO * c.u * c.u + (aderencia < ASFALTO ? 300 + 35 * Math.abs(c.u) : 0))
@@ -139,7 +151,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   c.v *= mistura < 1 ? 0.85 + 0.15 * mistura : 1
   // Controle de estabilidade: fora do freio de mão, o carro segue o volante sem rodar
   if (!k.freioDeMao) {
-    const limite = (aderencia * G) / Math.max(Math.abs(c.u), 1)
+    const limite = (aderenciaNaCurva(aderencia, c.u) * G) / Math.max(Math.abs(c.u), 1)
     c.giro += (limitar(giroSimples, -limite, limite) - c.giro) * Math.min(1, 6 * dt)
     c.v *= Math.exp(-4 * dt)
   }
