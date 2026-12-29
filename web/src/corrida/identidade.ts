@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { textura } from './texturas'
 
-export const MARCA = 'Orbe'
+export type Marca = 'Orbe' | 'Bravanti' | 'Nokari'
 
 /** Funções usadas pelos desenhos abaixo: retângulo com borda suave. */
 export const FUNCOES = `
@@ -11,8 +11,8 @@ float dentro(float d) { return 1.0 - smoothstep(-0.5, 0.5, d / max(fwidth(d), 0.
 `
 
 const VOLTA = Math.PI * 2
-/** Emblema da marca: um planeta com a órbita em volta. */
-const emblema = () =>
+/** Emblemas: Orbe é um planeta com a órbita em volta, Bravanti são dois chifres e Nokari é uma onda. */
+const emblema = (marca: Marca) =>
   textura(128, 128, (g) => {
     g.translate(64, 64)
     g.fillStyle = '#0c1024'
@@ -22,6 +22,31 @@ const emblema = () =>
     g.strokeStyle = '#dfe5f2'
     g.lineWidth = 7
     g.stroke()
+    g.lineCap = g.lineJoin = 'round'
+    if (marca === 'Bravanti') {
+      g.strokeStyle = '#ff5a2a'
+      g.lineWidth = 11
+      g.beginPath()
+      g.moveTo(-34, -26)
+      g.quadraticCurveTo(-34, 4, 0, 8)
+      g.quadraticCurveTo(34, 4, 34, -26)
+      g.moveTo(-15, 14)
+      g.lineTo(0, 36)
+      g.lineTo(15, 14)
+      g.stroke()
+      return
+    }
+    if (marca === 'Nokari') {
+      g.strokeStyle = '#4ade80'
+      g.lineWidth = 11
+      for (const y of [-14, 12]) {
+        g.beginPath()
+        g.moveTo(-38, y + 6)
+        g.bezierCurveTo(-14, y - 28, 8, y + 32, 38, y - 6)
+        g.stroke()
+      }
+      return
+    }
     g.fillStyle = '#dfe5f2'
     g.beginPath()
     g.arc(0, 0, 20, 0, VOLTA)
@@ -74,7 +99,7 @@ function adesivo(chave: string, criar: () => THREE.Texture) {
 export interface Alturas { frente: number; tras: number; placa: number; placaFrente: number; nome: number }
 
 /** Encosta o emblema, as placas e o nome na carroceria, seguindo a curva dela. */
-export function criarAdesivos(nome: string, carroceria: THREE.BufferGeometry, alturas: Alturas) {
+export function criarAdesivos(nome: string, fabrica: Marca, carroceria: THREE.BufferGeometry, alturas: Alturas) {
   const mira = new THREE.Raycaster()
   const alvo = new THREE.Mesh(carroceria, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))
   const grupo = new THREE.Group()
@@ -95,8 +120,8 @@ export function criarAdesivos(nome: string, carroceria: THREE.BufferGeometry, al
     m.lookAt(m.position.clone().add(n))
     grupo.add(m)
   }
-  const marca = adesivo('emblema', emblema)
-  const daPlaca = adesivo(`placa ${nome}`, () => placa(`ORB ${nome.length}K26`))
+  const marca = adesivo(`emblema ${fabrica}`, () => emblema(fabrica))
+  const daPlaca = adesivo(`placa ${nome}`, () => placa(`${fabrica.slice(0, 3).toUpperCase()} ${nome.length}K26`))
   colar(marca, 0, alturas.frente, 1, 0.12, 0.12)
   colar(marca, 0, alturas.tras, -1, 0.12, 0.12)
   colar(daPlaca, 0, alturas.placa, -1, 0.46, 0.15)

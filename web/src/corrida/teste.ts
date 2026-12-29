@@ -5,7 +5,7 @@ import { CAMERAS, criarCena, DENTRO, TV } from './cena'
 import { BOXES, foraDoAsfalto, naFaixa, perto, TROCA } from './boxes'
 import { CIRCUITOS } from './circuitos'
 import { criarPainel } from './painel'
-import { CASTIGO, criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS_LONGA, type Nivel } from './corrida'
+import { CASTIGO, COMPLETOS, criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS_LONGA, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import { comecosDeCurva } from './curvas'
 import { JEITOS, RPM_MAX, trocarMarcha, type Carro, type Comandos, type Jeito } from './fisica'
@@ -167,7 +167,7 @@ function iniciar() {
     const pintura: Pintura = CORES[escolha.cor - 1] ?? { cor: ESTILOS[estilo].cor, cor2: 0, desenho: 0 }
     cena.montarCarros([...DELES, { estilo, pintura }])
     el('estilo').textContent = ESTILOS[estilo].nome
-    el('tipo').textContent = ESTILOS[estilo].tipo
+    el('tipo').textContent = `${ESTILOS[estilo].marca} · ${ESTILOS[estilo].tipo} · classe ${ESTILOS[estilo].classe}`
     mostrarJeito(JEITOS[estilo])
     el('sobreJeito').textContent = ESTILOS[estilo].jeito
     el('cor').style.background = `linear-gradient(135deg, ${hexa(pintura.cor)} 60%, ${hexa(pintura.desenho ? pintura.cor2 : pintura.cor)} 60%)`
@@ -368,7 +368,7 @@ function iniciar() {
       ...linhas.map((l, i) => {
         const tr = document.createElement('tr')
         if (l.nome === 'Você') tr.className = 'eu'
-        for (const t of [`${i + 1}º`, l.nome, l.valor]) tr.insertCell().textContent = t
+        for (const t of [`${i + 1}º`, COMPLETOS[l.nome] ?? l.nome, l.valor]) tr.insertCell().textContent = t
         return tr
       }),
     )
@@ -460,7 +460,7 @@ function iniciar() {
       el(id).querySelector('polygon')!.setAttribute('points', xy.map((p) => p.join(',')).join(' '))
     }
     el('nomeDaPista').textContent = circuito.nome
-    el('sobrePista').textContent = `${(pista.volta / 1000).toFixed(1).replace('.', ',')} km · ${circuito.sobre}`
+    el('sobrePista').textContent = `${circuito.terra} · ${(pista.volta / 1000).toFixed(1).replace('.', ',')} km · ${circuito.sobre}`
     cena.montarPista(circuito)
     recomecar()
     mostrarRecordes()

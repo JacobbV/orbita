@@ -10,6 +10,8 @@ export const EM_VOLTA = {
   emVolta: { value: null as THREE.Texture | null },
   forcaEmVolta: { value: 1 },
   temEmVolta: { value: 0 },
+  /** Relógio das gotas de chuva na lataria; zero é tempo seco. */
+  gotas: { value: 0 },
 }
 
 export function criarReflexo(desenhista: THREE.WebGLRenderer) {

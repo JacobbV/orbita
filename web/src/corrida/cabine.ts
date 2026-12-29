@@ -3,7 +3,7 @@
 import { luzesDaTroca } from './painel'
 import * as THREE from 'three'
 import type { Carro } from './fisica'
-import { MARCA } from './identidade'
+import type { Marca } from './identidade'
 import { verLeve } from './sombra'
 import { textura } from './texturas'
 
@@ -15,6 +15,23 @@ const GIRO_DO_VOLANTE = 1.35
 
 /** Retrovisor: largura e altura em metros. */
 const ESPELHO = [0.25, 0.07] as const
+
+const feitos = new Map<Marca, THREE.Texture>()
+/** Nome da marca no meio do volante. */
+function noVolante(marca: Marca) {
+  let t = feitos.get(marca)
+  if (!t) {
+    t = textura(192, 44, (k) => {
+      k.fillStyle = '#9aa3b8'
+      k.font = 'italic bold 34px sans-serif'
+      k.textAlign = 'center'
+      k.textBaseline = 'middle'
+      k.fillText(marca.toUpperCase(), 96, 23, 184)
+    })
+    feitos.set(marca, t)
+  }
+  return t
+}
 
 export function criarCabine(completa: boolean) {
   const grupo = new THREE.Group()
@@ -161,16 +178,10 @@ export function criarCabine(completa: boolean) {
   }
   por(new THREE.CylinderGeometry(0.052, 0.058, 0.03, 28).rotateX(Math.PI / 2), escuro, 0, 0, 0.004, volante)
   const nome = por(
-    new THREE.PlaneGeometry(0.07, 0.024),
+    new THREE.PlaneGeometry(0.088, 0.02),
     new THREE.MeshBasicMaterial({
       transparent: true,
-      map: textura(128, 44, (k) => {
-        k.fillStyle = '#9aa3b8'
-        k.font = 'italic bold 34px sans-serif'
-        k.textAlign = 'center'
-        k.textBaseline = 'middle'
-        k.fillText(MARCA.toUpperCase(), 64, 23)
-      }),
+      map: noVolante('Orbe'),
     }),
     0, 0, -0.013, volante,
   )
@@ -220,7 +231,8 @@ export function criarCabine(completa: boolean) {
   return {
     grupo,
     /** Encaixa a cabine em um carro: o olho fica um pouco abaixo do teto dele. */
-    encaixar(teto: number) {
+    encaixar(teto: number, marca: Marca) {
+      ;(nome.material as THREE.MeshBasicMaterial).map = noVolante(marca)
       grupo.position.set(BANCO, teto - ATE_O_TETO, -0.16)
     },
     atualizar(c: Carro, girado: number) {

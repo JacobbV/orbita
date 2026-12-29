@@ -7,7 +7,7 @@ import dadosHatch from './carros/hatch.bin?url&inline'
 import { MAXIMO, PECAS, type Estrago, type Peca } from './estrago'
 import { criarFarois, profundidade } from './farois'
 import { criarFogo } from './fogo'
-import { criarAdesivos, FUNCOES, type Alturas } from './identidade'
+import { criarAdesivos, FUNCOES, type Alturas, type Marca } from './identidade'
 import type { Solta } from './pecas'
 import { EM_VOLTA } from './reflexo'
 import { criarRoda, type EstiloDaRoda } from './roda3d'
@@ -26,6 +26,8 @@ export interface Estilo {
   /** Nome do modelo e que tipo de carro é. */
   nome: string
   tipo: string
+  marca: Marca
+  classe: string
   /** Como ele anda, para o menu. */
   jeito: string
   /** Cor da imagem que deu origem ao carro. */
@@ -42,9 +44,24 @@ export interface Estilo {
   dados: string
 }
 
+/** Gotas de chuva: entortam só o verniz, como água em cima da pintura. De longe somem. */
+const GOTAS = `
+  float deLonge = length(vViewPosition);
+  if (gotas > 0.0 && deLonge < 13.0) {
+    vec3 paraCima = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
+    float emCima = smoothstep(0.55, 0.8, paraCima.y);
+    vec2 noLado = vec2(abs(vLugar.x) > 0.7 ? vLugar.z : vLugar.x, vLugar.y);
+    float agua = max(gota(vLugar.xz * 34.0, 0.0), gota(vLugar.zx * 61.0 + 3.0, 0.0) * 0.6) * emCima + gota(noLado * vec2(40.0, 28.0), 1.2) * (1.0 - emCima);
+    agua *= 0.013 * smoothstep(13.0, 6.0, deLonge);
+    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+    vec3 a = cross(py, clearcoatNormal), b = cross(clearcoatNormal, px);
+    float tamanho = dot(px, a);
+    clearcoatNormal = normalize(abs(tamanho) * clearcoatNormal - sign(tamanho) * (dFdx(agua) * a + dFdy(agua) * b));
+  }`
+
 export const ESTILOS = {
   esportivo: {
-    nome: 'Perseu', tipo: 'Esportivo', jeito: 'Equilibrado: bom em tudo.', cor: 0x0a4fd0, dados: dadosEsportivo,
+    nome: 'Perseu', marca: 'Orbe', classe: 'Estelar', tipo: 'Esportivo', jeito: 'Equilibrado: bom em tudo.', cor: 0x0a4fd0, dados: dadosEsportivo,
     alturas: { frente: 0.64, tras: 0.89, placa: 0.58, placaFrente: 0.45, nome: 0.73 },
     luzes: { farol: [0.655, 0.6, 0.18, 0.032, 0.22], freio: [0.6, 0.79, 0.19, 0.02, 0] },
     escape: [0.55, 0.31],
@@ -52,7 +69,7 @@ export const ESTILOS = {
     roda: { raios: 5, desenho: [[-0.14, -0.2, 0.026, 0.026], [0.14, 0.2, 0.026, 0.026]], cor: 0xc9ccd1, aspereza: 0.3, metal: 0.9, pinca: 0xc4161c },
   },
   gt: {
-    nome: 'Andrômeda', tipo: 'GT', jeito: 'Forte e pesado: voa na reta, freie mais cedo.', cor: 0x9c0f16, dados: dadosGt,
+    nome: 'Andrômeda', marca: 'Bravanti', classe: 'Estelar', tipo: 'GT', jeito: 'Forte e pesado: voa na reta, freie mais cedo.', cor: 0x9c0f16, dados: dadosGt,
     alturas: { frente: 0.8, tras: 0.85, placa: 0.62, placaFrente: 0.4, nome: 0.64 },
     luzes: { farol: [0.73, 0.678, 0.2, 0.03, 0.1], freio: [0.7, 0.885, 0.16, 0.022, 0] },
     escape: [0.55, 0.32],
@@ -60,7 +77,7 @@ export const ESTILOS = {
     roda: { raios: 5, desenho: [[-0.1, -0.28, 0.02, 0.013], [0.1, 0.28, 0.02, 0.013]], cor: 0x4a4c52, aspereza: 0.3, metal: 0.9, pinca: 0xe0a010 },
   },
   hatch: {
-    nome: 'Meteoro', tipo: 'Hatch', jeito: 'Leve: perde na reta, ganha na curva e na freada.', cor: 0xf0c808, dados: dadosHatch,
+    nome: 'Meteoro', marca: 'Nokari', classe: 'Cometa', tipo: 'Hatch', jeito: 'Leve: perde na reta, ganha na curva e na freada.', cor: 0xf0c808, dados: dadosHatch,
     alturas: { frente: 0.68, tras: 0.96, placa: 0.79, placaFrente: 0.48, nome: 0.68 },
     luzes: { farol: [0.65, 0.69, 0.13, 0.034, 0.1], freio: [0.62, 0.87, 0.2, 0.045, 0] },
     escape: [0.52, 0.3],
@@ -279,7 +296,18 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         }
         uniform vec3 primeira, segunda, freio, re;
         uniform float oco;
-        ${perto ? 'uniform samplerCube emVolta; uniform float forcaEmVolta, temEmVolta;' : ''}
+        ${perto ? `uniform samplerCube emVolta; uniform float forcaEmVolta, temEmVolta, gotas;
+        // Altura da água em um pedaço da lataria: cada casa tem uma gota que nasce, cresce e escorre
+        float gota(vec2 p, float corre) {
+          float coluna = sorteDe(vec2(floor(p.x), 5.0));
+          p.y += gotas * corre * (0.4 + 1.6 * coluna * coluna);
+          vec2 c = floor(p); float r = sorteDe(c), r2 = sorteDe(c + 4.7);
+          float vida = fract(gotas * 0.12 + r);
+          vec2 d = fract(p) - 0.5 - (vec2(r2, sorteDe(c + 9.1)) - 0.5) * 0.35;
+          d.y *= 1.0 - 0.35 * step(0.01, corre);
+          float raio = mix(0.12, 0.32, r2) * smoothstep(0.0, 0.08, vida) * smoothstep(1.0, 0.85, vida) * step(0.35, r);
+          return sqrt(max(0.0, 1.0 - dot(d, d) / max(raio * raio, 0.0001))) * raio;
+        }` : ''}
         ${FUNCOES}
         // Dentro da peça de luz vale de -1 a 1 nos dois sentidos; fora passa disso
         vec2 naPeca(vec2 c, vec2 m, float sobe) { float x = abs(vLugar.x) - c.x; return vec2(x, vLugar.y - c.y - x * sobe) / m; }`)
@@ -336,7 +364,7 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, 0.3, pintado), 0.85, vidro);\nmetalnessFactor = mix(metalnessFactor, 0.35, raspado);')
       .replace('#include <normal_fragment_maps>', `vec3 lisa = normal;\n${RELEVO}\nnormal = normalize(mix(normal, lisa, vidro));`)
       // O verniz acompanha o relevo da lataria
-      .replace('#include <clearcoat_normal_fragment_maps>', '#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(nonPerturbedNormal + normal);\n#endif')
+      .replace('#include <clearcoat_normal_fragment_maps>', `#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(nonPerturbedNormal + normal);\n${perto ? GOTAS : ''}\n#endif`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= max(pintado, vidro) * (1.0 - raspado);\n#endif')
       // Perto, o que está em volta aparece refletido: na pintura pelo verniz, e no vidro direto
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
@@ -379,7 +407,7 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     trocas.push({ malha, niveis: prontas })
   }
   peca(carroceria, feito.corpo, (n, perto) => materialDoCorpo(estilo, n, pintura, lanterna, luzDeRe, perto, oco, marcas))
-  const adesivos = criarAdesivos(ESTILOS[estilo].nome, feito.corpo[0]!.forma, ESTILOS[estilo].alturas)
+  const adesivos = criarAdesivos(ESTILOS[estilo].nome, ESTILOS[estilo].marca, feito.corpo[0]!.forma, ESTILOS[estilo].alturas)
   const colados = adesivos.children.map((a) => ({ a, era: a.position.clone(), peca: pecaEm(ESTILOS[estilo].pecas, a.position.x, a.position.y, a.position.z) }))
   carroceria.add(adesivos)
   carro.add(carroceria)
@@ -493,6 +521,7 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     carroceria,
     rodas,
     raio: feito.raio,
+    marca: ESTILOS[estilo].marca,
     teto: feito.corpo[0]!.forma.boundingBox!.max.y,
     calor,
     oco,

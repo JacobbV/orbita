@@ -311,7 +311,7 @@ export function fachadas() {
 
 const LETREIROS: [string, string, string][] = [
   ['ORBE MOTORES', '#22d3ee', '#04141c'], ['HOTEL COMETA', '#ff4d8d', '#1c0410'], ['CINE ECLIPSE', '#ffb020', '#1c1002'], ['PIZZA SATURNO', '#ff5a36', '#1c0703'],
-  ['CAFÉ NEBULOSA', '#b388ff', '#0f0620'], ['RÁDIO QUASAR', '#4ade80', '#04160a'], ['PNEUS PULSAR', '#ffe14d', '#1a1602'], ['ÓRBITA GP', '#7dd3fc', '#041220'],
+  ['CAFÉ NEBULOSA', '#b388ff', '#0f0620'], ['RÁDIO QUASAR', '#4ade80', '#04160a'], ['PNEUS ADERON', '#ffe14d', '#1a1602'], ['ÓRBITA GP', '#7dd3fc', '#041220'],
 ]
 export const TOTAL_DE_LETREIROS = LETREIROS.length
 /** Letreiros de néon, um embaixo do outro. Marcas inventadas. */
@@ -462,8 +462,8 @@ export function brita() {
 }
 
 const PAINEIS: [string, string, string][] = [
-  ['ÓRBITA', '#0b0e1f', '#22d3ee'], ['ORBE MOTORES', '#22d3ee', '#0b0e1f'], ['PNEUS PULSAR', '#ffd21f', '#17181b'], ['CAFÉ NEBULOSA', '#5b2a86', '#f6ead2'],
-  ['RÁDIO QUASAR', '#0f7a45', '#ffffff'], ['COMETA ÓLEOS', '#d4261c', '#ffffff'], ['SATURNO TINTAS', '#f4f1e8', '#c2410c'], ['VIA LÁCTEA', '#1746a2', '#ffffff'],
+  ['ÓRBITA', '#0b0e1f', '#22d3ee'], ['ORBE MOTORES', '#22d3ee', '#0b0e1f'], ['PNEUS ADERON', '#ffd21f', '#17181b'], ['CAFÉ NEBULOSA', '#5b2a86', '#f6ead2'],
+  ['RÁDIO QUASAR', '#0f7a45', '#ffffff'], ['COMETA ÓLEOS', '#d4261c', '#ffffff'], ['SATURNO TINTAS', '#f4f1e8', '#c2410c'], ['BRAVANTI', '#1746a2', '#ffffff'],
 ]
 export const TOTAL_DE_PAINEIS = PAINEIS.length
 /** Painéis da beira da pista, um embaixo do outro. Marcas inventadas. */

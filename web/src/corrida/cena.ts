@@ -17,7 +17,7 @@ import { criarEstouro, criarFaiscas } from './fogo'
 import { MURETA } from './pista'
 import { criarPecas } from './pecas'
 import { criarMarcas, criarNuvens } from './rastros'
-import { criarReflexo } from './reflexo'
+import { criarReflexo, EM_VOLTA } from './reflexo'
 import { criarRelevo } from './relevo'
 import { arrasto, criarDiscos, criarSuspensao, criarTremor, pisoEm } from './sentir'
 import { criarSol, SO_NA_TELA } from './sombra'
@@ -170,7 +170,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   function seguir(qual: number) {
     foco = qual
     for (const m of modelos) m.oco.value = 0
-    cabine.encaixar(modelos[qual]!.teto)
+    cabine.encaixar(modelos[qual]!.teto, modelos[qual]!.marca)
     modelos[qual]!.carroceria.add(cabine.grupo)
     rumo = null
     noPosto = -1
@@ -550,6 +550,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       chuva.malha.visible = cai
       cabine.grupo.visible = dentro
     } else reflexo.desligar()
+    EM_VOLTA.gotas.value = molhada && bonita ? 1 + ((EM_VOLTA.gotas.value + dt) % 600) : 0
     if (chuva.malha.visible) {
       const [sen, cos] = [Math.sin(c.direcao), Math.cos(c.direcao)]
       const anda = vista === 'corrida' && modo !== TV ? 1 : 0

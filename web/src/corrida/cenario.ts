@@ -468,7 +468,7 @@ export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: R
       rua.material.roughness = 1
     }
   }
-  if (tema.chuva) molhar(rua.material, espelho)
+  if (tema.chuva) molhar(rua.material, espelho, true)
   cena.add(rua)
   rua.onBeforeRender = () => {
     vento.value = (performance.now() / 1000) % 3600

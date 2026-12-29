@@ -107,7 +107,7 @@ function pneu() {
         const x = 256 + i * 512
         g.fillStyle = '#ffffff'
         g.font = 'italic 900 58px sans-serif'
-        g.fillText(i % 2 ? 'PULSAR' : 'ORBE', x, 194)
+        g.fillText(i % 2 ? 'BRASA' : 'ADERON', x, 194)
         g.fillStyle = '#e0b020'
         g.fillRect(x + 250, 164, 12, 60)
       }

@@ -97,6 +97,9 @@ export function velocidadeSegura(pista: Pista, s: number, habilidade: number) {
 }
 
 /** Nomes de todos, na ordem dos participantes. */
+/** Nome e sobrenome, para as tabelas. A chave é o nome curto, que fica guardado no campeonato. */
+export const COMPLETOS: Record<string, string> = { Lira: 'Lira Montanel', Zênite: 'Zênite Falk', Nova: 'Nova Serrat', Vega: 'Vega Marim', Órion: 'Órion Brasal' }
+
 export const NOMES = [...PILOTOS.map((p) => p.nome), 'Você']
 /** Metros antes da linha em que a classificação começa: dá para abrir a volta já embalado. */
 const EMBALO = 300

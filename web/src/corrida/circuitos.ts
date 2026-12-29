@@ -26,6 +26,8 @@ export interface Tema {
 export interface Circuito {
   id: 'serra' | 'sertao' | 'cidade' | 'litoral' | 'neblina'
   nome: string
+  /** Terra do mundo do jogo onde a pista fica. */
+  terra: string
   sobre: string
   pista: Pista
   tema: Tema
@@ -152,10 +154,11 @@ const MANHA: Tema = {
 }
 
 export const CIRCUITOS: readonly Circuito[] = [
-  { id: 'serra', nome: 'Autódromo da Serra', sobre: 'Fim de tarde, curvas em S', pista: SERRA, tema: TARDE },
+  { id: 'serra', nome: 'Autódromo da Serra', terra: 'Cedralta', sobre: 'Fim de tarde, curvas em S', pista: SERRA, tema: TARDE },
   {
     id: 'sertao',
     nome: 'Circuito do Sertão',
+    terra: 'Solbraso',
     sobre: 'Sol alto, retas longas e rápidas',
     pista: criarPista(
       arredondar([
@@ -169,6 +172,7 @@ export const CIRCUITOS: readonly Circuito[] = [
   {
     id: 'cidade',
     nome: 'Circuito da Cidade',
+    terra: 'Neonar',
     sobre: 'Noite de chuva, asfalto escorrega',
     pista: criarPista(
       arredondar([
@@ -183,6 +187,7 @@ export const CIRCUITOS: readonly Circuito[] = [
   {
     id: 'litoral',
     nome: 'Circuito do Litoral',
+    terra: 'Brisamar',
     sobre: 'Beira-mar, curvas abertas e coqueiros',
     pista: criarPista(
       arredondar([
@@ -196,6 +201,7 @@ export const CIRCUITOS: readonly Circuito[] = [
   {
     id: 'neblina',
     nome: 'Serra da Neblina',
+    terra: 'Nevoal',
     sobre: 'Manhã fechada, sobe e desce',
     pista: criarPista(
       arredondar([

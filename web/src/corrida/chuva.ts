@@ -15,7 +15,7 @@ export type Espelho = ReturnType<typeof criarEspelho>
 
 /** Desenha a cena de cabeça para baixo em uma imagem, que o asfalto usa como reflexo. */
 export function criarEspelho() {
-  const imagem = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+  const imagem = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
   const camera = new THREE.PerspectiveCamera()
   verLeve(camera)
   const matriz = new THREE.Matrix4()
@@ -69,7 +69,7 @@ export function criarEspelho() {
 }
 
 /** Deixa um material do chão molhado: mais escuro, com poças que refletem a cena. */
-export function molhar(m: THREE.MeshStandardMaterial, espelho: Espelho) {
+export function molhar(m: THREE.MeshStandardMaterial, espelho: Espelho, asfalto = false) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, espelho.uniformes)
     s.vertexShader = s.vertexShader
@@ -83,33 +83,35 @@ export function molhar(m: THREE.MeshStandardMaterial, espelho: Espelho) {
         vec2 gotas(vec2 p){
           vec2 c = floor(p); float r = sorte(c); float t = fract(relogio * 1.3 + r * 7.0);
           vec2 d = fract(p) - 0.5 - (vec2(sorte(c + 3.7), sorte(c + 9.1)) - 0.5) * 0.5;
-          float l = length(d); float anel = sin((l - t * 0.42) * 46.0) * smoothstep(0.09, 0.0, abs(l - t * 0.42)) * (1.0 - t);
+          float l = length(d); float anel = sin((l - t * 0.42) * 46.0) * smoothstep(0.09, 0.0, abs(l - t * 0.42)) * (1.0 - t) * smoothstep(0.0, 0.12, t);
           return d / max(l, 0.01) * anel; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float agua = manchas(vNoMundo.xz * vec2(0.16, 0.16)) * 0.65 + manchas(vNoMundo.xz * 0.47 + 9.0) * 0.35;
-        float poca = smoothstep(0.55, 0.66, agua);
-        diffuseColor.rgb *= mix(0.62, 0.42, poca);`)
+        float poca = smoothstep(0.5, 0.66, agua);
+        ${asfalto ? '// A água tapa os grãos: molhado fica mais liso que seco\n diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * textureLod(map, vMapUv, 7.0).rgb, mix(0.55, 0.9, poca));' : ''}
+        diffuseColor.rgb *= mix(0.6, 0.42, poca);`)
       .replace('#include <opaque_fragment>', `
         {
           float longe = length(vViewPosition);
           float raso = clamp(dot(normalize(vViewPosition), normalize(vNormal)), 0.0, 1.0);
-          float quanto = 0.07 + 0.93 * pow(1.0 - raso, 3.2);
+          float quanto = mix(0.12, 0.07, poca) + 0.9 * pow(1.0 - raso, 3.2);
           vec2 onda = (gotas(vNoMundo.xz * 2.3) + gotas(vNoMundo.xz * 3.1 + 5.0)) * poca * smoothstep(45.0, 8.0, longe);
-          float grao = manchas(vNoMundo.xz * 26.0) - 0.5;
-          vec2 uvE = vNoEspelho.xy / vNoEspelho.w + onda * 0.014 + vec2(grao * 0.012 * (1.0 - poca) * smoothstep(60.0, 6.0, longe), 0.0);
+          vec2 uvE = vNoEspelho.xy / vNoEspelho.w + onda * 0.014;
           // Asfalto áspero estica a luz para baixo; na poça, a imagem é nítida
-          float espalha = mix(0.11, 0.006, poca);
+          float espalha = mix(0.1, 0.006, poca);
           vec3 visto = vec3(0.0); float peso = 0.0;
-          for (int i = -4; i <= 4; i++) {
-            float k = float(i) / 4.0; float w = 1.0 - 0.8 * k * k;
-            visto += min(textureLod(espelho, uvE + vec2(0.0, k * espalha), mix(3.2, 0.4, poca)).rgb, vec3(6.0)) * w; peso += w;
+          for (int i = -6; i <= 6; i++) {
+            float k = float(i) / 6.0; float w = 1.0 - 0.8 * k * k;
+            // Um ponto para cada lado: sem isso a imagem borrada mostra os quadradinhos
+            vec2 abre = vec2(i % 2 == 0 ? 0.1 : -0.1, k) * espalha;
+            visto += min(textureLod(espelho, uvE + abre, mix(3.4, 0.4, poca)).rgb, vec3(6.0)) * w; peso += w;
           }
           visto /= peso;
           outgoingLight += ligado * visto * quanto * mix(1.05, 1.25, poca);
         }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'molhado'
+  m.customProgramCacheKey = () => `molhado ${asfalto}`
 }
 
 /** Riscos de chuva em uma caixa que anda com a câmera. */
@@ -193,9 +195,10 @@ export function materialDoFeixe(cor: number, forca: number) {
     fragmentShader: `
       uniform vec3 cor; varying float desce; varying vec3 vN, vV;
       void main(){
-        // Some na borda do cone, para não parecer um objeto
+        // Some na borda do cone, para não parecer um objeto. Na beira de baixo a conta passa um fio de zero:
+        // raiz de número negativo vira ponto preto, e desenhava um anel no chão
         float meio = pow(abs(dot(normalize(vN), normalize(vV))), 2.2);
-        gl_FragColor = vec4(cor * meio * pow(desce, 1.7), 1.0);
+        gl_FragColor = vec4(cor * meio * pow(max(desce, 0.0), 1.7), 1.0);
       }`,
   })
 }

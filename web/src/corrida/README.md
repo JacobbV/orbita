@@ -111,3 +111,10 @@
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
 6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). Combo 8: jeito de cada carro e chuva (em teste). Combo 9: parada nos boxes (em teste). Combo 10: borrão de movimento e lataria lisa (em teste). Combo 11: velocímetro e marcha na mão (em teste). Combo 12: peso, gráfico e estrago (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+
+## Noite de chuva, traçado e nomes (combo 13)
+- **Anéis pretos nas luzes:** a borda de baixo do feixe fazia raiz de número negativo e pintava preto. Só aparece em placa de vídeo de verdade; conferir no computador do Jacó.
+- **Asfalto molhado:** fora da poça o reflexo é borrado e liso, sem grão; o espelho ganhou suavização contra o pisca-pisca.
+- **Gotas na lataria** (`GOTAS` em `carro3d.ts`): nascem, crescem e escorrem; só no computador e de perto.
+- **Traçado** (`tracado.ts`): caminho de menor curva que cabe na pista, com velocidade segura calculada de trás para a frente. A linha guia mostra setas com cor gradual. Os adversários ainda usam a linha antiga (`linhaIdeal`), para não mudar a dificuldade.
+- **Mundo Órbita GP** (nomes aprovados em 29/12): Orbe (Perseu), Bravanti (Andrômeda), Nokari (Meteoro); pneus Aderon; classes Estelar e Cometa; cada pista tem sua terra; pilotos com sobrenome nas tabelas.
