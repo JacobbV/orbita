@@ -60,10 +60,17 @@
 - Disco de freio vermelho depois de freada forte (`criarDiscos` em `sentir.ts`). Faísca na mureta e entre carros, e fogo no escapamento ao trocar de marcha ou tirar o pé, em `fogo.ts`.
 - Nada disso muda a direção.
 
+## Replay e modo foto (combo 6)
+- A corrida é gravada enquanto acontece (`replay.ts`): 30 vezes por segundo, só na memória, até 6 segundos depois da chegada. Sair da página apaga. A classificação não é gravada.
+- "Ver o replay" na chegada e "Replay" na pausa. Câmeras de TV na beira da pista (`tv.ts`) e as sete do jogo, em qualquer um dos seis carros, em três velocidades. "Próximo lance" pula para ultrapassagens e batidas, marcadas na linha do tempo.
+- Teclas do replay: Espaço toca ou para, setas pulam 5 segundos, V velocidade, C câmera, N carro, L próximo lance, F foto, Esc sai.
+- Modo foto, na pausa ou no replay: arrastar gira, a rodinha aproxima, W A S D anda, Q e E mudam a altura, H esconde o painel. Lente, inclinação e, no computador, fundo desfocado (soma de 48 imagens da cena parada). A foto sai em JPEG com 2560 pixels no lado maior.
+- Nada disso muda a direção.
+
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
 2. Direção (aprovada; não mexer sem pedir).
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente, Roda e Dentro.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.

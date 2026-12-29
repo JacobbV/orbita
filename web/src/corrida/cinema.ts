@@ -1,5 +1,6 @@
 // Acabamento de cinema, só no computador: clarão em volta das luzes fortes e cor própria de cada pista.
 import * as THREE from 'three'
+import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
@@ -14,6 +15,35 @@ export interface Filme {
   luzes: [number, number, number]
   contraste: number
   saturacao: number
+}
+
+/** Soma várias imagens da mesma cena parada: é assim que o modo foto desfoca o fundo como uma lente de verdade. */
+class Media extends Pass {
+  quantas = 0
+  private soma = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })
+  private copia = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false })
+  private folha = new FullScreenQuad(this.copia)
+  constructor() {
+    super()
+    this.enabled = false
+  }
+  override setSize(l: number, a: number) {
+    this.soma.setSize(l, a)
+    this.quantas = 0
+  }
+  override render(d: THREE.WebGLRenderer, escreve: THREE.WebGLRenderTarget, le: THREE.WebGLRenderTarget) {
+    const limpa = d.autoClear
+    d.autoClear = false
+    this.copia.map = le.texture
+    this.copia.opacity = 1 / ++this.quantas
+    d.setRenderTarget(this.soma)
+    this.folha.render(d)
+    this.copia.map = this.soma.texture
+    this.copia.opacity = 1
+    d.setRenderTarget(escreve)
+    this.folha.render(d)
+    d.autoClear = limpa
+  }
 }
 
 export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, camera: THREE.Camera) {
@@ -46,6 +76,8 @@ export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, 
       }`,
   })
   fila.addPass(new RenderPass(cena, camera))
+  const media = new Media()
+  fila.addPass(media)
   fila.addPass(clarao)
   fila.addPass(new OutputPass())
   fila.addPass(filme)
@@ -62,7 +94,10 @@ export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, 
       fila.setPixelRatio(desenhista.getPixelRatio())
       fila.setSize(l, a)
     },
-    desenhar() {
+    /** `amostra`: 0 começa uma foto nova; `null` é o jogo normal, sem somar. */
+    desenhar(amostra: number | null = null) {
+      media.enabled = amostra !== null
+      if (!amostra) media.quantas = 0
       filme.uniforms['relogio']!.value = (performance.now() / 40) % 997
       fila.render()
     },

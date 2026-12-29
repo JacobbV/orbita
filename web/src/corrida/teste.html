@@ -45,7 +45,7 @@ button:disabled{opacity:.35;cursor:default}
 @media (orientation:portrait){.toque #painel{top:134px;left:50%}#botoes{flex-direction:column}.toque #mapa{top:auto;right:auto;left:10px;top:176px}}
 .tela{position:fixed;display:none;flex-direction:column;gap:10px;background:#0b0e1fe6;border-radius:16px;padding:18px;max-height:calc(100dvh - 20px);overflow-y:auto;touch-action:pan-y}
 [data-tela=menu] #menu,[data-tela=pausa] #pausa,[data-tela=fim] #fim{display:flex}
-body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal),:is([data-tela=menu],[data-tela=fim]) :is(#topo,#mapa){display:none!important}
+body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal),:is([data-tela=menu],[data-tela=fim],[data-tela=replay],[data-tela=foto]) :is(#topo,#mapa){display:none!important}
 #menu,#fim{width:min(400px,46vw);top:50%;transform:translateY(-50%)}
 #menu{left:max(14px,env(safe-area-inset-left))}
 #fim{right:max(14px,env(safe-area-inset-right))}
@@ -86,6 +86,31 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 .dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (max-height:480px){.tela{gap:6px;padding:12px}.tela h1{font-size:26px}.tela .forte{min-height:44px}#menu>p{display:none}.tela td{padding:1px 8px}.linha b{font-size:15px}}
 @media (orientation:portrait){#menu,#fim{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;max-height:66dvh}}
+[hidden]{display:none!important}
+#replay,#foto{position:fixed;display:none;background:#0b0e1fd9;border-radius:14px;padding:12px}
+[data-tela=replay] #replay{display:block}
+[data-tela=foto]:not(.limpa) #foto{display:flex}
+#replay{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(980px,calc(100vw - 20px));transition:opacity .4s}
+.quieto #replay{opacity:0}
+.quieto{cursor:none}
+#replay .botoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.toque #replay .botoes{gap:5px}.toque #replay button{padding:0 7px;font-size:12px}.toque #replay #tocar{min-width:62px}
+#replay #tocar{background:#22d3ee;color:#0b0e1f;border:0;font-weight:700;min-width:92px}
+#momento{margin-left:auto;color:#b4bad8;font-size:14px}
+.trilho{position:relative;margin-bottom:8px}
+input[type=range]{width:100%;height:30px;accent-color:#22d3ee;cursor:pointer;touch-action:none;display:block}
+#lances{position:absolute;left:8px;right:8px;top:0;height:7px;pointer-events:none}
+#lances i{position:absolute;width:4px;height:7px;margin-left:-2px;border-radius:1px;background:#4ade80}
+#lances .perdeu{background:#f87171}#lances .batida{background:#fbbf24}
+#foto{right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(270px,70vw);flex-direction:column;gap:8px;max-height:calc(100dvh - 20px);overflow-y:auto}
+#foto label{display:block;font-size:14px}
+#foto small{color:#b4bad8;font-size:13px}
+#foto #guardarFoto{background:#22d3ee;color:#0b0e1f;border:0;font-weight:700}
+#avisoDaFoto{min-height:20px;font-size:14px;color:#4ade80}
+.toque .soMouse{display:none!important}
+[data-tela=foto] #pista{cursor:move}
+#revelada{position:fixed;inset:0;background:#0b0e1ff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:3}
+#revelada img{max-width:100%;max-height:76dvh;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+@media (max-height:480px){#replay{padding:8px}#replay button{min-height:38px}#foto{gap:4px;padding:8px}#foto button{min-height:38px}}
 #falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
 #falha[hidden]{display:none}
 .pares{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.pares button{margin:0;width:100%}
@@ -109,14 +134,17 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 <div class="linha"><small>Câmera (C)</small><button id="cameraAntes" aria-label="Câmera: anterior">‹</button><b id="nomeDaCamera"></b><button id="cameraDepois" aria-label="Câmera: próxima">›</button></div>
 <button class="forte" id="largar">Correr</button>
 <details><summary>Suas melhores corridas</summary><ul id="listaRecordes"></ul></details></div>
-<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><button id="recomecar">Recomeçar a corrida</button><div class="pares"><button id="somMenu">Som: sim</button><button id="motorReal">Motor: gravado</button><button id="imagem">Imagem: completa</button><button id="telacheia">Tela cheia</button></div><button id="sair">Voltar ao menu</button></div>
+<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><div class="pares"><button id="replayNaPausa">Replay</button><button id="fotoNaPausa">Modo foto</button></div><button id="recomecar">Recomeçar a corrida</button><div class="pares"><button id="somMenu">Som: sim</button><button id="motorReal">Motor: gravado</button><button id="imagem">Imagem: completa</button><button id="telacheia">Tela cheia</button></div><button id="sair">Voltar ao menu</button></div>
 <div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small id="nomeDoTempo">Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
 <table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p id="melhorar"><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
-<button class="forte" id="denovo">Correr de novo</button><button id="trocar">Voltar ao menu</button></div>
+<button class="forte" id="denovo">Correr de novo</button><button id="verReplay">Ver o replay</button><button id="trocar">Voltar ao menu</button></div>
+<div id="replay"><div class="trilho"><div id="lances"></div><input type="range" id="linhaDoTempo" min="0" step="0.05" aria-label="Momento da corrida"></div><div class="botoes"><button id="tocar">Pausar</button><button id="voltar5">− 5 s</button><button id="pular5">+ 5 s</button><button id="ritmo">Velocidade</button><button id="proximoLance">Próximo lance</button><button id="cameraDoReplay">Câmera</button><button id="carroDoReplay">Carro</button><button id="fotoNoReplay">Foto</button><button id="sairDoReplay">Sair</button><span id="momento"></span></div></div>
+<div id="foto"><b>Modo foto</b><small>Arraste para girar.<span class="soMouse"> Rodinha aproxima, W A S D anda, Q e E mudam a altura.</span></small><label>Aproximar a lente<input type="range" id="lente" min="15" max="80" step="1"></label><label>Inclinar<input type="range" id="inclina" min="-30" max="30" step="1"></label><label class="soMouse">Desfocar o fundo<input type="range" id="desfoque" min="0" max="100" step="1"></label><button id="guardarFoto">Guardar a foto</button><button id="limparTela">Esconder painel<span class="soMouse"> (H)</span></button><button id="sairDaFoto">Voltar</button><div id="avisoDaFoto" role="status"></div></div>
+<div id="revelada" hidden><img alt="Sua foto"><p>Para salvar: botão direito na imagem, ou segure o dedo nela.</p><button id="fecharRevelada">Fechar</button></div>
 <div id="dicaGiro">Arraste para girar o carro</div>
 <div id="contagem"></div>
 <div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div><div id="pneus"><small>Pneus</small><i><u></u></i></div></div>
-<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> ou <b>1 a 7</b> câmera · <b>M</b> som · <b>R</b> recomeça · <b>P</b> pausa</div>
+<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> ou <b>1 a 7</b> câmera · <b>M</b> som · <b>R</b> recomeça · <b>P</b> pausa, replay e foto</div>
 <svg id="volante" viewBox="0 0 150 150" aria-label="Volante"><circle cx="75" cy="75" r="64" fill="#0b0e1f73" stroke="#e5e7f5" stroke-width="13"/><path d="M14 72H136M75 78V136" stroke="#e5e7f5" stroke-width="12"/><circle cx="75" cy="76" r="20" fill="#22d3ee"/><path d="M69 11H81" stroke="#22d3ee" stroke-width="13"/></svg>
 <div class="pedal" id="frear">Freio</div>
 <div class="pedal" id="acelerar">Acelerar</div>

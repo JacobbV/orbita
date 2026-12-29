@@ -287,9 +287,12 @@ export function criarCorrida(
     )
 
   /** Depois da chegada do jogador, corre de uma vez o que falta para todos terem tempo. */
-  function terminar() {
+  function terminar(aCadaPasso?: () => void) {
     const limite = estado.tempo + 240
-    while (participantes.some((p) => p.chegada === null) && estado.tempo < limite) avancar(SOLTO, 1 / 60)
+    while (participantes.some((p) => p.chegada === null) && estado.tempo < limite) {
+      avancar(SOLTO, 1 / 60)
+      aCadaPasso?.()
+    }
   }
 
   return { participantes, jogador, estado, classificando, avancar, terminar, classificacao }

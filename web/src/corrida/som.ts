@@ -35,6 +35,8 @@ export interface Ouvido {
   dentro: boolean
   /** Força do vácuo (0 a 1). */
   vacuo: number
+  /** Replay com câmera de fora: como o carro seguido chega ao ouvido. Sem isso, o ouvido vai no carro. */
+  deFora?: { distancia: number; lado: number; chegando: number } | undefined
   /** O adversário mais perto de cada modelo. */
   outros: Outro[]
 }
@@ -236,8 +238,9 @@ export function criarSom(ctx: BaseAudioContext) {
       const t = ctx.currentTime
       const rapido = limitar(Math.abs(k.u) / 60, 0, 1)
       const m = MOTORES[k.estilo]
+      const proximo = k.deFora ? 1 / (1 + (k.deFora.distancia / 9) ** 2) : 1
       for (const [chave, p] of prontos) if (chave.startsWith('eu') && chave !== nome('eu', k.estilo)) p.tocar(900, 0, 0, 0)
-      ouvir('eu', k.estilo).tocar(k.rpm, k.forca, 0.95, 0)
+      ouvir('eu', k.estilo).tocar(k.rpm, k.forca, 0.95 * proximo, k.deFora?.lado ?? 0, k.deFora?.chegando ?? 0)
       const perto = new Set<string>()
       for (const o of k.outros) {
         perto.add(nome('outro', o.estilo))
@@ -250,7 +253,7 @@ export function criarSom(ctx: BaseAudioContext) {
       // Turbina: enche com o pé embaixo e solta o ar quando ele sai
       pressao += (k.forca * giro - pressao) * 0.05
       assobio.frequency.setTargetAtTime(2600 + pressao * 5200, t, 0.05)
-      doAssobio.gain.setTargetAtTime(m.turbina * pressao ** 2 * 0.035, t, 0.05)
+      doAssobio.gain.setTargetAtTime(m.turbina * pressao ** 2 * 0.035 * proximo, t, 0.05)
       const tirou = forcaAntes > 0.6 && k.forca < 0.3
       if (tirou && pressao > 0.3 && m.turbina > 0) {
         sopro('bandpass', 3800, 1.2, 0.5 * pressao, 0.28, t, 1500)
@@ -266,14 +269,14 @@ export function criarSom(ctx: BaseAudioContext) {
       forcaAntes = k.forca
       trocavaAntes = k.trocando
       vento.filtro.frequency.setTargetAtTime(350 + rapido * 900, t, 0.1)
-      vento.volume.gain.setTargetAtTime(rapido ** 2 * (0.3 + 0.35 * k.vacuo), t, 0.1)
-      const canto = k.naGrama ? 0 : k.derrapando ? 1.6 : k.freando && Math.abs(k.u) > 14 ? 0.45 : 0
+      vento.volume.gain.setTargetAtTime((k.deFora ? 0.02 : rapido ** 2 * (0.3 + 0.35 * k.vacuo)), t, 0.1)
+      const canto = proximo * (k.naGrama ? 0 : k.derrapando ? 1.6 : k.freando && Math.abs(k.u) > 14 ? 0.45 : 0)
       pneu.filtro.frequency.setTargetAtTime(820 + rapido * 320, t, 0.08)
       pneu.volume.gain.setTargetAtTime(canto, t, 0.06)
       pneuAgudo.volume.gain.setTargetAtTime(canto * 0.5, t, 0.06)
-      terra.volume.gain.setTargetAtTime(k.naGrama ? 0.9 * limitar(Math.abs(k.u) / 15, 0, 1) : 0, t, 0.05)
+      terra.volume.gain.setTargetAtTime(k.naGrama ? 0.9 * proximo * limitar(Math.abs(k.u) / 15, 0, 1) : 0, t, 0.05)
       chuva.volume.gain.setTargetAtTime(k.chovendo ? 0.05 + rapido * 0.05 : 0, t, 0.3)
-      metal.volume.gain.setTargetAtTime(k.raspando ? 0.35 * limitar(Math.abs(k.u) / 20, 0, 1) : 0, t, 0.03)
+      metal.volume.gain.setTargetAtTime(k.raspando ? 0.35 * proximo * limitar(Math.abs(k.u) / 20, 0, 1) : 0, t, 0.03)
     },
     /** Batida: um baque grave e o estalo da lata. `forca` em m/s. */
     bater(forca: number) {

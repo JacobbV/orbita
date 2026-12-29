@@ -383,10 +383,13 @@ function iluminar(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
 }
 
 function placa(largura: number, altura: number, pintar: (g: CanvasRenderingContext2D) => void) {
-  return new THREE.Mesh(
-    new THREE.PlaneGeometry(largura, altura),
-    new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: textura(256, 128, pintar) }),
-  )
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: textura(256, 128, pintar) })
+  // Por trás é chapa lisa, e não o desenho ao contrário
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.19, 0.2, 0.21);')
+  }
+  m.customProgramCacheKey = () => 'placa'
+  return new THREE.Mesh(new THREE.PlaneGeometry(largura, altura), m)
 }
 
 /** Começo de cada curva de verdade (raio menor que 200 m depois de um trecho mais aberto). */

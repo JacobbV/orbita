@@ -1,14 +1,16 @@
 // Página de teste da corrida: controles, painel e laço do jogo.
 import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabela } from './campeonato'
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
-import { CAMERAS, criarCena, DENTRO } from './cena'
+import { CAMERAS, criarCena, DENTRO, TV } from './cena'
 import { comecosDeCurva } from './cenario'
 import { CIRCUITOS } from './circuitos'
 import { criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import type { Comandos } from './fisica'
+import { guardarFoto } from './guardarFoto'
 import { LARGURA, MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
+import { criarGravacao } from './replay'
 import { criarSom, type Outro, type Som } from './som'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -43,6 +45,16 @@ const MODOS = [
 ] as const
 const CAMPEONATO = 2
 
+/** Câmeras do replay: a de TV primeiro. */
+const CAMERAS_DO_REPLAY = [{ nome: 'TV', qual: TV }, ...CAMERAS.map((nome, qual) => ({ nome, qual }))]
+const RITMOS = [
+  { nome: 'normal', vezes: 1 },
+  { nome: 'lenta', vezes: 0.4 },
+  { nome: 'bem lenta', vezes: 0.15 },
+] as const
+/** Segundos gravados depois da chegada. */
+const DEPOIS_DA_CHEGADA = 6
+
 const hexa = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 
 function iniciar() {
@@ -52,12 +64,16 @@ function iniciar() {
   const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
-  let tela: 'menu' | 'corrida' | 'pausa' | 'fim' = 'menu'
+  let tela: 'menu' | 'corrida' | 'pausa' | 'fim' | 'replay' | 'foto' = 'menu'
   /** O que aconteceu na corrida do jogador, para a tela de chegada. */
   let diario = novoDiario()
   let circuito = CIRCUITOS[0]!
   let curvas: number[] = []
   let corrida = criarCorrida(circuito.pista)
+  let gravacao = criarGravacao(corrida.participantes.length)
+  const rep = { t: 0, tocando: true, ritmo: 0, camera: 0, foco: 0, origem: 'fim' as 'fim' | 'pausa', lista: corrida.participantes }
+  /** Tela de onde o modo foto foi aberto. */
+  let antesDaFoto: 'pausa' | 'replay' = 'pausa'
   /** Ordem da largada que saiu da classificação. */
   let grade: string[] | undefined
   /** O que a tela de chegada mostra. */
@@ -83,6 +99,7 @@ function iniciar() {
   function recomecar() {
     diario = novoDiario()
     corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: escolha.modo > 0 && !grade && tela !== 'menu' })
+    gravacao = criarGravacao(corrida.participantes.length)
     volante = 0
     voltas.recomecar()
     cena.recomecar()
@@ -177,6 +194,117 @@ function iniciar() {
       comecar()
     } else comecar()
   }
+  function registrar() {
+    const { jogador, estado, participantes } = corrida
+    if (corrida.classificando || estado.tempo <= 0) return
+    if (jogador.chegada !== null && estado.tempo - jogador.chegada > DEPOIS_DA_CHEGADA) return
+    gravacao.gravar(estado.tempo, participantes, corrida.classificacao().indexOf(jogador) + 1)
+  }
+
+  function abrirReplay(origem: typeof rep.origem) {
+    if (gravacao.fim() < 1) return
+    Object.assign(rep, { t: 0, tocando: true, ritmo: 0, foco: corrida.participantes.length - 1, origem, lista: gravacao.bonecos(corrida.participantes) })
+    const linha = el<HTMLInputElement>('linhaDoTempo')
+    linha.max = String(gravacao.fim())
+    el('lances').replaceChildren(
+      ...gravacao.lances.map((l) => {
+        const i = document.createElement('i')
+        i.className = l.tipo
+        i.style.left = `${(l.t / gravacao.fim()) * 100}%`
+        return i
+      }),
+    )
+    el('proximoLance').hidden = gravacao.lances.length === 0
+    abrir('replay')
+    filmarCom(0)
+    seguirCarro(rep.foco)
+    irPara(0)
+  }
+  function filmarCom(camera: number) {
+    rep.camera = camera
+    cena.usarCamera(CAMERAS_DO_REPLAY[camera]!.qual)
+    mostrarReplay()
+  }
+  function seguirCarro(qual: number) {
+    rep.foco = qual
+    cena.seguir(qual)
+    mostrarReplay()
+  }
+  /** Pula para outro momento: some com fumaça e marcas do momento antigo. */
+  function irPara(t: number) {
+    rep.t = limitar(t, 0, gravacao.fim())
+    gravacao.ler(rep.t, rep.lista)
+    cena.recomecar()
+  }
+  function tocarOuParar() {
+    // No fim, tocar de novo volta ao começo
+    if (!rep.tocando && rep.t >= gravacao.fim()) irPara(0)
+    rep.tocando = !rep.tocando
+    mostrarReplay()
+  }
+  function proximoLance() {
+    // Começa três segundos antes, para dar tempo de ver acontecer
+    const l = gravacao.lances.find((x) => x.t - 3 > rep.t + 0.5) ?? gravacao.lances[0]
+    if (!l) return
+    irPara(l.t - 3)
+    rep.tocando = true
+    mostrarReplay()
+  }
+  function mostrarReplay() {
+    el('tocar').textContent = rep.tocando ? 'Pausar' : 'Tocar'
+    el('ritmo').textContent = `Velocidade: ${RITMOS[rep.ritmo]!.nome}`
+    el('cameraDoReplay').textContent = `Câmera: ${CAMERAS_DO_REPLAY[rep.camera]!.nome}`
+    el('carroDoReplay').textContent = `Carro: ${rep.lista[rep.foco]!.nome}`
+  }
+  function sairDoReplay() {
+    cena.seguir(corrida.participantes.length - 1)
+    cena.recomecar()
+    usarCamera(escolha.camera)
+    abrir(rep.origem)
+  }
+
+  function abrirFoto() {
+    if (tela !== 'pausa' && tela !== 'replay') return
+    antesDaFoto = tela
+    rep.tocando = false
+    cena.prepararFoto()
+    for (const id of ['lente', 'inclina', 'desfoque'] as const) el<HTMLInputElement>(id).value = String({ lente: 55, inclina: 0, desfoque: 0 }[id])
+    el('avisoDaFoto').textContent = ''
+    abrir('foto')
+  }
+  function sairDaFoto() {
+    document.body.classList.remove('limpa')
+    el('revelada').hidden = true
+    abrir(antesDaFoto)
+    if (antesDaFoto === 'replay') mostrarReplay()
+  }
+  async function tirarFoto() {
+    el('avisoDaFoto').textContent = 'Revelando a foto…'
+    el<HTMLButtonElement>('guardarFoto').disabled = true
+    // Deixa o aviso aparecer antes do trabalho pesado
+    await new Promise((ok) => setTimeout(ok, 60))
+    const foto = await cena.fotografar()
+    const fim = foto && (await guardarFoto(foto, `gp-orbita-${circuito.id}-${Date.now() % 1e6}.jpg`))
+    el<HTMLButtonElement>('guardarFoto').disabled = false
+    el('avisoDaFoto').textContent = fim === 'guardada' ? 'Foto guardada.' : fim === 'mostrar' ? '' : 'A foto não foi guardada.'
+    if (fim !== 'mostrar' || !foto) return
+    const imagem = el('revelada').querySelector('img')!
+    URL.revokeObjectURL(imagem.src)
+    imagem.src = URL.createObjectURL(foto)
+    el('revelada').hidden = false
+  }
+  /** Teclas do modo foto: andam com o alvo da câmera pelo chão e para cima. */
+  function moverFoto(dt: number) {
+    const tem = (...c: string[]) => (c.some((t) => teclas.has(t)) ? 1 : 0)
+    const f = cena.foto
+    const [frente, lado, sobe] = [tem('KeyW', 'ArrowUp') - tem('KeyS', 'ArrowDown'), tem('KeyD', 'ArrowRight') - tem('KeyA', 'ArrowLeft'), tem('KeyE') - tem('KeyQ')]
+    if (!frente && !lado && !sobe) return
+    const passo = dt * 2.5
+    f.x = limitar(f.x + (-Math.sin(f.giro) * frente + Math.cos(f.giro) * lado) * passo, -12, 12)
+    f.z = limitar(f.z + (-Math.cos(f.giro) * frente - Math.sin(f.giro) * lado) * passo, -12, 12)
+    f.y = limitar(f.y + sobe * passo, -0.5, 6)
+  }
+
   function pausar() {
     if (tela === 'corrida') abrir('pausa')
     else if (tela === 'pausa') abrir('corrida')
@@ -200,6 +328,7 @@ function iniciar() {
     parte = qual
     document.body.dataset['parte'] = qual
     el('resultado').textContent = titulo
+    el('verReplay').hidden = qual !== 'corrida' || gravacao.fim() < 1
     el('denovo').textContent = botao
     if (tela !== 'fim') abrir('fim')
     el('fim').scrollTop = 0
@@ -228,7 +357,7 @@ function iniciar() {
   function chegar(total: number) {
     const campeonato = escolha.modo === CAMPEONATO ? emAndamento() : null
     // Os pontos do campeonato dependem de todos chegarem
-    if (campeonato) corrida.terminar()
+    if (campeonato) corrida.terminar(registrar)
     const lugar = corrida.classificacao().indexOf(corrida.jogador) + 1
     const { desgaste } = corrida.jogador.carro
     diario.voltas.push(total - diario.voltas.reduce((a, b) => a + b, 0))
@@ -314,6 +443,29 @@ function iniciar() {
     mostrarModo()
   })
   for (const id of ['trocar', 'sair']) el(id).addEventListener('click', irParaMenu)
+  el('verReplay').addEventListener('click', () => abrirReplay('fim'))
+  el('replayNaPausa').addEventListener('click', () => abrirReplay('pausa'))
+  el('fotoNaPausa').addEventListener('click', abrirFoto)
+  el('tocar').addEventListener('click', tocarOuParar)
+  el('voltar5').addEventListener('click', () => irPara(rep.t - 5))
+  el('pular5').addEventListener('click', () => irPara(rep.t + 5))
+  el('ritmo').addEventListener('click', () => {
+    rep.ritmo = (rep.ritmo + 1) % RITMOS.length
+    mostrarReplay()
+  })
+  el('proximoLance').addEventListener('click', proximoLance)
+  el('cameraDoReplay').addEventListener('click', () => filmarCom((rep.camera + 1) % CAMERAS_DO_REPLAY.length))
+  el('carroDoReplay').addEventListener('click', () => seguirCarro((rep.foco + 1) % rep.lista.length))
+  el('fotoNoReplay').addEventListener('click', abrirFoto)
+  el('sairDoReplay').addEventListener('click', sairDoReplay)
+  el('linhaDoTempo').addEventListener('input', () => irPara(Number(el<HTMLInputElement>('linhaDoTempo').value)))
+  el('lente').addEventListener('input', () => (cena.foto.lente = 95 - Number(el<HTMLInputElement>('lente').value)))
+  el('inclina').addEventListener('input', () => (cena.foto.inclina = (Number(el<HTMLInputElement>('inclina').value) * Math.PI) / 180))
+  el('desfoque').addEventListener('input', () => (cena.foto.desfoque = Number(el<HTMLInputElement>('desfoque').value) / 100))
+  el('guardarFoto').addEventListener('click', () => void tirarFoto())
+  el('limparTela').addEventListener('click', () => document.body.classList.add('limpa'))
+  el('sairDaFoto').addEventListener('click', sairDaFoto)
+  el('fecharRevelada').addEventListener('click', () => (el('revelada').hidden = true))
   for (const id of ['pausar', 'continuar']) el(id).addEventListener('click', pausar)
   mostrarEscolha()
   escolherPista()
@@ -376,31 +528,50 @@ function iniciar() {
     mostrarImagem()
   })
   mostrarImagem()
+  const estiloDe = (i: number) => DELES[i]?.estilo ?? estilos[escolha.estilo]!
   let contou = 0
   let ultimaBatida = 0
 
-  function tocar(naGrama: boolean) {
+  let olhoAntes: { x: number; z: number } | null = null
+  function tocar(naGrama: boolean, participantes: typeof corrida.participantes, foco: number, dt: number) {
     if (!som) return
-    const { jogador, participantes, estado } = corrida
+    const { estado } = corrida
+    const noReplay = tela === 'replay'
+    const jogador = participantes[foco]!
     const c = jogador.carro
-    som.volume(mudo || tela === 'menu' || tela === 'pausa' ? 0 : tela === 'fim' ? 0.35 : 0.8)
+    som.volume(mudo || tela === 'menu' || tela === 'pausa' || tela === 'foto' || (noReplay && !rep.tocando) ? 0 : tela === 'fim' ? 0.35 : 0.8)
+    // Câmera de TV: quem ouve está parado na beira da pista
+    const olho = noReplay && CAMERAS_DO_REPLAY[rep.camera]!.qual === TV ? cena.ouvinte() : null
+    let deFora: { distancia: number; lado: number; chegando: number } | undefined
+    let paraOnde = c.direcao
+    if (olho) {
+      const [dx, dz] = [c.x - olho.x, c.z - olho.z]
+      const d = Math.max(1, Math.hypot(dx, dz))
+      paraOnde = Math.atan2(dx, dz)
+      const [vx, vz] = [c.u * Math.sin(c.direcao), c.u * Math.cos(c.direcao)]
+      deFora = { distancia: d / 3, lado: 0, chegando: -((vx * dx + vz * dz) / d) * RITMOS[rep.ritmo]!.vezes }
+      // Trocou de câmera: a pancada de tom seria só do corte
+      if (olhoAntes && Math.hypot(olhoAntes.x - olho.x, olhoAntes.z - olho.z) > 1) deFora.chegando = 0
+      olhoAntes = { x: olho.x, z: olho.z }
+    } else olhoAntes = null
     const outros = new Map<NomeDoEstilo, Outro>()
     for (const [i, p] of participantes.entries()) {
       if (p === jogador || corrida.classificando) continue
-      const dx = p.carro.x - c.x
-      const dz = p.carro.z - c.z
-      const distancia = Math.hypot(dx, dz)
-      const { estilo } = DELES[i]!
+      const dx = p.carro.x - (olho ?? c).x
+      const dz = p.carro.z - (olho ?? c).z
+      const distancia = Math.hypot(dx, dz) / (olho ? 3 : 1)
+      const estilo = estiloDe(i)
       if ((outros.get(estilo)?.distancia ?? 90) < distancia) continue
       const o = p.carro
-      const [vx, vz] = [o.u * Math.sin(o.direcao) - c.u * Math.sin(c.direcao), o.u * Math.cos(o.direcao) - c.u * Math.cos(c.direcao)]
+      const meu = olho ? 0 : c.u
+      const [vx, vz] = [o.u * Math.sin(o.direcao) - meu * Math.sin(c.direcao), o.u * Math.cos(o.direcao) - meu * Math.cos(c.direcao)]
       outros.set(estilo, {
         estilo,
         distancia,
-        lado: (dz * Math.sin(c.direcao) - dx * Math.cos(c.direcao)) / Math.max(distancia, 4),
+        lado: (dz * Math.sin(paraOnde) - dx * Math.cos(paraOnde)) / Math.max(Math.hypot(dx, dz), 4),
         rpm: estado.contagem > 0 ? 1100 : o.rpm,
         forca: o.troca > 0 ? 0.1 : p.comandos.acelerador,
-        chegando: -(vx * dx + vz * dz) / Math.max(distancia, 1),
+        chegando: -(vx * dx + vz * dz) / Math.max(Math.hypot(dx, dz), 1),
       })
     }
     const k = jogador.comandos
@@ -416,18 +587,21 @@ function iniciar() {
       naGrama,
       chovendo: circuito.tema.chuva,
       raspando: Math.abs(jogador.lado) > MURETA - 0.1,
-      estilo: estilos[escolha.estilo]!,
+      estilo: estiloDe(foco),
+      deFora,
       trocando: c.troca > 0,
       vacuo: c.vacuo,
-      dentro: escolha.camera === DENTRO,
+      // Câmera lenta também abafa o som
+      dentro: noReplay ? CAMERAS_DO_REPLAY[rep.camera]!.qual === DENTRO || rep.ritmo > 0 : escolha.camera === DENTRO,
       outros: [...outros.values()],
     })
-    if (tela !== 'corrida') return
+    if (tela !== 'corrida' && !(noReplay && rep.tocando && dt > 0 && !olho)) return
     const agora = performance.now()
     if (jogador.impacto > 0.8 && agora - ultimaBatida > 180) {
       som.bater(jogador.impacto)
       ultimaBatida = agora
     }
+    if (noReplay) return
     const conta = Math.ceil(estado.contagem)
     if (conta !== contou) som.bipe(conta === 0)
     contou = conta
@@ -436,14 +610,30 @@ function iniciar() {
   // Arrastar com o mouse ou o dedo gira o carro; a rodinha aproxima
   const pista = el('pista')
   pista.addEventListener('pointerdown', (e) => {
-    if (tela === 'menu' || tela === 'fim') pista.setPointerCapture(e.pointerId)
+    if (document.body.classList.contains('limpa')) document.body.classList.remove('limpa')
+    if (tela === 'menu' || tela === 'fim' || tela === 'foto') pista.setPointerCapture(e.pointerId)
   })
   pista.addEventListener('pointermove', (e) => {
-    if (e.isPrimary && pista.hasPointerCapture(e.pointerId)) cena.girar(e.movementX, e.movementY)
+    if (!e.isPrimary || !pista.hasPointerCapture(e.pointerId)) return
+    if (tela !== 'foto') return cena.girar(e.movementX, e.movementY)
+    cena.foto.giro -= e.movementX * 0.006
+    cena.foto.altura = limitar(cena.foto.altura + e.movementY * 0.005, -0.15, 1.5)
   })
   pista.addEventListener('wheel', (e) => {
     if (tela === 'menu' || tela === 'fim') cena.aproximar(e.deltaY)
+    else if (tela === 'foto') cena.foto.longe = limitar(cena.foto.longe * Math.exp(e.deltaY * 0.001), 1.6, 40)
   }, { passive: true })
+
+  // No replay, os controles somem depois de três segundos sem mexer
+  let sossego = 0
+  for (const tipo of ['pointermove', 'pointerdown', 'keydown'] as const)
+    window.addEventListener(tipo, () => {
+      clearTimeout(sossego)
+      document.body.classList.remove('quieto')
+      sossego = window.setTimeout(() => {
+        if (tela === 'replay' && rep.tocando) document.body.classList.add('quieto')
+      }, 3000)
+    })
 
   el('camera').addEventListener('click', () => usarCamera((escolha.camera + 1) % CAMERAS.length))
 
@@ -452,6 +642,32 @@ function iniciar() {
   const codigo = (e: KeyboardEvent) => e.code || (e.key.length === 1 && e.key !== ' ' ? `Key${e.key.toUpperCase()}` : e.key === ' ' ? 'Space' : e.key)
   window.addEventListener('keydown', (e) => {
     const tecla = codigo(e)
+    if (tela === 'foto') {
+      if (tecla === 'Escape') {
+        if (document.body.classList.contains('limpa')) document.body.classList.remove('limpa')
+        else sairDaFoto()
+      } else if (tecla === 'KeyH') document.body.classList.toggle('limpa')
+      else teclas.add(tecla)
+      return
+    }
+    if (tela === 'replay') {
+      const acoes: Record<string, () => void> = {
+        Space: tocarOuParar,
+        ArrowLeft: () => irPara(rep.t - 5),
+        ArrowRight: () => irPara(rep.t + 5),
+        KeyV: () => el('ritmo').click(),
+        KeyC: () => el('cameraDoReplay').click(),
+        KeyN: () => el('carroDoReplay').click(),
+        KeyL: proximoLance,
+        KeyF: abrirFoto,
+        Escape: sairDoReplay,
+      }
+      if (acoes[tecla]) {
+        e.preventDefault()
+        if (!e.repeat || tecla.startsWith('Arrow')) acoes[tecla]()
+      }
+      return
+    }
     if (tela !== 'corrida') {
       if (tecla === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         if (tela === 'pausa') pausar()
@@ -556,8 +772,12 @@ function iniciar() {
       if (sobra > 0) k.acelerador = 0
       if (sobra > 1) k.freio = Math.max(k.freio, limitar(sobra / 4, 0, 1))
     }
+    if (tela === 'foto') moverFoto(dt)
     const chegadas = corrida.participantes.filter((p) => p.chegada !== null).length
-    if (tela === 'corrida' || tela === 'fim') corrida.avancar(k, dt)
+    if (tela === 'corrida' || tela === 'fim') {
+      corrida.avancar(k, dt)
+      registrar()
+    }
     const { jogador, estado } = corrida
     const { carro } = jogador
     const naGrama = Math.abs(jogador.lado) > LARGURA / 2 + 0.9
@@ -579,7 +799,26 @@ function iniciar() {
       }
     } else if (tela === 'fim' && parte === 'corrida' && corrida.participantes.filter((p) => p.chegada !== null).length > chegadas) mostrarClassificacao()
     const v = voltas.estado
-    tocar(naGrama)
+    // No replay, a cena recebe os bonecos no lugar da corrida
+    const noReplay = tela === 'replay' || (tela === 'foto' && antesDaFoto === 'replay')
+    const vistos = noReplay ? rep.lista : corrida.participantes
+    const foco = noReplay ? rep.foco : vistos.length - 1
+    let passo = tela === 'pausa' || tela === 'foto' ? 0 : dt
+    if (tela === 'replay') {
+      passo = rep.tocando ? dt * RITMOS[rep.ritmo]!.vezes : 0
+      if (rep.tocando) {
+        rep.t = Math.min(gravacao.fim(), rep.t + passo)
+        gravacao.ler(rep.t, rep.lista)
+        if (rep.t >= gravacao.fim()) {
+          rep.tocando = false
+          mostrarReplay()
+        }
+      }
+      el<HTMLInputElement>('linhaDoTempo').value = String(rep.t)
+      const c = rep.lista[foco]!.carro
+      el('momento').textContent = `${tempo(rep.t).slice(0, -3)} de ${tempo(gravacao.fim()).slice(0, -3)} · ${Math.round(Math.abs(c.u) * 3.6)} km/h`
+    }
+    tocar(noReplay ? Math.abs(vistos[foco]!.lado) > LARGURA / 2 + 0.9 : naGrama, vistos, foco, passo)
 
     // Antes de desenhar, porque mudar a nitidez apaga a tela
     if (lento >= 3) {
@@ -587,7 +826,7 @@ function iniciar() {
       mostrarImagem()
       lento = 0
     }
-    cena.desenhar(corrida.participantes, tela === 'pausa' ? 0 : dt, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : 'corrida', ajuda.linha, corrida.classificando)
+    cena.desenhar(vistos, passo, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : tela === 'foto' ? 'foto' : 'corrida', ajuda.linha && !noReplay, corrida.classificando)
 
     el('velocidade').textContent = String(Math.round(Math.abs(carro.u) * 3.6))
     el('marcha').textContent = carro.marcha < 0 ? 'Ré' : `${carro.marcha}ª`
@@ -618,7 +857,7 @@ function iniciar() {
       const fluidez = Math.round((quadros * 1000) / (agora - desdeFluidez))
       el('fluidez').textContent = `${fluidez} quadros por segundo`
       // Três segundos seguidos abaixo de 45: alivia o desenho
-      lento = fluidez < 45 && !document.hidden ? lento + 1 : 0
+      lento = fluidez < 45 && !document.hidden && tela !== 'foto' ? lento + 1 : 0
       quadros = 0
       desdeFluidez = agora
     }
