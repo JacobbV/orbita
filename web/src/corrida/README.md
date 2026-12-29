@@ -125,6 +125,14 @@
 - **Painel:** quatro pneus coloridos (azul frio, verde bom, amarelo quente, vermelho demais) e a média em graus, também no painel de dentro. O replay guarda a temperatura.
 - **Sem placa de vídeo** (`semPlaca` em `nitidez.ts`): o menu avisa e a página já abre na versão leve. **Capa:** fica na tela até clicar em Iniciar; `capa.jpg` é a prévia do link e `capa-grande.jpg`, a tela.
 
+## Menu em quadros e pistas em órbita
+- **Entrada** (`menu.ts`, `teste.html`): quadros para as quatro provas, garagem, perfil e opções, com o carro em 3D ao lado. As fotos em `menu/` são do próprio jogo.
+- **Pistas em órbita:** a escolhida fica no centro. A pista em 3D só é montada 0,28 s depois de parar de girar. No campeonato a etapa vem travada.
+- **Perfil** (`perfil.ts`): apelido, número, cor, nível e títulos, guardados só no aparelho. Os pontos das corridas viram nível: 1.000 para o 2, depois 1.500, 2.000... Quem já tinha recordes não começa do zero.
+- **Sons** (`sonsDoMenu.ts`): criados por código, com volume próprio; o botão Som também os desliga.
+- **Teclado:** setas, Enter e Esc. Na órbita, esquerda e direita giram as pistas.
+- **Palpite:** volume dos toques e pontos por nível. **Não testado de ouvido.**
+
 ## Clima da Cidade e luz da noite (combo 15)
 - **Clima** (`clima.ts`): seco com lua, chuva fraca, média (a original) e muito forte. Muda aderência, freio, poças, neblina, respingo, som e recordes, que são separados. No campeonato é sempre a média.
 - **Poças:** o desenho e a física usam a mesma tabela, então a poça que se vê é a que faz o carro boiar.

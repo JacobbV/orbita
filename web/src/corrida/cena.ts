@@ -40,6 +40,10 @@ const AMOSTRAS = 48
 /** Largura da foto guardada, em pixels. */
 const LARGURA_DA_FOTO = 2560
 
+/** Para onde o carro vai na tela em cada parte do menu, para não ficar atrás dos quadros. */
+const NO_MENU = { inicio: [-0.27, 0], pista: [0, -0.27], garagem: [-0.13, 0], opcoes: [-0.16, 0], perfil: [-0.16, 0] } as const
+const NO_MENU_EM_PE = { inicio: [0, 0.25], pista: [0, -0.2], garagem: [0, 0.2], opcoes: [0, 0.2], perfil: [0, 0.2] } as const
+
 export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })
   const gl = desenhista.getContext()
@@ -199,6 +203,8 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   /** Câmera em volta do carro, no menu e na chegada: a pessoa pode girar. */
   const volta = { giro: 0.75, altura: 0.16, zoom: 1, mexeu: -Infinity }
   let modo = 0
+  let parteDoMenu: keyof typeof NO_MENU = 'inicio'
+  const enquadre = { x: 0, y: 0, novo: true }
   const cima = new THREE.Vector3()
   const frente = new THREE.Vector3()
   const lado = new THREE.Vector3()
@@ -413,8 +419,15 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
     const alt = window.innerHeight
     if (!vitrine) {
       if (camera.view?.enabled) camera.clearViewOffset()
-    } else if (camera.aspect < 1) camera.setViewOffset(l, alt, 0, alt * 0.34, l, alt)
-    else camera.setViewOffset(l, alt, l * (vista === 'menu' ? -0.2 : 0.21), 0, l, alt)
+    } else {
+      const emPe = camera.aspect < 1
+      const [px, py] = vista === 'chegada' ? (emPe ? [0, 0.34] : [0.21, 0]) : (emPe ? NO_MENU_EM_PE : NO_MENU)[parteDoMenu]
+      const anda = enquadre.novo ? 1 : Math.min(1, dt * 6)
+      enquadre.x += (px - enquadre.x) * anda
+      enquadre.y += (py - enquadre.y) * anda
+      enquadre.novo = false
+      camera.setViewOffset(l, alt, l * enquadre.x, alt * enquadre.y, l, alt)
+    }
     if (vitrine) {
       // A câmera passeia devagar em volta do carro
       if (performance.now() - volta.mexeu > 5000) volta.giro += dt * 0.12
@@ -633,6 +646,9 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   }
 
   return {
+    enquadrarMenu(parte: keyof typeof NO_MENU) {
+      parteDoMenu = parte
+    },
     borrar(sim: boolean) {
       comBorrao = sim
     },

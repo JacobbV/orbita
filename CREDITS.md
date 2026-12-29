@@ -10,6 +10,7 @@ Hospedadas no próprio site (pacotes Fontsource), sem CDN.
 | Recurso | Autor | Link | Licença | Uso |
 | --- | --- | --- | --- | --- |
 | Inter | Rasmus Andersson e The Inter Project Authors | https://github.com/rsms/inter | SIL Open Font License 1.1 | Texto e títulos |
+| Inter Black Italic (recorte com as letras do português) | Rasmus Andersson e The Inter Project Authors | https://github.com/rsms/inter | SIL Open Font License 1.1 | Títulos do menu do Órbita GP (página de teste), em `web/src/corrida/menu/letra.woff2` |
 | JetBrains Mono | JetBrains e The JetBrains Mono Project Authors | https://github.com/JetBrains/JetBrainsMono | SIL Open Font License 1.1 | Código |
 | Press Start 2P | Cody "CodeMan38" Boisclair | https://fonts.google.com/specimen/Press+Start+2P | SIL Open Font License 1.1 | Detalhes em pixel (logo e selos) |
 | Orbita Pixel Acentos (derivada da Press Start 2P) | Cody "CodeMan38" Boisclair; maiúsculas acentuadas redesenhadas para o Órbita (`web/scripts/fonte-pixel-acentos.py`) | https://fonts.google.com/specimen/Press+Start+2P | SIL Open Font License 1.1 | Maiúsculas acentuadas nos selos em pixel |

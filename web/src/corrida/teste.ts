@@ -3,8 +3,8 @@ import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabe
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { CAMERAS, criarCena, DENTRO, TV } from './cena'
 import { BOXES, foraDoAsfalto, naFaixa, perto, TROCA } from './boxes'
-import { CIRCUITOS, comClima, temClima } from './circuitos'
-import { CLIMAS, type Chuva } from './clima'
+import { CIRCUITOS, comClima } from './circuitos'
+import type { Chuva } from './clima'
 import { criarPainel } from './painel'
 import { COR_DO_PNEU, estadoDoPneu } from './pneu'
 import { CASTIGO, COMPLETOS, criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS_LONGA, type Nivel } from './corrida'
@@ -15,6 +15,9 @@ import { guardarFoto } from './guardarFoto'
 import { MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
 import { criarGravacao } from './replay'
+import { criarMenu } from './menu'
+import { comCorrida, guardarPerfil, lerPerfil, nivelDe } from './perfil'
+import { criarSonsDoMenu, type ToqueDoMenu } from './sonsDoMenu'
 import { criarSom, type Outro, type Som } from './som'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -169,6 +172,7 @@ function iniciar() {
     const pintura: Pintura = CORES[escolha.cor - 1] ?? { cor: ESTILOS[estilo].cor, cor2: 0, desenho: 0 }
     cena.montarCarros([...DELES, { estilo, pintura }])
     el('estilo').textContent = ESTILOS[estilo].nome
+    el('qualCarro').textContent = `${escolha.estilo + 1} de ${estilos.length}`
     el('tipo').textContent = `${ESTILOS[estilo].marca} · ${ESTILOS[estilo].tipo} · classe ${ESTILOS[estilo].classe}`
     mostrarJeito(JEITOS[estilo])
     el('sobreJeito').textContent = ESTILOS[estilo].jeito
@@ -210,6 +214,7 @@ function iniciar() {
     abrir('menu')
     grade = undefined
     mostrarModo()
+    menu.abrir('inicio')
   }
 
   /** Campeonato que ainda tem etapa para correr. */
@@ -224,18 +229,15 @@ function iniciar() {
     const feitas = c?.etapas.length ?? 0
     if (noCampeonato) escolha.pista = feitas
     if (c && feitas > 0) escolha.nivel = niveis.indexOf(c.nivel)
-    for (const id of ['pistaAntes', 'pistaDepois']) el<HTMLButtonElement>(id).disabled = noCampeonato
     for (const id of ['nivelAntes', 'nivelDepois']) el<HTMLButtonElement>(id).disabled = feitas > 0
     el('nivel').textContent = NIVEIS[niveis[escolha.nivel]!].nome
-    el('modo').textContent = MODOS[escolha.modo]!.nome
     const eu = c && tabela(c, NOMES).findIndex((l) => l.nome === 'Você')
     el('sobreModo').textContent = c && feitas > 0
       ? `Etapa ${feitas + 1} de ${CIRCUITOS.length}. Você está em ${eu! + 1}º, com ${tabela(c, NOMES)[eu!]!.pontos} pontos.`
       : MODOS[escolha.modo]!.texto
-    el('largar').textContent = !noCampeonato ? 'Correr' : feitas > 0 ? `Correr a etapa ${feitas + 1}` : 'Começar o campeonato'
+    el('largar').textContent = !noCampeonato ? 'Largar' : feitas > 0 ? `Correr a etapa ${feitas + 1}` : 'Começar'
     el('zerar').hidden = feitas === 0
     el('zerar').textContent = 'Começar outro campeonato'
-    el('linhaDoClima').hidden = !temClima(CIRCUITOS[escolha.pista]!) || noCampeonato
     if (circuito === qualCircuito()) {
       recomecar()
       mostrarRecordes()
@@ -374,7 +376,7 @@ function iniciar() {
       ...linhas.map((l, i) => {
         const tr = document.createElement('tr')
         if (l.nome === 'Você') tr.className = 'eu'
-        for (const t of [`${i + 1}º`, COMPLETOS[l.nome] ?? l.nome, l.valor]) tr.insertCell().textContent = t
+        for (const t of [`${i + 1}º`, l.nome === 'Você' ? lerPerfil().nome || 'Você' : (COMPLETOS[l.nome] ?? l.nome), l.valor]) tr.insertCell().textContent = t
         return tr
       }),
     )
@@ -410,7 +412,10 @@ function iniciar() {
     preencher(linhas.map((l) => ({ nome: l.nome, valor: `${l.pontos} pontos` })))
     const proxima = CIRCUITOS[c.etapas.length]
     if (proxima) mostrarFim('campeonato', `Etapa ${c.etapas.length} de ${CIRCUITOS.length}`, `Próxima: ${proxima.nome}`)
-    else mostrarFim('campeonato', eu === 1 ? 'Você é campeão!' : `${eu}º no campeonato`, 'Fechar o campeonato')
+    else {
+      if (eu === 1) guardarPerfil({ ...lerPerfil(), titulos: lerPerfil().titulos + 1 })
+      mostrarFim('campeonato', eu === 1 ? 'Você é campeão!' : `${eu}º no campeonato`, 'Fechar o campeonato')
+    }
   }
 
   function chegar(total: number) {
@@ -426,11 +431,14 @@ function iniciar() {
     const nivel = niveis[escolha.nivel]!
     const pontos = pontuar(lugar, nivel, diario.limpas, ajudas[escolha.ajuda]!)
     const recorde = guardar(idDoRecorde(), { pontos, tempo: total, lugar, nivel }, melhor)
+    const antes = lerPerfil()
+    const depois = guardarPerfil(comCorrida(antes, lugar, pontos))
+    const subiu = nivelDe(depois.pontos).nivel
     if (campeonato) guardarCampeonato({ ...campeonato, etapas: [...campeonato.etapas, corrida.classificacao().map((p) => p.nome)] })
     el('nomeDoTempo').textContent = 'Seu tempo'
     el('seuTempo').textContent = tempo(total)
     el('pontos').textContent = campeonato ? `+${PONTOS_DA_ETAPA[lugar - 1]} no campeonato` : `${pontos} pontos`
-    el('recorde').textContent = [recorde.pontos && 'Recorde de pontos!', recorde.volta && 'Volta mais rápida até hoje!'].filter(Boolean).join(' ')
+    el('recorde').textContent = [recorde.pontos && 'Recorde de pontos!', recorde.volta && 'Volta mais rápida até hoje!', subiu > nivelDe(antes.pontos).nivel && `Você subiu para o nível ${subiu}!`].filter(Boolean).join(' ')
     el('suasVoltas').replaceChildren(
       ...diario.voltas.map((v, i) => {
         const d = document.createElement('div')
@@ -455,8 +463,6 @@ function iniciar() {
 
   function escolherPista() {
     circuito = qualCircuito()
-    el('clima').textContent = CLIMAS[circuito.tema.chuva].nome
-    el('sobreClima').textContent = CLIMAS[circuito.tema.chuva].texto
     const { pista } = circuito
     curvas = comecosDeCurva(pista).map((c) => c.s)
     voltas = criarCronometro(pista.volta, LARGADA)
@@ -475,9 +481,6 @@ function iniciar() {
   }
 
   for (const [id, qual, total, passo] of [
-    ['modoAntes', 'modo', MODOS.length, -1], ['modoDepois', 'modo', MODOS.length, 1],
-    ['pistaAntes', 'pista', CIRCUITOS.length, -1], ['pistaDepois', 'pista', CIRCUITOS.length, 1],
-    ['climaAntes', 'clima', CLIMAS.length, -1], ['climaDepois', 'clima', CLIMAS.length, 1],
     ['estiloAntes', 'estilo', estilos.length, -1], ['estiloDepois', 'estilo', estilos.length, 1],
     ['corAntes', 'cor', CORES.length + 1, -1], ['corDepois', 'cor', CORES.length + 1, 1],
     ['ajudaAntes', 'ajuda', ajudas.length, -1], ['ajudaDepois', 'ajuda', ajudas.length, 1],
@@ -488,14 +491,11 @@ function iniciar() {
   ] as const) {
     el(id).addEventListener('click', () => {
       escolha[qual] = (escolha[qual] + passo + total) % total
-      if (qual === 'pista' || qual === 'clima') mostrarModo()
-      else if (qual === 'modo') mostrarModo()
-      else if (qual === 'camera') usarCamera(escolha.camera)
+      if (qual === 'camera') usarCamera(escolha.camera)
       else if (qual === 'cambio') mostrarCambio()
       else mostrarEscolha()
     })
   }
-  el('largar').addEventListener('click', comecar)
   el('denovo').addEventListener('click', seguir)
   el('recomecar').addEventListener('click', correr)
   el('zerar').addEventListener('click', () => {
@@ -536,6 +536,22 @@ function iniciar() {
   escolherPista()
   mostrarModo()
   usarCamera(0)
+  let tocarNoMenu: ((qual: ToqueDoMenu) => void) | null = null
+  const menu = criarMenu({
+    escolha,
+    campeonato: CAMPEONATO,
+    modos: MODOS,
+    feitas: () => emAndamento()?.etapas.length ?? 0,
+    montar: mostrarModo,
+    largar: comecar,
+    toque: (qual) => {
+      if (!mudo && contexto?.state === 'running') tocarNoMenu?.(qual)
+    },
+    enquadrar: cena.enquadrarMenu,
+    tempo,
+    noMenu: () => tela === 'menu',
+  })
+  menu.abrir('inicio')
 
   // Som: o navegador só deixa começar depois de um toque ou de uma tecla
   let som: Som | null = null
@@ -553,6 +569,7 @@ function iniciar() {
         contexto = new AudioContext()
         som = criarSom(contexto)
         som.motorReal(motorReal)
+        tocarNoMenu = criarSonsDoMenu(contexto)
       } catch {
         return
       }
@@ -779,10 +796,11 @@ function iniciar() {
       return
     }
     if (tela !== 'corrida') {
-      if (tecla === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      if (document.getElementById('abertura')) return
+      if (menu.tecla(tecla, e.target instanceof HTMLInputElement)) return e.preventDefault()
+      if (tecla === 'Enter' && tela !== 'menu' && !(e.target instanceof HTMLButtonElement)) {
         if (tela === 'pausa') pausar()
         else if (tela === 'fim') seguir()
-        else comecar()
       } else if (tela === 'pausa' && !e.repeat && (tecla === 'Escape' || tecla === 'KeyP')) pausar()
       return
     }
@@ -847,7 +865,7 @@ function iniciar() {
   // iPhone não tem tela cheia para páginas: esconde o botão
   el('telacheia').hidden = !document.fullscreenEnabled
   // O botão clicado não fica com o foco, senão o Espaço apertaria ele de novo
-  document.addEventListener('click', () => (document.activeElement as HTMLElement | null)?.blur())
+  document.addEventListener('click', () => tela !== 'menu' && (document.activeElement as HTMLElement | null)?.blur())
   el('telacheia').addEventListener('click', () => {
     void document.documentElement.requestFullscreen?.().catch(() => undefined)
   })
@@ -991,25 +1009,34 @@ function iniciar() {
     requestAnimationFrame(quadro)
   }
   requestAnimationFrame(quadro)
+
+  /** Acorde da abertura, assim que o navegador liberar o som. */
+  return () => {
+    acordarSom()
+    void contexto?.resume().then(() => !mudo && tocarNoMenu?.('iniciar')).catch(() => undefined)
+  }
 }
 
 /** A capa cobre a página enquanto a primeira pista é montada; um clique adianta. */
-function tirarCapa() {
+function tirarCapa(aoIniciar: () => void) {
   const capa = document.getElementById('abertura')
   if (!capa) return
   const tirar = () => {
     capa.classList.add('sai')
     window.setTimeout(() => capa.remove(), 700)
   }
-  capa.addEventListener('click', tirar)
+  capa.addEventListener('click', () => {
+    tirar()
+    // O som só acorda depois deste toque: espera um instante para o acorde não ser cortado
+    window.setTimeout(aoIniciar, 60)
+  }, { once: true })
   const iniciar = el<HTMLButtonElement>('iniciar')
   iniciar.hidden = false
   iniciar.focus({ preventScroll: true })
 }
 
 try {
-  iniciar()
-  tirarCapa()
+  tirarCapa(iniciar())
 } catch (erro) {
   console.error(erro)
   document.getElementById('abertura')?.remove()

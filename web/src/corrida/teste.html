@@ -7,6 +7,7 @@
 <link rel="artifact-thumbnail" href="capa.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
+@font-face{font-family:Orbita;src:url(menu/letra.woff2) format('woff2');font-weight:900;font-style:italic}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{height:100%;overflow:hidden;background:#0b0e1f;color:#e5e7f5;font:15px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -52,20 +53,14 @@ button:disabled{opacity:.35;cursor:default}
 .toque #aviso{top:34%}
 @media (orientation:portrait){.toque #aviso{top:40%}.toque #painel{top:calc(140px + env(safe-area-inset-top));left:auto;right:10px;width:200px}#botoes{flex-direction:column}.toque #mapa{top:auto;right:auto;left:10px;top:176px}}
 .tela{position:fixed;display:none;flex-direction:column;gap:10px;background:#0b0e1fe6;border-radius:16px;padding:18px;max-height:calc(100dvh - 20px);overflow-y:auto;touch-action:pan-y}
-[data-tela=menu] #menu,[data-tela=pausa] #pausa,[data-tela=fim] #fim{display:flex}
+[data-tela=pausa] #pausa,[data-tela=fim] #fim{display:flex}
 body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal),:is([data-tela=menu],[data-tela=fim],[data-tela=replay],[data-tela=foto]) :is(#topo,#mapa){display:none!important}
-#menu,#fim{width:min(400px,46vw);top:50%;transform:translateY(-50%)}
-#menu{left:max(14px,env(safe-area-inset-left))}
+#fim{width:min(400px,46vw);top:50%;transform:translateY(-50%)}
 #fim{right:max(14px,env(safe-area-inset-right))}
 #pausa .forte{position:static;box-shadow:none}
 #pausa{width:min(320px,88vw);left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
-#abertura{position:fixed;inset:0;z-index:50;background:#0a0c1a;display:grid;place-items:center;transition:opacity .6s;cursor:pointer}#abertura img{width:100%;height:100%;object-fit:cover;object-position:0 100%}@media(max-aspect-ratio:5/4){#abertura img{object-fit:contain;object-position:center}}#iniciar{position:absolute;right:7%;bottom:9%;border:0;border-radius:12px;background:#22d3ee;color:#07222a;font:900 italic clamp(20px,2.3vw,38px)/1 Inter,system-ui,sans-serif;padding:.75em 1.7em;cursor:pointer}#iniciar[hidden]{display:none}#iniciar:hover{background:#67e8f9}#iniciar:focus-visible{outline:3px solid #fff;outline-offset:4px}@media(max-aspect-ratio:5/4){#iniciar{right:auto;left:50%;translate:-50%;bottom:14%;font-size:24px}}#abertura.sai{opacity:0;pointer-events:none}#semPlaca{display:block!important;border:1px solid #fbbf24;border-radius:10px;padding:10px 12px;color:#fde9b8;font-size:14px;line-height:1.4}#semPlaca[hidden]{display:none!important}#placa{opacity:.65;overflow-wrap:anywhere}.tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
+#abertura{position:fixed;inset:0;z-index:50;background:#0a0c1a;display:grid;place-items:center;transition:opacity .6s;cursor:pointer}#abertura img{width:100%;height:100%;object-fit:cover;object-position:0 100%}@media(max-aspect-ratio:5/4){#abertura img{object-fit:contain;object-position:center}}#iniciar{position:absolute;right:7%;bottom:9%;border:0;border-radius:12px;background:#22d3ee;color:#07222a;font:900 italic clamp(20px,2.3vw,38px)/1 Inter,system-ui,sans-serif;padding:.75em 1.7em;cursor:pointer}#iniciar[hidden]{display:none}#iniciar:hover{background:#67e8f9}#iniciar:focus-visible{outline:3px solid #fff;outline-offset:4px}@media(max-aspect-ratio:5/4){#iniciar{right:auto;left:50%;translate:-50%;bottom:14%;font-size:24px}}#abertura.sai{opacity:0;pointer-events:none}#semPlaca{display:block;border:1px solid #fbbf24;border-radius:10px;padding:10px 12px;color:#fde9b8;font-size:14px;line-height:1.4}#semPlaca[hidden]{display:none!important}#placa{opacity:.65;overflow-wrap:anywhere}.tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
 .tela p,.tela small,.tela summary{color:#b4bad8;font-size:14px}
-.cartao{display:flex;align-items:center;gap:10px;border:1px solid #22d3ee;background:#123542;border-radius:12px;padding:8px}
-.cartao svg{width:64px;height:52px;flex:none}
-.cartao small{display:block}
-.cartao>div{flex:1;min-width:0}
-.cartao button{width:40px;flex:none;padding:0!important;font-size:20px!important}
 .linha{display:grid;grid-template-columns:92px 44px 1fr 44px;align-items:center;gap:6px;text-align:center}
 .linha small{text-align:left}
 .linha button{padding:0!important;font-size:20px!important}
@@ -95,8 +90,8 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 #suasVoltas small{display:block}
 #suasVoltas .melhor b{color:#4ade80}
 .dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media (max-height:480px){.tela{gap:6px;padding:12px}.tela h1{font-size:26px}.tela .forte{min-height:44px}#menu>p{display:none}.tela td{padding:1px 8px}.linha b{font-size:15px}}
-@media (orientation:portrait){#menu,#fim{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;max-height:66dvh}}
+@media (max-height:480px){.tela{gap:6px;padding:12px}.tela h1{font-size:26px}.tela .forte{min-height:44px}.tela td{padding:1px 8px}.linha b{font-size:15px}}
+@media (orientation:portrait){#fim{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;max-height:66dvh}}
 [hidden]{display:none!important}
 #replay,#foto{position:fixed;display:none;background:#0b0e1fd9;border-radius:14px;padding:12px}
 [data-tela=replay] #replay{display:block}
@@ -122,35 +117,124 @@ input[type=range]{width:100%;height:30px;accent-color:#22d3ee;cursor:pointer;tou
 #revelada{position:fixed;inset:0;background:#0b0e1ff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:3}
 #revelada img{max-width:100%;max-height:76dvh;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
 @media (max-height:480px){#replay{padding:8px}#replay button{min-height:38px}#foto{gap:4px;padding:8px}#foto button{min-height:38px}}
+#menu{--corte:14px;position:fixed;inset:0;display:none;pointer-events:none;color:#fff;background:linear-gradient(180deg,#0a0c1acc 0,#0a0c1a00 22%);text-shadow:0 1px 6px #0009;overflow:hidden auto;scrollbar-width:none}
+[data-tela=menu] #menu{display:block}
+#menu section{position:absolute;inset:0;display:none;padding:calc(104px + env(safe-area-inset-top)) max(3vw,18px,env(safe-area-inset-left)) 20px}
+[data-menu=inicio] #parte-inicio,[data-menu=garagem] #parte-garagem,[data-menu=opcoes] #parte-opcoes,[data-menu=perfil] #parte-perfil{display:flex!important;flex-direction:column}
+[data-menu=pista] #parte-pista{display:block!important}
+#menu :is(button,a,input,summary,.corpo,table){pointer-events:auto}
+.marca,.piloto b,.quadro,#menu h2,.planeta b,#nomeDela b,.ir,.nomeDoCarro b,.cracha b,.numeroDele,#numerosDele b{font-family:Orbita,Inter,system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.02em}
+#menu header{position:absolute;z-index:2;left:max(3vw,18px);right:max(3vw,18px);top:calc(20px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center}
+.marca{font-size:clamp(28px,3vw,46px);line-height:1}.marca b{color:#22d3ee}
+.piloto{display:flex;align-items:center;gap:14px;background:none;border:0;padding:4px;text-align:right;text-shadow:inherit}.piloto>span:first-child{display:grid;gap:3px}.piloto b{font-size:20px;line-height:1}.piloto small{color:#c6cee6;font-size:13px}
+.barraDele{display:block;height:5px;background:#ffffff33;overflow:hidden}.barraDele i{display:block;height:100%;background:#22d3ee;transition:width .4s}
+.numeroDele{display:grid;place-items:center;width:58px;height:54px;font-size:30px;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);text-shadow:none}
+[data-menu=perfil] .piloto{visibility:hidden}
+.quadros{flex:1;max-height:640px;width:min(56vw,860px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:2.1fr 1fr 1fr;gap:12px;min-height:330px}
+.quadro{position:relative;overflow:hidden;border:0;border-radius:0;padding:0;background:#141a33;text-align:left;clip-path:polygon(var(--corte) 0,100% 0,calc(100% - var(--corte)) 100%,0 100%);transition:transform .16s,filter .16s;min-height:0}
+.quadro.grande{grid-column:span 3}
+.quadro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;transition:transform .5s}
+.quadro:not(.liso)::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,#0a0c1af0 4%,#0a0c1a1a 75%)}
+.quadro::after{content:"";position:absolute;z-index:3;left:0;right:0;bottom:0;height:6px;background:#22d3ee;transform:scaleX(0);transform-origin:0 0;transition:transform .2s}
+.quadro.ciano::after{background:#fff}
+.quadro>span{position:absolute;z-index:2;left:28px;right:20px;bottom:14px;font-size:clamp(17px,1.75vw,26px);line-height:1.1}.quadro.grande>span{font-size:clamp(34px,4.2vw,64px);left:36px;bottom:22px}
+.quadro small{display:block;font:600 13px/1.3 system-ui,sans-serif;letter-spacing:0;color:#d5dcf0;margin-top:3px}.quadro.grande small{font-size:17px;margin-top:6px}.quadro.liso{text-shadow:none}.quadro.liso small{color:inherit;opacity:.85}
+.quadro.ciano{background:#22d3ee;color:#07222a}
+.quadro em{position:absolute;right:20px;top:4px;width:auto;height:auto;clip-path:none;background:none!important;font-size:clamp(44px,5vw,78px);line-height:1;opacity:.95}
+.quadro:is(:hover,:focus-visible){outline:0;transform:translateY(-3px);filter:brightness(1.14)}.quadro:is(:hover,:focus-visible)::after{transform:none}.quadro:is(:hover,:focus-visible) img{transform:scale(1.05)}
+#menu button:focus-visible:not(.quadro),#menu input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#menu footer{display:flex;gap:28px;align-items:center;margin-top:16px;font-size:13px;color:#c6cee6}#menu footer a{color:#22d3ee;font-weight:700}
+kbd{font:600 12px system-ui;border:1px solid #ffffff80;border-radius:4px;padding:1px 7px;margin:0 3px 0 10px}kbd:first-child{margin-left:0}.toque .soTeclado{display:none}
+.voltar{position:absolute;top:calc(84px + env(safe-area-inset-top));left:max(3vw,18px);background:none;border:0;padding:0;color:#c6cee6;font-weight:600}
+#menu h2{font-size:clamp(28px,3.4vw,50px);line-height:1;margin-top:22px}
+#menu .corpo{width:min(430px,100%);margin-top:16px;display:flex;flex-direction:column;gap:12px;background:#0a0c1ad9;padding:20px;text-shadow:none;touch-action:pan-y;overflow-y:auto;max-height:calc(100dvh - 190px)}
+#menu .corpo small,#menu .corpo label,#menu summary{color:#c6cee6;font-size:14px}
+#menu .linha button,.pares button,#menu [data-de]{border-radius:0}
+.nomeDoCarro b{display:block;font-size:44px;line-height:1}#tipo{text-align:left!important}
+#parte-pista h2{position:absolute;margin:0;left:calc(max(3vw,18px) + 84px);top:calc(92px + env(safe-area-inset-top));font-size:clamp(20px,1.8vw,26px)}
+#parte-pista::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a0c1a 0,#0a0c1af2 40%,#0a0c1a00 66%,#0a0c1a00 74%,#0a0c1ae6 100%)}
+#risco{position:absolute;inset:0;width:100%;height:100%}#risco path{fill:none;stroke:#22d3ee;stroke-opacity:.6;stroke-width:2}
+#orbita{--lado:min(23vh,17vw)}
+.planeta{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(var(--lado)*var(--t));background:none;border:0;padding:0;min-height:0;transform:translate(-50%,calc(var(--lado)*var(--t)*-.5));transition:left .45s cubic-bezier(.3,.8,.3,1),top .45s cubic-bezier(.3,.8,.3,1),width .45s,transform .45s,opacity .3s;text-shadow:inherit}
+.planeta.salta{transition:none;animation:surge .5s}@keyframes surge{from{opacity:0}}
+.planeta img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 60%;border-radius:50%;border:2px solid #ffffff80;transition:border-color .2s}
+.planeta b{display:block;margin-top:6px;font-size:clamp(13px,1.4vw,20px);white-space:nowrap}
+.planeta.escolhida img{border:5px solid #22d3ee}.planeta.escolhida b{display:none}.planeta:disabled{opacity:1}.planeta:disabled:not(.escolhida){opacity:.45}.planeta.feita img{border-color:#4ade80}
+#menu .planeta:focus-visible{outline:0}.planeta:is(:hover,:focus-visible) img{border-color:#fff}
+#nomeDela{position:absolute;left:50%;top:calc(36% + min(23vh,17vw)*.5 + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:18px;text-align:center}
+#nomeDela b{display:block;font-size:clamp(24px,2.9vw,42px);line-height:1.05;white-space:nowrap}#nomeDela small{display:block;color:#d5dcf0;font-size:14px}#nomeDela button{background:none;border:0;font-size:34px;padding:0 12px}
+#melhorVolta{color:#22d3ee!important;font-weight:700}
+#climas{position:absolute;left:50%;top:calc(36% + min(23vh,17vw)*.5 + 104px);transform:translateX(-50%);display:flex}
+#climas button{border:0;border-radius:0;background:#0a0c1ad9;padding:0 18px;min-height:40px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);margin-left:-4px;font-weight:600;white-space:nowrap}#climas .escolhida{background:#22d3ee;color:#07222a;text-shadow:none}
+#sobreClima{position:absolute;left:50%;transform:translateX(-50%);top:calc(36% + min(23vh,17vw)*.5 + 148px);width:min(560px,90vw);text-align:center;color:#d5dcf0;font-size:14px}
+.base{position:absolute;left:max(3vw,18px);right:max(3vw,18px);bottom:calc(22px + env(safe-area-inset-bottom));display:flex;align-items:end;gap:24px}
+.base svg{width:112px;height:92px;flex:none}.base .meio{width:min(400px,40vw);display:grid;gap:6px}.base .meio small{color:#d5dcf0;font-size:14px}.base .meio .linha{background:#0a0c1ad9;padding-left:12px}
+.ir{margin-left:auto;border:0;border-radius:0;background:#22d3ee;color:#07222a;font-size:clamp(24px,2.6vw,38px);padding:12px 60px 14px;clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%);text-shadow:none;transition:filter .15s,transform .15s}.ir:hover{filter:brightness(1.12)}#menu .ir:focus-visible{outline:0;filter:brightness(1.18);transform:scale(1.03)}
+.cracha{display:flex;gap:16px;align-items:center}.cracha .numeroDele{width:96px;height:88px;font-size:52px;flex:none}.cracha>div{flex:1;display:grid;gap:5px;min-width:0}.cracha b{font-size:27px;line-height:1;overflow:hidden;text-overflow:ellipsis}
+.campos{display:grid;grid-template-columns:1fr 96px;gap:12px}.campos input{display:block;width:100%;min-height:44px;margin-top:4px;background:#1b2246;border:1px solid #3b4478;border-radius:0;color:#fff;font:600 17px system-ui;padding:0 12px;user-select:text;-webkit-user-select:text}
+.coresDele{display:flex;align-items:center;gap:14px}#coresDoPiloto{display:flex;gap:8px;flex-wrap:wrap}#coresDoPiloto button{width:44px;border-radius:0;border:3px solid #0a0c1a;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}#coresDoPiloto .escolhida{border-color:#fff}
+#numerosDele{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}#numerosDele b{display:block;font-size:30px;line-height:1.1}
+#menu h3{font-size:15px}#menu table{border-collapse:collapse;width:100%;font-size:14px}#menu td{padding:3px 0}#menu td:last-child{text-align:right;font-weight:700}
+@media (max-height:560px){#menu section{padding-top:70px}.quadros{gap:8px;min-height:0;width:62vw}.quadro.grande>span{font-size:30px;bottom:10px}.quadro.grande small,.quadro small{font-size:12px;margin-top:0}.quadro>span{bottom:7px;font-size:16px}#menu header{top:10px}.numeroDele{height:44px}.voltar{top:52px}#menu h2{margin-top:14px;font-size:26px}#parte-pista h2{top:52px;font-size:19px}#menu .corpo{max-height:calc(100dvh - 130px);margin-top:8px;padding:14px;gap:8px}#menu footer{margin-top:8px}.base{bottom:10px}.base svg{width:70px;height:58px}#nomeDela small{font-size:12px}#climas{top:calc(36% + min(23vh,17vw)*.5 + 78px)}#climas button{min-height:34px}#sobreClima,#sobreModo{display:none}.ir{padding:8px 40px 10px}}
+@media (orientation:portrait){#menu section{padding-left:14px;padding-right:14px}[data-menu=inicio] #parte-inicio{justify-content:flex-end}.quadros{width:100%;flex:0 0 58dvh;grid-template-columns:1fr 1fr;grid-template-rows:1.7fr 1fr 1fr 1fr;gap:8px;--corte:9px}.quadro.grande{grid-column:span 2}.quadro>span{left:18px;right:10px;font-size:18px}.quadro.grande>span{left:22px;font-size:34px}#menu footer{justify-content:center;margin:12px 0 0}#menu h2{margin-top:auto}#menu .corpo{width:100%;max-height:50dvh;margin-top:10px}#parte-pista h2{margin:0;left:98px}#orbita{--lado:27vw}.planeta b{font-size:12px}#nomeDela{top:calc(36% + 13.5vw + 6px);gap:4px}#climas{top:calc(36% + 13.5vw + 98px)}#climas button{padding:0 12px}#sobreClima{top:calc(36% + 13.5vw + 142px)}.base{flex-wrap:wrap;gap:12px}.base svg{display:none}.base .meio{width:100%}.ir{width:100%;margin:0}}
+@media (prefers-reduced-motion:reduce){.planeta,.quadro,.quadro img{transition:none}}
+#menu .ir{font-size:clamp(24px,2.6vw,38px)}
+#menu #semPlaca{background:#0a0c1af2;max-width:900px}
+#menu ~ #dicaGiro,body:not([data-menu=garagem]):not([data-menu=inicio]) #dicaGiro{display:none}
+[data-tela=menu]:is([data-menu=garagem],[data-menu=inicio]) #dicaGiro{display:block!important}
+@media (orientation:portrait),(max-height:560px){html body[data-tela][data-menu] #dicaGiro{display:none!important}}
+@media (orientation:portrait){.quadro em{font-size:36px;right:16px}#quadroPerfil small{display:none}}
+@media (min-aspect-ratio:1/1){#nomeDela small{white-space:nowrap}}
+@media (max-height:560px) and (orientation:landscape){.quadros{width:min(76vw,700px);grid-template-columns:1.5fr 1fr 1fr 1fr;grid-template-rows:1fr 1fr;max-height:270px}.quadro.grande{grid-column:span 1;grid-row:span 2}.quadro.grande>span{font-size:28px;left:22px}.quadro:not(.grande) small{display:none}.quadro>span{left:20px;right:8px;bottom:10px;font-size:13.5px}.quadro em{font-size:36px}
+#menu .voltar,#parte-pista h2{top:calc(14px + env(safe-area-inset-top));z-index:3}.voltar{left:calc(max(3vw,18px) + 160px)}#parte-pista h2{left:calc(max(3vw,18px) + 240px);top:calc(24px + env(safe-area-inset-top))}#menu h2{margin-top:0}#orbita{--lado:min(27vh,17vw)}#nomeDela{top:calc(36% + 13.5vh + 2px)}#climas{top:calc(36% + 13.5vh + 70px)}#menu .ir{padding:8px 44px 10px}.nomeDoCarro b{font-size:30px}.cracha .numeroDele{width:66px;height:58px;font-size:34px}#menu .corpo{max-height:calc(100dvh - 118px)}}
 #falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
 #falha[hidden]{display:none}
 .pares{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.pares button{margin:0;width:100%}
 </style>
 </head>
-<body data-tela="menu">
+<body data-tela="menu" data-menu="inicio">
 <div id="abertura"><img src="capa-grande.jpg" alt="Órbita GP: acelere até entrar em órbita" onerror="this.parentNode.remove()"><button id="iniciar" hidden>Iniciar</button></div>
 <canvas id="pista"></canvas>
 <div class="c" id="topo"><div id="lugar">6º</div><div id="numero">Volta 1</div><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
 <div id="botoes"><button id="camera">Câmera</button><button id="som">Som: sim</button><button id="pausar">Pausa</button></div>
 <svg class="c" id="mapa" aria-label="Mapa da pista"><polygon fill="none" stroke="#e5e7f5" stroke-width="20" stroke-linejoin="round"/></svg>
 <div id="aviso"></div>
-<div class="tela" id="menu"><h1>Órbita GP</h1><p>Direção realista: freie antes da curva, acelere na saída.</p><p id="semPlaca" hidden><b>O jogo vai ficar lento neste navegador.</b> Ele está desenhando sem a placa de vídeo. No Chrome ou no Edge, abra Configurações, Sistema, ligue “Usar aceleração gráfica quando disponível” e abra o navegador de novo.</p>
-<div class="cartao"><button id="pistaAntes" aria-label="Pista: anterior">‹</button><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#fbbf24" stroke-width="34" stroke-linejoin="round"/></svg><div><b id="nomeDaPista"></b><small id="sobrePista"></small><small id="melhorVolta"></small></div><button id="pistaDepois" aria-label="Pista: próxima">›</button></div>
-<div id="linhaDoClima" hidden><div class="linha"><small>Clima</small><button id="climaAntes" aria-label="Clima: anterior">‹</button><b id="clima"></b><button id="climaDepois" aria-label="Clima: próximo">›</button></div><small id="sobreClima"></small></div>
-<div class="linha"><small>Prova</small><button id="modoAntes" aria-label="Prova: anterior">‹</button><b id="modo"></b><button id="modoDepois" aria-label="Prova: próxima">›</button></div>
-<small id="sobreModo"></small><button id="zerar" hidden>Começar outro campeonato</button>
-<div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><div><b id="estilo"></b><small id="tipo"></small></div><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
-<div id="jeito"><span>Reta<i><b id="reta"></b></i></span><span>Arranque<i><b id="arranque"></b></i></span><span>Curva<i><b id="curva"></b></i></span><span>Freio<i><b id="freio"></b></i></span></div>
-<small id="sobreJeito"></small>
+<div id="menu">
+<header><div class="marca">Órbita <b>GP</b></div><button class="piloto" data-abre="perfil" aria-label="Abrir o perfil"><span><b class="nomeDele"></b><small class="nivelDele"></small><span class="barraDele"><i></i></span></span><span class="numeroDele"></span></button></header>
+<section id="parte-inicio"><p id="semPlaca" hidden><b>O jogo vai ficar lento neste navegador.</b> Ele está desenhando sem a placa de vídeo. No Chrome ou no Edge, abra Configurações, Sistema, ligue “Usar aceleração gráfica quando disponível” e abra o navegador de novo.</p>
+<div class="quadros">
+<button class="quadro grande" data-modo="0"><img id="imagemRapida" alt=""><span>Corrida rápida<small id="textoRapida"></small></span></button>
+<button class="quadro" data-modo="2"><img src="menu/litoral.jpg" alt=""><span>Campeonato<small id="textoCampeonato"></small></span></button>
+<button class="quadro" data-modo="1"><img src="menu/sertao.jpg" alt=""><span>Classificação<small>Uma volta decide a largada</small></span></button>
+<button class="quadro" data-modo="3"><img src="menu/cidade.jpg" alt=""><span>Corrida longa<small>8 voltas e parada nos boxes</small></span></button>
+<button class="quadro" data-abre="garagem"><img src="menu/garagem.jpg" alt=""><span>Garagem<small id="textoGaragem"></small></span></button>
+<button class="quadro liso" id="quadroPerfil" data-abre="perfil"><em class="numeroDele"></em><span>Perfil<small>Apelido, número e recordes</small></span></button>
+<button class="quadro liso ciano" data-abre="opcoes"><span>Opções<small>Ajudas, câmera e som</small></span></button>
+</div>
+<footer><span class="soTeclado"><kbd>← ↑ ↓ →</kbd> escolher <kbd>Enter</kbd> entrar <kbd>Esc</kbd> voltar</span><span>Desenvolvido por <a href="https://jacobbv.github.io" target="_blank" rel="noopener">QYUDEV.</a></span></footer></section>
+<section id="parte-pista"><button class="voltar">‹ Voltar</button><h2 id="tituloDaProva"></h2>
+<svg id="risco" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-2 14Q50 58 102 14" vector-effect="non-scaling-stroke"/></svg>
+<div id="orbita"></div>
+<div id="nomeDela"><button id="pistaDoLadoAntes" aria-label="Pista anterior">‹</button><div><b id="nomeDaPista"></b><small id="sobrePista"></small><small id="melhorVolta"></small></div><button id="pistaDoLadoDepois" aria-label="Próxima pista">›</button></div>
+<div id="climas"></div><small id="sobreClima"></small>
+<div class="base"><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#22d3ee" stroke-width="30" stroke-linejoin="round"/></svg><div class="meio"><small id="sobreModo"></small><button id="zerar" hidden>Começar outro campeonato</button><div class="linha"><small>Adversários</small><button id="nivelAntes" aria-label="Adversários: anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Adversários: próximo">›</button></div></div><button class="ir" id="largar">Correr</button></div></section>
+<section id="parte-garagem"><button class="voltar">‹ Voltar</button><h2>Garagem</h2><div class="corpo"><div class="nomeDoCarro"><b id="estilo"></b><small id="tipo"></small></div>
+<div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><span id="qualCarro"></span><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
 <div class="linha"><small>Cor</small><button id="corAntes" aria-label="Cor: anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Cor: próximo">›</button></div>
-<div class="linha"><small>Adversários</small><button id="nivelAntes" aria-label="Adversários: anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Adversários: próximo">›</button></div>
-<div class="linha"><small>Ajudas</small><button id="ajudaAntes" aria-label="Ajudas: anterior">‹</button><b id="ajuda"></b><button id="ajudaDepois" aria-label="Ajudas: próximo">›</button></div>
-<small id="sobreAjuda"></small>
-<div class="linha"><small>Marcha</small><button id="cambioAntes" aria-label="Marcha: anterior">‹</button><b id="cambio"></b><button id="cambioDepois" aria-label="Marcha: próxima">›</button></div>
-<small id="sobreCambio"></small>
-<div class="linha"><small>Câmera (C)</small><button id="cameraAntes" aria-label="Câmera: anterior">‹</button><b id="nomeDaCamera"></b><button id="cameraDepois" aria-label="Câmera: próxima">›</button></div>
-<button class="forte" id="largar">Correr</button>
-<details><summary>Suas melhores corridas</summary><ul id="listaRecordes"></ul></details></div>
+<div id="jeito"><span>Reta<i><b id="reta"></b></i></span><span>Arranque<i><b id="arranque"></b></i></span><span>Curva<i><b id="curva"></b></i></span><span>Freio<i><b id="freio"></b></i></span></div><small id="sobreJeito"></small></div></section>
+<section id="parte-opcoes"><button class="voltar">‹ Voltar</button><h2>Opções</h2><div class="corpo">
+<div class="linha"><small>Ajudas</small><button id="ajudaAntes" aria-label="Ajudas: anterior">‹</button><b id="ajuda"></b><button id="ajudaDepois" aria-label="Ajudas: próximo">›</button></div><small id="sobreAjuda"></small>
+<div class="linha"><small>Marcha</small><button id="cambioAntes" aria-label="Marcha: anterior">‹</button><b id="cambio"></b><button id="cambioDepois" aria-label="Marcha: próximo">›</button></div><small id="sobreCambio"></small>
+<div class="linha"><small>Câmera</small><button id="cameraAntes" aria-label="Câmera: anterior">‹</button><b id="nomeDaCamera"></b><button id="cameraDepois" aria-label="Câmera: próximo">›</button></div>
+<div class="pares"><button data-de="somMenu"></button><button data-de="motorReal"></button><button data-de="imagem"></button><button data-de="borrao"></button></div><button data-de="telacheia"></button></div></section>
+<section id="parte-perfil"><button class="voltar">‹ Voltar</button><h2>Perfil</h2><div class="corpo"><div class="cracha"><span class="numeroDele"></span><div><b class="nomeDele"></b><small class="nivelDele"></small><span class="barraDele"><i></i></span></div></div><small id="faltaNivel"></small>
+<div class="campos"><label>Apelido<input id="apelido" type="text" placeholder="Você" autocomplete="off" spellcheck="false"></label><label>Número<input id="numeroDoPiloto" type="text" inputmode="numeric" autocomplete="off"></label></div>
+<div class="coresDele"><small>Cor</small><div id="coresDoPiloto"></div></div>
+<div id="numerosDele"></div>
+<h3>Melhores voltas</h3><table><tbody id="voltasDele"></tbody></table>
+<details><summary>Melhores corridas nesta pista</summary><ul id="listaRecordes"></ul></details>
+<small>Fica guardado só neste aparelho. Use um apelido, não o nome completo.</small></div></section>
+</div>
 <div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><div class="pares"><button id="replayNaPausa">Replay</button><button id="fotoNaPausa">Modo foto</button></div><button id="recomecar">Recomeçar a corrida</button><div class="pares"><button id="somMenu">Som: sim</button><button id="motorReal">Motor: gravado</button><button id="imagem">Imagem: completa</button><button id="borrao">Borrão: sim</button></div><button id="telacheia">Tela cheia</button><small id="placa"></small><button id="sair">Voltar ao menu</button></div>
 <div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small id="nomeDoTempo">Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
 <table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p id="melhorar"><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
