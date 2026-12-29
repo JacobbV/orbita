@@ -15,5 +15,5 @@ const pagina = readFileSync('src/corrida/teste.html', 'utf8').replace('<!-- codi
 rmSync('dist-corrida', { recursive: true, force: true })
 mkdirSync('dist-corrida')
 writeFileSync('dist-corrida/index.html', pagina)
-copyFileSync('src/corrida/capa.jpg', 'dist-corrida/capa.jpg')
+for (const imagem of ['capa.jpg', 'capa-grande.jpg']) copyFileSync(`src/corrida/${imagem}`, `dist-corrida/${imagem}`)
 console.log(`dist-corrida/index.html: ${Math.round(pagina.length / 1024)} KB`)

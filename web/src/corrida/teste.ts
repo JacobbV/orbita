@@ -991,7 +991,9 @@ function tirarCapa() {
     window.setTimeout(() => capa.remove(), 700)
   }
   capa.addEventListener('click', tirar)
-  window.setTimeout(tirar, 1800)
+  const iniciar = el<HTMLButtonElement>('iniciar')
+  iniciar.hidden = false
+  iniciar.focus({ preventScroll: true })
 }
 
 try {
