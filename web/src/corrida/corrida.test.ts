@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { bater, criarCorrida, VOLTAS } from './corrida'
+import { bater, criarCorrida, NIVEIS, VOLTAS, type Nivel } from './corrida'
 import { novoCarro, type Comandos } from './fisica'
 import { LARGURA, SERRA } from './pista'
+import { sorteio } from './relevo'
 
 const PARADO: Comandos = { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }
 
@@ -13,31 +14,56 @@ describe('corrida', () => {
     expect(c.classificacao().at(-1)).toBe(c.jogador)
     // Na grade, nenhum carro encosta no outro
     for (const a of c.participantes)
-      for (const b of c.participantes) if (a !== b) expect(bater(a.carro, b.carro)).toBe(false)
+      for (const b of c.participantes) if (a !== b) expect(bater(a.carro, b.carro)).toBe(-1)
   })
 
-  it('os cinco adversários terminam as voltas sem se perder', () => {
-    const c = criarCorrida(SERRA)
-    // O jogador sai da frente, parado na grade
+  // O jogador fica parado na grade: aqui só os adversários disputam
+  it.each(Object.keys(NIVEIS) as Nivel[])('no nível %s os cinco disputam e terminam sem loucura', (nivel) => {
+    const c = criarCorrida(SERRA, nivel, sorteio(7))
+    const pilotos = c.participantes.filter((p) => p.piloto)
     let fora = 0
     let quadros = 0
-    while (c.participantes.some((p) => p.habilidade !== null && p.chegada === null) && c.estado.tempo < 420) {
+    let trocas = 0
+    let ordem = ''
+    while (pilotos.some((p) => p.chegada === null) && c.estado.tempo < 420) {
       c.avancar(PARADO, 1 / 60)
-      for (const p of c.participantes) {
-        if (p === c.jogador) continue
+      for (const p of pilotos) {
         quadros++
         if (Math.abs(p.lado) > LARGURA / 2 + 1) fora++
       }
+      const nova = c.classificacao().map((p) => p.nome).join()
+      if (nova !== ordem) trocas++
+      ordem = nova
     }
-    const tempos = c.participantes.filter((p) => p.habilidade !== null).map((p) => p.chegada! / VOLTAS)
+    const tempos = pilotos.map((p) => p.chegada! / VOLTAS)
     for (const t of tempos) {
       expect(t).toBeGreaterThan(55)
-      expect(t).toBeLessThan(110)
+      expect(t).toBeLessThan(115)
     }
-    expect(fora / quadros).toBeLessThan(0.02)
-    expect(c.classificacao()[0]!.chegada).toBe(Math.min(...tempos) * VOLTAS)
-    expect(c.classificacao().at(-1)).toBe(c.jogador)
+    expect(fora / quadros).toBeLessThan(0.05)
+    expect(trocas).toBeGreaterThan(3)
   }, 60_000)
+
+  it('uma fechada do jogador tira o adversário da linha dele', () => {
+    const c = criarCorrida(SERRA, 'medio', sorteio(7))
+    c.estado.contagem = 0
+    const rival = c.participantes[0]!
+    const por = (p: typeof rival, s: number, lado: number, desvio: number) => {
+      const q = SERRA.ponto(s, lado)
+      p.carro = novoCarro(q.x, q.z, q.direcao + desvio)
+      p.carro.u = 40
+      p.s = s
+      p.lado = lado
+    }
+    por(rival, 150, 3, 0)
+    por(c.jogador, 150, 0.6, -0.12)
+    let longe = 0
+    for (let i = 0; i < 90; i++) {
+      c.avancar({ ...PARADO, volante: i < 30 ? 0.3 : 0, acelerador: 1 }, 1 / 60)
+      longe = Math.max(longe, rival.lado)
+    }
+    expect(longe).toBeGreaterThan(5)
+  })
 })
 
 describe('batida', () => {
@@ -46,10 +72,10 @@ describe('batida', () => {
     const b = novoCarro(0.3, 4)
     a.u = 30
     b.u = 20
-    expect(bater(a, b)).toBe(true)
+    expect(bater(a, b)).toBeCloseTo(10, 0)
     expect(a.u).toBeLessThan(30)
     expect(b.u).toBeGreaterThan(20)
     expect(b.z - a.z).toBeGreaterThan(4)
-    expect(bater(novoCarro(0, 0), novoCarro(3, 0))).toBe(false)
+    expect(bater(novoCarro(0, 0), novoCarro(3, 0))).toBe(-1)
   })
 })

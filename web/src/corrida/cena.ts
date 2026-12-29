@@ -1,6 +1,6 @@
 // Desenho 3D: luz, sombra, céu, câmeras e o carro sobre o relevo.
 import * as THREE from 'three'
-import { criarCarro } from './carro3d'
+import { criarCarro, type NomeDoEstilo, type Pintura } from './carro3d'
 import { criarCenario } from './cenario'
 import type { Participante } from './corrida'
 import { anguloMaximo, type Carro } from './fisica'
@@ -10,7 +10,7 @@ import { criarCeu, SOL } from './texturas'
 
 export const CAMERAS = ['Atrás', 'Longe', 'Frente'] as const
 
-export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number[]) {
+export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })
   let nitidez = Math.min(window.devicePixelRatio, 1.5)
   desenhista.setPixelRatio(nitidez)
@@ -45,8 +45,13 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number
 
   const relevo = criarRelevo(SERRA)
   criarCenario(cena, SERRA, relevo)
-  const modelos = cores.map(criarCarro)
-  cena.add(...modelos.map((m) => m.carro))
+  let modelos: ReturnType<typeof criarCarro>[] = []
+  /** Monta os carros, na mesma ordem dos participantes. */
+  function montarCarros(lista: { estilo: NomeDoEstilo; pintura: Pintura }[]) {
+    cena.remove(...modelos.map((m) => m.carro))
+    modelos = lista.map((l) => criarCarro(l.estilo, l.pintura))
+    cena.add(...modelos.map((m) => m.carro))
+  }
 
   let rumo: number | null = null
   let modo = 0
@@ -93,7 +98,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number
     carro.position.set(c.x, h(c.x, c.z) + 0.05, c.z)
   }
 
-  function posicionarCamera(c: Carro, carro: THREE.Group, dt: number) {
+  function posicionarCamera(c: Carro, carro: THREE.Group, dt: number, vitrine: boolean) {
     const alvo = c.direcao + (Math.abs(c.u) > 4 ? Math.atan2(c.v, Math.abs(c.u)) * 0.5 : 0)
     if (rumo === null) rumo = alvo
     const diferenca = Math.atan2(Math.sin(alvo - rumo), Math.cos(alvo - rumo))
@@ -104,7 +109,22 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number
       camera.fov = abertura
       camera.updateProjectionMatrix()
     }
-    carro.visible = modo !== 2
+    carro.visible = vitrine || modo !== 2
+    if (vitrine) {
+      // Escolhendo o carro: a câmera passeia devagar em volta dele
+      const a = c.direcao + 0.75 + Math.sin(performance.now() / 5000) * 0.5
+      const d = camera.aspect < 1 ? 11 : 6.6
+      const x = c.x + Math.sin(a) * d
+      const z = c.z + Math.cos(a) * d
+      camera.up.set(0, 1, 0)
+      camera.position.set(x, Math.max(carro.position.y, relevo.altura(x, z)) + 1.7, z)
+      camera.fov = 48
+      camera.updateProjectionMatrix()
+      // O carro fica acima do centro, longe do painel de escolha
+      camera.lookAt(c.x, carro.position.y - (camera.aspect < 1 ? 1.2 : 0.5), c.z)
+      rumo = null
+      return
+    }
     if (modo === 2) {
       camera.position.copy(carro.position).addScaledVector(cima, 1.15).addScaledVector(frente, 0.5)
       camera.up.copy(cima)
@@ -127,14 +147,17 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number
   }
 
   /** Desenha os carros na ordem das cores; a câmera segue o último, que é o do jogador. */
-  function desenhar(participantes: Participante[], dt: number) {
+  function desenhar(participantes: Participante[], dt: number, vitrine: boolean) {
     participantes.forEach(({ carro: c, comandos }, i) => {
-      const { carro, carroceria, rodas, lanterna, luzDeRe } = modelos[i]!
+      const { carro, carroceria, rodas, lanterna, luzDeRe, detalhar } = modelos[i]!
       posicionarCarro(c, carro)
+      // Na escolha do carro, os adversários saem da frente da câmera
+      carro.visible = !vitrine
+      detalhar(camera.position.distanceTo(carro.position) < (toque ? 12 : 22))
       // A carroceria inclina na curva
       carroceria.rotation.z = THREE.MathUtils.clamp(c.u * c.giro * 0.0045, -0.08, 0.08)
       for (const r of rodas) {
-        r.roda.rotation.x += (c.u * dt) / 0.36
+        r.roda.rotation.x += (c.u * dt) / 0.384
         if (r.frente) r.eixo.rotation.y = -comandos.volante * anguloMaximo(c.u)
       }
       // Freio: vermelho forte. Ré: branco.
@@ -145,7 +168,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number
     // O último posicionado foi o do jogador: `cima` e `frente` são dele
     const c = participantes[participantes.length - 1]!.carro
     const { carro } = modelos[modelos.length - 1]!
-    posicionarCamera(c, carro, dt)
+    posicionarCamera(c, carro, dt, vitrine)
     ceu.position.set(camera.position.x, 0, camera.position.z)
     // A área com sombra acompanha o carro, em saltos para ela não tremer
     const salto = 6
@@ -161,6 +184,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number
 
   return {
     desenhar,
+    montarCarros,
     redimensionar,
     aliviar,
     recomecar: () => {

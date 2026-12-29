@@ -38,22 +38,34 @@ button{font:inherit;color:inherit;background:#0b0e1fcc;border:1px solid #2a3160;
 #acelerar{right:calc(18px + env(safe-area-inset-right));height:150px;background:#15803dcc}
 .toque #mapa{width:96px;height:96px}
 .toque button{font-size:13px;padding:0 10px}
-.toque #painel{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:4px 12px}
+.toque #painel{top:calc(10px + env(safe-area-inset-top));bottom:auto;left:33%;padding:4px 12px}
 .toque #velocidade{font-size:24px}
 .toque #aviso{top:34%}
-@media (orientation:portrait){.toque #painel{top:134px}#botoes{flex-direction:column}.toque #mapa{top:auto;right:auto;left:10px;top:176px}}
+@media (orientation:portrait){.toque #painel{top:134px;left:50%}#botoes{flex-direction:column}.toque #mapa{top:auto;right:auto;left:10px;top:176px}}
+#escolha{display:none;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,94vw);padding:14px;grid-template-columns:repeat(3,1fr);gap:8px 14px;text-align:center}
+#escolha small{display:block;color:#9ca3c7;font-size:13px;margin-bottom:4px}
+.linha{display:flex;align-items:center;gap:4px}
+.linha b,#cor{flex:1;min-width:0}
+#cor{height:30px;border-radius:8px;border:2px solid #e5e7f5}
+.linha button{min-width:44px;padding:0;font-size:20px}
+#largar{grid-column:1/-1;background:#22d3ee;color:#0b0e1f;border:0;font-weight:700;font-size:18px}
+.no-box #escolha{display:grid}
+.no-box :is(#topo,#botoes,#mapa,#painel,#teclas,#aviso,#volante,.pedal,#fim){display:none!important}
+@media (max-width:560px){#escolha{grid-template-columns:1fr}.linha b{font-size:17px}#escolha small{margin-bottom:0}}
+#fim button+button{background:none;color:#e5e7f5;border:1px solid #9ca3c7;margin-left:8px}
 #falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
 #falha[hidden]{display:none}
 </style>
 </head>
-<body>
+<body class="no-box">
 <canvas id="pista"></canvas>
 <div class="c" id="topo"><div id="lugar">6º</div><div id="numero">Volta 1</div><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
-<div id="botoes"><button id="camera">Câmera: Atrás</button><button id="recomecar">Recomeçar</button><button id="telacheia">Tela cheia</button></div>
+<div id="botoes"><button id="camera">Câmera: Atrás</button><button id="box">Trocar carro</button><button id="recomecar">Recomeçar</button><button id="telacheia">Tela cheia</button></div>
 <svg class="c" id="mapa" aria-label="Mapa da pista"><polygon fill="none" stroke="#e5e7f5" stroke-width="20" stroke-linejoin="round"/></svg>
 <div id="aviso"></div>
+<div class="c" id="escolha"><div><small>Carro</small><div class="linha"><button id="estiloAntes" aria-label="Carro anterior">‹</button><b id="estilo"></b><button id="estiloDepois" aria-label="Próximo: Carro">›</button></div></div><div><small>Cor</small><div class="linha"><button id="corAntes" aria-label="Cor anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Próximo: Cor">›</button></div></div><div><small>Adversários</small><div class="linha"><button id="nivelAntes" aria-label="Adversários anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Próximo: Adversários">›</button></div></div><button id="largar">Largar</button></div>
 <div id="contagem"></div>
-<div class="c" id="fim" hidden><div id="resultado"></div><button id="denovo">Correr de novo</button></div>
+<div class="c" id="fim" hidden><div id="resultado"></div><button id="denovo">Correr de novo</button><button id="trocar">Trocar carro</button></div>
 <div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div></div>
 <div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> câmera · <b>R</b> recomeça</div>
 <svg id="volante" viewBox="0 0 150 150" aria-label="Volante"><circle cx="75" cy="75" r="64" fill="#0b0e1f73" stroke="#e5e7f5" stroke-width="13"/><path d="M14 72H136M75 78V136" stroke="#e5e7f5" stroke-width="12"/><circle cx="75" cy="76" r="20" fill="#22d3ee"/><path d="M69 11H81" stroke="#22d3ee" stroke-width="13"/></svg>

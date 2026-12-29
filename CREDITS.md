@@ -39,6 +39,7 @@ Hospedadas no próprio site (pacotes Fontsource), sem CDN.
 
 | Recurso | Autor | Licença | Uso |
 | --- | --- | --- | --- |
+| Car Concept (modelo 3D de carro), https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept | Eric Chadwick, Darmstadt Graphics Group GmbH, a partir de modelo em domínio público de Unity Fan | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Carros do jogo de corrida (em teste). Modificado: sem texturas e sem logotipos, com menos polígonos, novas cores e quatro formas de carroceria |
 | Céu de estrelas, planeta da página inicial, cadeado, favicon e topo dos e-mails | QYUDEV. | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Fundo, ilustração, ícones e e-mails de cadastro e senha |
 | Bonecos e peças do avatar, medalhas e patentes | QYUDEV. | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Hangar, ponte e painel do professor |
 | Sprites de cena em `web/src/lib/pixelArt/cenas/spritesPixelwright.ts` (console de tarefa, infecção, bola, bandeirinha, luminária de porta) e `chefeRoxo.ts` | QYUDEV., desenhados à mão no Pixelwright (estúdio de pixel art) | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Impostor, Futebol, Escola virtual e Caça-bugs |

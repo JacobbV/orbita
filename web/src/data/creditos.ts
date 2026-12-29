@@ -140,6 +140,13 @@ export const BIBLIOTECAS: Credito[] = [
     uso: 'Desenho 3D do jogo de corrida (em teste)',
   },
   {
+    nome: 'Car Concept (modelo 3D)',
+    autor: 'Eric Chadwick, Darmstadt Graphics Group GmbH (a partir de modelo de Unity Fan)',
+    link: 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept',
+    licenca: 'CC BY 4.0',
+    uso: 'Carros do jogo de corrida (em teste), modificado: sem texturas e logotipos, menos polígonos, novas cores e formas',
+  },
+  {
     nome: 'Pyodide',
     autor: 'Colaboradores do Pyodide',
     link: 'https://pyodide.org',

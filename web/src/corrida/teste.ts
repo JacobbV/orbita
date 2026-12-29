@@ -1,6 +1,7 @@
 // Página de teste da corrida: controles, painel e laço do jogo.
+import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { criarCena } from './cena'
-import { criarCorrida, LARGADA, VOLTAS } from './corrida'
+import { criarCorrida, LARGADA, NIVEIS, VOLTAS, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import type { Comandos } from './fisica'
 import { LARGURA, SERRA } from './pista'
@@ -15,11 +16,34 @@ function tempo(s: number) {
   return `${m}:${(s - m * 60).toFixed(2).padStart(5, '0').replace('.', ',')}`
 }
 
+const CORES: Pintura[] = [
+  { cor: 0x0a5cc8, cor2: 0xe8e8e8, desenho: 1 },
+  { cor: 0xb5160f, cor2: 0x15161a, desenho: 0 },
+  { cor: 0xe0a010, cor2: 0x15161a, desenho: 2 },
+  { cor: 0xdfe2e6, cor2: 0x0b7a3b, desenho: 3 },
+  { cor: 0x15171c, cor2: 0xd8590b, desenho: 1 },
+  { cor: 0x0c6b3a, cor2: 0xe8e8e8, desenho: 0 },
+]
+/** Carros dos adversários, na ordem da largada. */
+const DELES: { estilo: NomeDoEstilo; pintura: Pintura }[] = [
+  { estilo: 'hatch', pintura: { cor: 0xd9dbe0, cor2: 0xb5160f, desenho: 2 } },
+  { estilo: 'esportivo', pintura: { cor: 0x1f7a45, cor2: 0xe0a010, desenho: 1 } },
+  { estilo: 'gt', pintura: { cor: 0xe0a010, cor2: 0x15161a, desenho: 3 } },
+  { estilo: 'prototipo', pintura: { cor: 0x5b2fa8, cor2: 0xe8e8e8, desenho: 0 } },
+  { estilo: 'gt', pintura: { cor: 0xb5160f, cor2: 0xe8e8e8, desenho: 1 } },
+]
+const hexa = (n: number) => `#${n.toString(16).padStart(6, '0')}`
+
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
+  const escolha = { estilo: 0, cor: 0, nivel: 1 }
+  const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
+  const niveis = Object.keys(NIVEIS) as Nivel[]
+  /** Escolhendo o carro, antes da corrida. */
+  let noBox = true
   let corrida = criarCorrida(SERRA)
-  const cena = criarCena(el<HTMLCanvasElement>('pista'), toque, corrida.participantes.map((p) => p.cor))
+  const cena = criarCena(el<HTMLCanvasElement>('pista'), toque)
   window.addEventListener('resize', cena.redimensionar)
 
   const teclas = new Set<string>()
@@ -28,11 +52,39 @@ function iniciar() {
   const voltas = criarCronometro(VOLTA, LARGADA)
 
   function recomecar() {
-    corrida = criarCorrida(SERRA)
+    corrida = criarCorrida(SERRA, niveis[escolha.nivel]!)
     volante = 0
     voltas.recomecar()
     cena.recomecar()
   }
+
+  function mostrarEscolha() {
+    const pintura = CORES[escolha.cor]!
+    const estilo = estilos[escolha.estilo]!
+    cena.montarCarros([...DELES, { estilo, pintura }])
+    el('estilo').textContent = ESTILOS[estilo].nome
+    el('cor').style.background = `linear-gradient(135deg, ${hexa(pintura.cor)} 60%, ${hexa(pintura.desenho ? pintura.cor2 : pintura.cor)} 60%)`
+    el('nivel').textContent = NIVEIS[niveis[escolha.nivel]!].nome
+  }
+  function irParaBox(sim: boolean) {
+    noBox = sim
+    document.body.classList.toggle('no-box', sim)
+    recomecar()
+  }
+  for (const [id, qual, total, passo] of [
+    ['estiloAntes', 'estilo', estilos.length, -1], ['estiloDepois', 'estilo', estilos.length, 1],
+    ['corAntes', 'cor', CORES.length, -1], ['corDepois', 'cor', CORES.length, 1],
+    ['nivelAntes', 'nivel', niveis.length, -1], ['nivelDepois', 'nivel', niveis.length, 1],
+  ] as const) {
+    el(id).addEventListener('click', () => {
+      escolha[qual] = (escolha[qual] + passo + total) % total
+      mostrarEscolha()
+    })
+  }
+  el('largar').addEventListener('click', () => irParaBox(false))
+  el('trocar').addEventListener('click', () => irParaBox(true))
+  el('box').addEventListener('click', () => irParaBox(true))
+  mostrarEscolha()
 
   function trocarCamera() {
     el('camera').textContent = `Câmera: ${cena.trocarCamera()}`
@@ -44,6 +96,10 @@ function iniciar() {
   const codigo = (e: KeyboardEvent) => e.code || (e.key.length === 1 && e.key !== ' ' ? `Key${e.key.toUpperCase()}` : e.key === ' ' ? 'Space' : e.key)
   window.addEventListener('keydown', (e) => {
     const tecla = codigo(e)
+    if (noBox) {
+      if (tecla === 'Enter' && !(e.target instanceof HTMLButtonElement)) irParaBox(false)
+      return
+    }
     if (!usadas.includes(tecla)) return
     e.preventDefault()
     if (tecla === 'KeyC') {
@@ -104,10 +160,10 @@ function iniciar() {
   const [x1, y1] = [Math.max(...xy.map((p) => p[0])) + 50, Math.max(...xy.map((p) => p[1])) + 50]
   mapa.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`)
   mapa.querySelector('polygon')!.setAttribute('points', xy.map((p) => p.join(',')).join(' '))
-  const pontos = corrida.participantes.map((p) => {
+  const pontos = corrida.participantes.map((p, i) => {
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
     c.setAttribute('r', p === corrida.jogador ? '34' : '24')
-    c.setAttribute('fill', p === corrida.jogador ? '#22d3ee' : `#${p.cor.toString(16).padStart(6, '0')}`)
+    c.setAttribute('fill', p === corrida.jogador ? '#22d3ee' : hexa(DELES[i]!.pintura.cor))
     mapa.append(c)
     return c
   })
@@ -134,7 +190,7 @@ function iniciar() {
       freioDeMao: teclas.has('Space'),
     }
 
-    corrida.avancar(k, dt)
+    if (!noBox) corrida.avancar(k, dt)
     const { jogador, estado } = corrida
     const { carro } = jogador
     const naGrama = Math.abs(jogador.lado) > LARGURA / 2 + 0.9
@@ -146,7 +202,7 @@ function iniciar() {
       cena.aliviar()
       lento = 0
     }
-    cena.desenhar(corrida.participantes, dt)
+    cena.desenhar(corrida.participantes, dt, noBox)
 
     el('velocidade').textContent = String(Math.round(Math.abs(carro.u) * 3.6))
     el('marcha').textContent = carro.marcha < 0 ? 'Ré' : `${carro.marcha}ª`
@@ -160,7 +216,7 @@ function iniciar() {
     })
     el('voltas').textContent = v.ultima === null ? '' : `Última ${tempo(v.ultima)} · Melhor ${tempo(v.melhor!)}`
     const chegou = jogador.chegada !== null
-    el('contagem').textContent = estado.contagem > 0 ? String(Math.ceil(estado.contagem)) : estado.tempo < 1 ? 'Já!' : ''
+    el('contagem').textContent = noBox ? '' : estado.contagem > 0 ? String(Math.ceil(estado.contagem)) : estado.tempo < 1 ? 'Já!' : ''
     el('fim').hidden = !chegou
     if (chegou) el('resultado').textContent = `${lugar}º lugar em ${tempo(jogador.chegada!)}`
     el('aviso').textContent = chegou ? '' : naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : ''

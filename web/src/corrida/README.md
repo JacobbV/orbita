@@ -4,7 +4,7 @@
 - **Pergunta do protótipo:** dirigir é gostoso no computador e no celular (iPhone 11)?
 - **Controles:** setas ou WASD, Espaço (freio de mão), C (câmera), R; no celular, volante e pedais.
 - **Manter:** a direção aprovada em 28/12; a sensação de física realista; a derrapagem no freio de mão.
-- **Evitar:** derrapar com um toque no volante; ficar preso na grama; carro pesado demais nas curvas; velocidade sem limite.
+- **Evitar:** adversário batendo sem parar ("sem muita loucura"); derrapar com um toque no volante; ficar preso na grama; carro pesado demais nas curvas; velocidade sem limite.
 - **Como rodar:** `npm run teste:corrida` e abrir `web/dist-corrida/index.html`.
 
 ## Ajustes de direção
@@ -14,13 +14,18 @@
 
 ## Corrida
 - Seis carros, 3 voltas, contagem de 3 segundos. O jogador larga em último.
-- Os adversários usam a mesma física do jogador, freiam antes das curvas, desviam e batem.
-- Força dos adversários (palpite, ajustar depois de jogar): `habilidade` em `corrida.ts`, de 0,77 a 0,93.
+- Os adversários usam a mesma física do jogador e disputam o primeiro lugar: escolhem um lado para ultrapassar, fecham a porta na reta e às vezes dão um toque em quem está ao lado, com espera entre um toque e outro.
+- Batida forte tira a aderência dos dois carros por até 0,6 s: dá para jogar o outro para fora, e ser jogado.
+- Níveis Fácil, Médio e Difícil: `NIVEIS` em `corrida.ts`. Cada piloto tem ritmo e agressividade próprios. Valores são palpite, ajustar depois de jogar.
+
+## Carros
+- Quatro estilos (Esportivo, GT, Hatch, Protótipo) em `carro3d.ts`, todos a partir do mesmo modelo livre. Por enquanto mudam só a aparência, não a direção.
+- `modelo.bin` é gerado por `scripts/carro-realista.mjs`, com uma versão detalhada (perto) e uma simples (longe).
 
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
 2. Direção (aprovada; não mexer sem pedir).
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe e Frente.
-4. Adversários (em teste) e carros 3D livres (modelo aguardando aprovação; o carro atual é provisório).
+4. Adversários e carros 3D (em teste; o visual do carro foi aprovado em 28/12).
 5. Telas.
 6. Outras pistas, som e publicação.
