@@ -12,10 +12,15 @@
 - Máxima: cerca de 220 km/h. Ao virar rápido, o motor alivia sozinho.
 - Aderência de carro de corrida (pneu e aerofólio): mais agarrado conforme a velocidade sobe.
 
+## Corrida
+- Seis carros, 3 voltas, contagem de 3 segundos. O jogador larga em último.
+- Os adversários usam a mesma física do jogador, freiam antes das curvas, desviam e batem.
+- Força dos adversários (palpite, ajustar depois de jogar): `habilidade` em `corrida.ts`, de 0,77 a 0,93.
+
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
 2. Direção (aprovada; não mexer sem pedir).
-3. Primeira pista completa: Autódromo da Serra, 2,9 km (em teste). Câmeras: Atrás, Longe e Frente.
-4. Carros 3D livres e adversários.
+3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe e Frente.
+4. Adversários (em teste) e carros 3D livres (modelo aguardando aprovação; o carro atual é provisório).
 5. Telas.
 6. Outras pistas, som e publicação.

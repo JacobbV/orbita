@@ -2,14 +2,15 @@
 import * as THREE from 'three'
 import { criarCarro } from './carro3d'
 import { criarCenario } from './cenario'
-import type { Carro } from './fisica'
+import type { Participante } from './corrida'
+import { anguloMaximo, type Carro } from './fisica'
 import { SERRA } from './pista'
 import { criarRelevo } from './relevo'
 import { criarCeu, SOL } from './texturas'
 
 export const CAMERAS = ['Atrás', 'Longe', 'Frente'] as const
 
-export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
+export function criarCena(tela: HTMLCanvasElement, toque: boolean, cores: number[]) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })
   let nitidez = Math.min(window.devicePixelRatio, 1.5)
   desenhista.setPixelRatio(nitidez)
@@ -44,8 +45,8 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
 
   const relevo = criarRelevo(SERRA)
   criarCenario(cena, SERRA, relevo)
-  const { carro, carroceria, rodas, lanterna, luzDeRe } = criarCarro()
-  cena.add(carro)
+  const modelos = cores.map(criarCarro)
+  cena.add(...modelos.map((m) => m.carro))
 
   let rumo: number | null = null
   let modo = 0
@@ -79,7 +80,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     return false
   }
 
-  function posicionarCarro(c: Carro) {
+  function posicionarCarro(c: Carro, carro: THREE.Group) {
     const h = relevo.alturaDaPista
     const dx = (h(c.x + 1.5, c.z) - h(c.x - 1.5, c.z)) / 3
     const dz = (h(c.x, c.z + 1.5) - h(c.x, c.z - 1.5)) / 3
@@ -92,7 +93,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     carro.position.set(c.x, h(c.x, c.z) + 0.05, c.z)
   }
 
-  function posicionarCamera(c: Carro, dt: number) {
+  function posicionarCamera(c: Carro, carro: THREE.Group, dt: number) {
     const alvo = c.direcao + (Math.abs(c.u) > 4 ? Math.atan2(c.v, Math.abs(c.u)) * 0.5 : 0)
     if (rumo === null) rumo = alvo
     const diferenca = Math.atan2(Math.sin(alvo - rumo), Math.cos(alvo - rumo))
@@ -125,19 +126,26 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     camera.lookAt(c.x + sen * 5, (h + carro.position.y) / 2 + 1.05, c.z + cos * 5)
   }
 
-  function desenhar(c: Carro, volante: number, angulo: number, freando: boolean, dt: number) {
-    posicionarCarro(c)
-    // A carroceria inclina na curva
-    carroceria.rotation.z = THREE.MathUtils.clamp(c.u * c.giro * 0.0045, -0.08, 0.08)
-    for (const r of rodas) {
-      r.roda.rotation.x += (c.u * dt) / 0.36
-      if (r.frente) r.eixo.rotation.y = -volante * angulo
-    }
-    // Freio: vermelho forte. Ré: branco.
-    lanterna.color.set(freando ? 0xff4a36 : 0x4a0a0a)
-    luzDeRe.color.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
-
-    posicionarCamera(c, dt)
+  /** Desenha os carros na ordem das cores; a câmera segue o último, que é o do jogador. */
+  function desenhar(participantes: Participante[], dt: number) {
+    participantes.forEach(({ carro: c, comandos }, i) => {
+      const { carro, carroceria, rodas, lanterna, luzDeRe } = modelos[i]!
+      posicionarCarro(c, carro)
+      // A carroceria inclina na curva
+      carroceria.rotation.z = THREE.MathUtils.clamp(c.u * c.giro * 0.0045, -0.08, 0.08)
+      for (const r of rodas) {
+        r.roda.rotation.x += (c.u * dt) / 0.36
+        if (r.frente) r.eixo.rotation.y = -comandos.volante * anguloMaximo(c.u)
+      }
+      // Freio: vermelho forte. Ré: branco.
+      const freando = c.marcha > 0 ? comandos.freio > 0 : comandos.acelerador > 0
+      lanterna.color.set(freando ? 0xff4a36 : 0x4a0a0a)
+      luzDeRe.color.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
+    })
+    // O último posicionado foi o do jogador: `cima` e `frente` são dele
+    const c = participantes[participantes.length - 1]!.carro
+    const { carro } = modelos[modelos.length - 1]!
+    posicionarCamera(c, carro, dt)
     ceu.position.set(camera.position.x, 0, camera.position.z)
     // A área com sombra acompanha o carro, em saltos para ela não tremer
     const salto = 6

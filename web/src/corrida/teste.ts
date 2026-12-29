@@ -1,12 +1,11 @@
 // Página de teste da corrida: controles, painel e laço do jogo.
 import { criarCena } from './cena'
+import { criarCorrida, LARGADA, VOLTAS } from './corrida'
 import { criarCronometro } from './cronometro'
-import { anguloMaximo, ASFALTO, GRAMA, novoCarro, simular, type Comandos } from './fisica'
-import { encostarNaMureta, LARGURA, SERRA } from './pista'
+import type { Comandos } from './fisica'
+import { LARGURA, SERRA } from './pista'
 
 const VOLTA = SERRA.volta
-const LARGADA = 20
-const INICIO = SERRA.ponto(LARGADA - 8, 2.5)
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -19,17 +18,17 @@ function tempo(s: number) {
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
-  const cena = criarCena(el<HTMLCanvasElement>('pista'), toque)
+  let corrida = criarCorrida(SERRA)
+  const cena = criarCena(el<HTMLCanvasElement>('pista'), toque, corrida.participantes.map((p) => p.cor))
   window.addEventListener('resize', cena.redimensionar)
 
   const teclas = new Set<string>()
   const toques = { volante: 0, acelerador: 0, freio: 0 }
-  let carro = novoCarro(INICIO.x, INICIO.z, INICIO.direcao)
   let volante = 0
   const voltas = criarCronometro(VOLTA, LARGADA)
 
   function recomecar() {
-    carro = novoCarro(INICIO.x, INICIO.z, INICIO.direcao)
+    corrida = criarCorrida(SERRA)
     volante = 0
     voltas.recomecar()
     cena.recomecar()
@@ -90,6 +89,7 @@ function iniciar() {
   // iPhone não tem tela cheia para páginas: esconde o botão
   el('telacheia').hidden = !document.fullscreenEnabled
   el('recomecar').addEventListener('click', recomecar)
+  el('denovo').addEventListener('click', recomecar)
   // O botão clicado não fica com o foco, senão o Espaço apertaria ele de novo
   document.addEventListener('click', () => (document.activeElement as HTMLElement | null)?.blur())
   el('telacheia').addEventListener('click', () => {
@@ -104,7 +104,13 @@ function iniciar() {
   const [x1, y1] = [Math.max(...xy.map((p) => p[0])) + 50, Math.max(...xy.map((p) => p[1])) + 50]
   mapa.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`)
   mapa.querySelector('polygon')!.setAttribute('points', xy.map((p) => p.join(',')).join(' '))
-  const ponto = mapa.querySelector('circle')!
+  const pontos = corrida.participantes.map((p) => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+    c.setAttribute('r', p === corrida.jogador ? '34' : '24')
+    c.setAttribute('fill', p === corrida.jogador ? '#22d3ee' : `#${p.cor.toString(16).padStart(6, '0')}`)
+    mapa.append(c)
+    return c
+  })
 
   let lento = 0
   let antes = performance.now()
@@ -128,13 +134,11 @@ function iniciar() {
       freioDeMao: teclas.has('Space'),
     }
 
-    const onde = SERRA.localizar(carro)
-    const naGrama = Math.abs(onde.lado) > LARGURA / 2 + 0.9
-    simular(carro, k, naGrama ? GRAMA : ASFALTO, dt)
-
-    const depois = encostarNaMureta(SERRA, carro, dt)
-
-    voltas.avancar(depois.s, Math.abs(carro.u) > 0.5, dt)
+    corrida.avancar(k, dt)
+    const { jogador, estado } = corrida
+    const { carro } = jogador
+    const naGrama = Math.abs(jogador.lado) > LARGURA / 2 + 0.9
+    if (jogador.chegada === null) voltas.avancar(jogador.s, estado.tempo > 0, dt)
     const v = voltas.estado
 
     // Antes de desenhar, porque mudar a nitidez apaga a tela
@@ -142,17 +146,24 @@ function iniciar() {
       cena.aliviar()
       lento = 0
     }
-    const freando = carro.marcha > 0 ? k.freio > 0 : k.acelerador > 0
-    cena.desenhar(carro, volante, anguloMaximo(carro.u), freando, dt)
+    cena.desenhar(corrida.participantes, dt)
 
     el('velocidade').textContent = String(Math.round(Math.abs(carro.u) * 3.6))
     el('marcha').textContent = carro.marcha < 0 ? 'Ré' : `${carro.marcha}ª`
     el('tempo').textContent = tempo(v.tempo)
-    el('numero').textContent = `Volta ${v.volta}`
-    ponto.setAttribute('cx', String(-carro.x))
-    ponto.setAttribute('cy', String(-carro.z))
+    el('numero').textContent = `Volta ${Math.min(v.volta, VOLTAS)} de ${VOLTAS}`
+    const lugar = corrida.classificacao().indexOf(jogador) + 1
+    el('lugar').textContent = `${lugar}º`
+    corrida.participantes.forEach((p, i) => {
+      pontos[i]!.setAttribute('cx', String(-p.carro.x))
+      pontos[i]!.setAttribute('cy', String(-p.carro.z))
+    })
     el('voltas').textContent = v.ultima === null ? '' : `Última ${tempo(v.ultima)} · Melhor ${tempo(v.melhor!)}`
-    el('aviso').textContent = naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : ''
+    const chegou = jogador.chegada !== null
+    el('contagem').textContent = estado.contagem > 0 ? String(Math.ceil(estado.contagem)) : estado.tempo < 1 ? 'Já!' : ''
+    el('fim').hidden = !chegou
+    if (chegou) el('resultado').textContent = `${lugar}º lugar em ${tempo(jogador.chegada!)}`
+    el('aviso').textContent = chegou ? '' : naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : ''
     roda.style.rotate = `${volante * 100}deg`
 
     quadros++

@@ -1,5 +1,6 @@
 // Carro provisório, feito de formas simples. O modelo realista entra na etapa 4.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { textura } from './texturas'
 
 export function caixa(l: number, a: number, c: number, material: THREE.Material, x = 0, y = 0, z = 0) {
@@ -22,8 +23,21 @@ function perfil(pontos: [number, number][], largura: number, material: THREE.Mat
   return new THREE.Mesh(g, material)
 }
 
-export function criarCarro() {
-  const pintura = new THREE.MeshStandardMaterial({ color: 0x0f86bd, metalness: 0.55, roughness: 0.25 })
+/** Junta as peças do mesmo material numa só: menos trabalho para o celular. */
+function juntar(pecas: THREE.Mesh[]) {
+  const porMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  for (const p of pecas) {
+    p.updateMatrix()
+    const g = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry
+    const lista = porMaterial.get(p.material as THREE.Material) ?? []
+    lista.push(g.applyMatrix4(p.matrix))
+    porMaterial.set(p.material as THREE.Material, lista)
+  }
+  return [...porMaterial].map(([material, formas]) => new THREE.Mesh(mergeGeometries(formas), material))
+}
+
+export function criarCarro(cor: number) {
+  const pintura = new THREE.MeshStandardMaterial({ color: cor, metalness: 0.55, roughness: 0.25 })
   const vidro = new THREE.MeshStandardMaterial({ color: 0x10182c, metalness: 0.7, roughness: 0.12 })
   const preto = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.8 })
   const aro = new THREE.MeshStandardMaterial({ color: 0xc9ced8, metalness: 0.8, roughness: 0.3 })
@@ -32,7 +46,7 @@ export function criarCarro() {
 
   const carro = new THREE.Group()
   const carroceria = new THREE.Group()
-  carroceria.add(
+  carroceria.add(...juntar([
     perfil([[-2.15, 0.32], [2.15, 0.32], [2.2, 0.62], [1.1, 0.84], [-1.5, 0.92], [-2.15, 0.86]], 1.86, pintura),
     perfil([[-1.45, 0.88], [0.75, 0.82], [0.05, 1.28], [-0.8, 1.3]], 1.56, vidro),
     caixa(1.3, 0.06, 0.8, pintura, 0, 1.33, -0.4),
@@ -43,7 +57,7 @@ export function criarCarro() {
     caixa(0.5, 0.07, 0.05, lanterna, 0, 1.0, -2.17),
     caixa(0.18, 0.12, 0.06, luzDeRe, -0.22, 0.72, -2.23),
     caixa(0.18, 0.12, 0.06, luzDeRe, 0.22, 0.72, -2.23),
-  )
+  ]))
   carro.add(carroceria)
 
   const pneuForma = new THREE.CylinderGeometry(0.36, 0.36, 0.3, 20).rotateZ(Math.PI / 2)
@@ -52,7 +66,7 @@ export function criarCarro() {
   for (const [x, z] of [[-0.86, 1.3], [0.86, 1.3], [-0.86, -1.35], [0.86, -1.35]] as const) {
     const eixo = new THREE.Group()
     const roda = new THREE.Group()
-    roda.add(new THREE.Mesh(pneuForma, preto), new THREE.Mesh(aroForma, aro), caixa(0.34, 0.08, 0.42, preto))
+    roda.add(...juntar([new THREE.Mesh(pneuForma.clone(), preto), new THREE.Mesh(aroForma.clone(), aro), caixa(0.34, 0.08, 0.42, preto)]))
     eixo.position.set(x, 0.36, z)
     eixo.add(roda)
     carro.add(eixo)
