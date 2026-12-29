@@ -10,7 +10,7 @@ import { criarCinema } from './cinema'
 import { criarEstragoDaPista } from './estragoDaPista'
 import type { Participante } from './corrida'
 import { anguloMaximo, type Carro } from './fisica'
-import { criarNitidez } from './nitidez'
+import { criarNitidez, semPlaca } from './nitidez'
 import { criarLinha } from './linha'
 import type { Circuito } from './circuitos'
 import { criarEstouro, criarFaiscas } from './fogo'
@@ -39,7 +39,12 @@ const LARGURA_DA_FOTO = 2560
 
 export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })
-  const nitidez = criarNitidez(window.devicePixelRatio)
+  const gl = desenhista.getContext()
+  const comNome = gl.getExtension('WEBGL_debug_renderer_info')
+  /** Quem está desenhando: o nome da placa de vídeo, como o navegador conta. */
+  const placa = String(gl.getParameter(comNome ? comNome.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  const lento = semPlaca(placa)
+  const nitidez = criarNitidez(lento ? 0.5 : window.devicePixelRatio)
   desenhista.setPixelRatio(nitidez.valor())
   desenhista.toneMapping = THREE.ACESFilmicToneMapping
   desenhista.toneMappingExposure = 1.05
@@ -53,18 +58,19 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   camera.layers.enable(SO_NA_TELA)
   const luz = new THREE.HemisphereLight()
   const sol = criarSol(toque)
+  if (lento) sol.apagar()
   cena.add(luz, ...sol.luzes.flatMap((l) => [l, l.target]))
   // Farol do jogador, só nas pistas à noite
   const farol = new THREE.SpotLight(0xfff0d8, 95, 95, 0.42, 0.7, 0.8)
   cena.add(farol, farol.target)
 
   // Imagem completa: reflexo, clarão e cor de cinema. O celular fica com a leve
-  let completa = !toque
+  let completa = !toque && !lento
   let comBorrao = true
   const espelho = criarEspelho()
   const reflexo = criarReflexo(desenhista)
   const cinema = criarCinema(desenhista, cena, camera)
-  const chuva = criarChuva(toque ? 700 : 4200)
+  const chuva = criarChuva(toque || lento ? 700 : 4200)
   chuva.malha.visible = false
   cena.add(chuva.malha)
 
@@ -132,7 +138,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     farol.visible = tema.noite
 
     relevo = criarRelevo(pista, tema.relevo)
-    const quebravel = criarCenario(mundo, circuito, relevo, espelho, !toque)
+    const quebravel = criarCenario(mundo, circuito, relevo, espelho, !toque && !lento)
     estragoDaPista = criarEstragoDaPista(mundo, pista, relevo, tema, quebravel, toque)
     chuva.malha.visible = tema.chuva
     cinema.usar(tema.filme)
@@ -202,7 +208,11 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   /** Um segundo de jogo com tantos quadros. Primeiro muda a nitidez; no fim dela, a imagem leve e, por último, sem sombras. */
   function ajustar(quadros: number) {
     const feito = nitidez.segundo(quadros)
-    if (feito === 'mudou') {
+    if (feito === 'mudou' || feito === 'travando') {
+      if (feito === 'travando') {
+        completa = false
+        sol.apagar()
+      }
       desenhista.setPixelRatio(nitidez.valor())
       redimensionar()
     } else if (feito === 'fundo') {
@@ -628,6 +638,8 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     ouvinte: () => camera.position,
     montarPista,
     montarCarros,
+    placa,
+    lento,
     redimensionar,
     ajustar,
     /** Gira a câmera do menu e da chegada: valores em pixels arrastados. */

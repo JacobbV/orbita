@@ -58,7 +58,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 #fim{right:max(14px,env(safe-area-inset-right))}
 #pausa .forte{position:static;box-shadow:none}
 #pausa{width:min(320px,88vw);left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
-.tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
+#semPlaca{display:block!important;border:1px solid #fbbf24;border-radius:10px;padding:10px 12px;color:#fde9b8;font-size:14px;line-height:1.4}#semPlaca[hidden]{display:none!important}#placa{opacity:.65;overflow-wrap:anywhere}.tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
 .tela p,.tela small,.tela summary{color:#b4bad8;font-size:14px}
 .cartao{display:flex;align-items:center;gap:10px;border:1px solid #22d3ee;background:#123542;border-radius:12px;padding:8px}
 .cartao svg{width:64px;height:52px;flex:none}
@@ -132,7 +132,7 @@ input[type=range]{width:100%;height:30px;accent-color:#22d3ee;cursor:pointer;tou
 <div id="botoes"><button id="camera">Câmera</button><button id="som">Som: sim</button><button id="pausar">Pausa</button></div>
 <svg class="c" id="mapa" aria-label="Mapa da pista"><polygon fill="none" stroke="#e5e7f5" stroke-width="20" stroke-linejoin="round"/></svg>
 <div id="aviso"></div>
-<div class="tela" id="menu"><h1>Órbita GP</h1><p>Direção realista: freie antes da curva, acelere na saída.</p>
+<div class="tela" id="menu"><h1>Órbita GP</h1><p>Direção realista: freie antes da curva, acelere na saída.</p><p id="semPlaca" hidden><b>O jogo vai ficar lento neste navegador.</b> Ele está desenhando sem a placa de vídeo. No Chrome ou no Edge, abra Configurações, Sistema, ligue “Usar aceleração gráfica quando disponível” e abra o navegador de novo.</p>
 <div class="cartao"><button id="pistaAntes" aria-label="Pista: anterior">‹</button><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#fbbf24" stroke-width="34" stroke-linejoin="round"/></svg><div><b id="nomeDaPista"></b><small id="sobrePista"></small><small id="melhorVolta"></small></div><button id="pistaDepois" aria-label="Pista: próxima">›</button></div>
 <div class="linha"><small>Prova</small><button id="modoAntes" aria-label="Prova: anterior">‹</button><b id="modo"></b><button id="modoDepois" aria-label="Prova: próxima">›</button></div>
 <small id="sobreModo"></small><button id="zerar" hidden>Começar outro campeonato</button>
@@ -148,7 +148,7 @@ input[type=range]{width:100%;height:30px;accent-color:#22d3ee;cursor:pointer;tou
 <div class="linha"><small>Câmera (C)</small><button id="cameraAntes" aria-label="Câmera: anterior">‹</button><b id="nomeDaCamera"></b><button id="cameraDepois" aria-label="Câmera: próxima">›</button></div>
 <button class="forte" id="largar">Correr</button>
 <details><summary>Suas melhores corridas</summary><ul id="listaRecordes"></ul></details></div>
-<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><div class="pares"><button id="replayNaPausa">Replay</button><button id="fotoNaPausa">Modo foto</button></div><button id="recomecar">Recomeçar a corrida</button><div class="pares"><button id="somMenu">Som: sim</button><button id="motorReal">Motor: gravado</button><button id="imagem">Imagem: completa</button><button id="borrao">Borrão: sim</button></div><button id="telacheia">Tela cheia</button><button id="sair">Voltar ao menu</button></div>
+<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><div class="pares"><button id="replayNaPausa">Replay</button><button id="fotoNaPausa">Modo foto</button></div><button id="recomecar">Recomeçar a corrida</button><div class="pares"><button id="somMenu">Som: sim</button><button id="motorReal">Motor: gravado</button><button id="imagem">Imagem: completa</button><button id="borrao">Borrão: sim</button></div><button id="telacheia">Tela cheia</button><small id="placa"></small><button id="sair">Voltar ao menu</button></div>
 <div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small id="nomeDoTempo">Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
 <table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p id="melhorar"><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
 <button class="forte" id="denovo">Correr de novo</button><button id="verReplay">Ver o replay</button><button id="trocar">Voltar ao menu</button></div>

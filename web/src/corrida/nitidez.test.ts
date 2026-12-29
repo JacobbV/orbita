@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { criarNitidez } from './nitidez'
+import { criarNitidez, semPlaca } from './nitidez'
 
 const jogar = (n: ReturnType<typeof criarNitidez>, segundos: number, quadros: number) => Array.from({ length: segundos }, () => n.segundo(quadros))
 
@@ -23,7 +23,17 @@ describe('nitidez que se ajusta sozinha', () => {
     jogar(n, 2, 30)
     expect(n.valor()).toBe(1)
     expect(jogar(n, 10, 30)).toContain('fundo')
-    expect(n.valor()).toBe(0.7)
+    expect(n.valor()).toBe(0.5)
+  })
+  it('travando, vai direto para o mais leve', () => {
+    const n = criarNitidez(1.5)
+    expect(jogar(n, 3, 6)).toEqual([null, null, 'travando'])
+    expect(n.valor()).toBe(0.5)
+  })
+  it('reconhece o navegador que não está usando a placa de vídeo', () => {
+    expect(semPlaca('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)')).toBe(true)
+    expect(semPlaca('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)')).toBe(true)
+    expect(semPlaca('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)')).toBe(false)
   })
   it('volta a subir com folga, mas não fica insistindo', () => {
     const n = criarNitidez(1)

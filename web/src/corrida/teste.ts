@@ -607,6 +607,8 @@ function iniciar() {
     mostrarImagem()
   })
   mostrarImagem()
+  el('semPlaca').hidden = !cena.lento
+  el('placa').textContent = `Vídeo: ${cena.placa.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 90)}`
   let trocandoAntes = 0
   /** O que dizer ao jogador perto dos boxes ou dentro deles. */
   function falarDosBoxes(p: typeof corrida.jogador) {
@@ -930,7 +932,8 @@ function iniciar() {
 
     // Antes de desenhar, porque mudar a nitidez apaga a tela
     if (medida !== null) {
-      if (cena.ajustar(medida) === 'fundo') mostrarImagem()
+      const feito = cena.ajustar(medida)
+      if (feito === 'fundo' || feito === 'travando') mostrarImagem()
       medida = null
     }
     cena.desenhar(vistos, passo, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : tela === 'foto' ? 'foto' : 'corrida', ajuda.linha && !noReplay, corrida.classificando)
