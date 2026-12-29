@@ -7,9 +7,10 @@ const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(
 
 export type Piso = 'asfalto' | 'zebra' | 'terra'
 /** Onde o carro está rodando, pela distância até o meio da pista. */
-export function pisoEm(lado: number): Piso {
+/** `fora`: se ali não há asfalto; sem isso, vale só a largura da pista. */
+export function pisoEm(lado: number, fora = Math.abs(lado) > LARGURA / 2 + 0.9): Piso {
   const d = Math.abs(lado)
-  return d > LARGURA / 2 + 0.9 ? 'terra' : d > LARGURA / 2 - 0.9 ? 'zebra' : 'asfalto'
+  return fora ? 'terra' : Math.abs(d - LARGURA / 2) < 0.9 ? 'zebra' : 'asfalto'
 }
 
 /** Quanto os pneus da frente e de trás arrastam (0 a 1). */

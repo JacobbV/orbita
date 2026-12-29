@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CIRCUITOS } from './circuitos'
 import { MURETA } from './pista'
+import { foraDoAsfalto } from './boxes'
 
 describe.each(CIRCUITOS.map((c) => [c.nome, c.pista] as const))('%s', (_, pista) => {
   it('localiza de volta qualquer ponto, no eixo, no asfalto e perto da mureta', () => {
@@ -32,5 +33,26 @@ describe.each(CIRCUITOS.map((c) => [c.nome, c.pista] as const))('%s', (_, pista)
         expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(MURETA * 3)
       }
     }
+  })
+})
+
+describe('curvas inclinadas e boxes', () => {
+  it('a pista tomba para dentro da curva, sem degrau, e a reta fica plana', () => {
+    for (const { pista } of CIRCUITOS) {
+      for (let s = 0; s < pista.volta; s += 5) {
+        const t = pista.inclinacao(s)
+        expect(Math.abs(t)).toBeLessThan(0.16)
+        expect(Math.abs(pista.inclinacao(s + 5) - t)).toBeLessThan(0.025)
+      }
+      for (let s = -60; s < 330; s += 10) expect(pista.inclinacao((s + pista.volta) % pista.volta)).toBe(0)
+    }
+    expect(CIRCUITOS.filter(({ pista }) => Array.from({ length: 400 }, (_, i) => pista.inclinacao((i / 400) * pista.volta)).some((t) => t !== 0))).toHaveLength(4)
+  })
+
+  it('o asfalto dos boxes não segura como grama, mas do outro lado da pista continua grama', () => {
+    const { pista } = CIRCUITOS[0]!
+    expect(foraDoAsfalto(pista, 60, 13)).toBe(false)
+    expect(foraDoAsfalto(pista, 60, -13)).toBe(true)
+    expect(foraDoAsfalto(pista, 800, 13)).toBe(true)
   })
 })

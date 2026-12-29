@@ -1,5 +1,6 @@
 // Câmeras de televisão na beira da pista: ficam paradas, giram para acompanhar o carro e dão zoom.
-import { comecosDeCurva } from './cenario'
+import { beiraDosBoxes } from './boxes'
+import { comecosDeCurva } from './curvas'
 import { LARGURA, MURETA, type Pista } from './pista'
 
 export interface Posto {
@@ -29,7 +30,7 @@ export function criarPostos(pista: Pista): Posto[] {
       todos.push({ s, lado: Math.abs(dobra) > 0.002 ? Math.sign(dobra) * BEIRA : k % 2 ? -BEIRA : BEIRA })
     }
   })
-  return todos.sort((a, b) => a.s - b.s).map((p, i) => ({ ...p, alto: ALTURAS[i % ALTURAS.length]! }))
+  return todos.sort((a, b) => a.s - b.s).map((p, i) => ({ ...p, lado: p.lado > 0 && beiraDosBoxes(pista, p.s) > LARGURA / 2 + 1 ? -p.lado : p.lado, alto: ALTURAS[i % ALTURAS.length]! }))
 }
 
 /** O posto que mostra quem está em `s`: o mais perto pela pista, preferindo o que ainda está à frente. */

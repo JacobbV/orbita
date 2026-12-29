@@ -7,13 +7,14 @@ import dadosHatch from './carros/hatch.bin?url&inline'
 import { criarFarois, profundidade } from './farois'
 import { criarFogo } from './fogo'
 import { criarAdesivos, FUNCOES, type Alturas } from './identidade'
+import { criarRoda, type EstiloDaRoda } from './roda3d'
 import { textura } from './texturas'
 
 type Ponto = [number, number, number]
 /** Onde começa e quantos bytes tem cada imagem. */
 type Imagem = [number, number]
 interface Trecho { v: number; i: number; pos: number; nor: number; uv: number; idx: number; cor?: Imagem; mat?: Imagem; rel?: Imagem }
-interface Indice { raio: number; rodas: Ponto[]; corpo: Trecho[]; roda: Trecho[] }
+interface Indice { raio: number; rodas: Ponto[]; corpo: Trecho[] }
 
 type Luz = [number, number, number, number, number]
 
@@ -29,6 +30,7 @@ export interface Estilo {
   luzes: { farol: Luz; freio: Luz }
   /** Saídas do escapamento: distância do meio e altura. */
   escape: [number, number]
+  roda: EstiloDaRoda
   dados: string
 }
 
@@ -38,18 +40,21 @@ export const ESTILOS = {
     alturas: { frente: 0.64, tras: 0.89, placa: 0.58, placaFrente: 0.45, nome: 0.73 },
     luzes: { farol: [0.655, 0.6, 0.18, 0.032, 0.22], freio: [0.6, 0.79, 0.19, 0.02, 0] },
     escape: [0.55, 0.31],
+    roda: { raios: 5, desenho: [[-0.14, -0.2, 0.026, 0.026], [0.14, 0.2, 0.026, 0.026]], cor: 0xc9ccd1, aspereza: 0.3, metal: 0.9, pinca: 0xc4161c },
   },
   gt: {
     nome: 'Andrômeda', tipo: 'GT', cor: 0x9c0f16, dados: dadosGt,
     alturas: { frente: 0.8, tras: 0.85, placa: 0.62, placaFrente: 0.4, nome: 0.64 },
     luzes: { farol: [0.73, 0.678, 0.2, 0.03, 0.1], freio: [0.7, 0.885, 0.16, 0.022, 0] },
     escape: [0.55, 0.32],
+    roda: { raios: 5, desenho: [[-0.1, -0.28, 0.02, 0.013], [0.1, 0.28, 0.02, 0.013]], cor: 0x4a4c52, aspereza: 0.3, metal: 0.9, pinca: 0xe0a010 },
   },
   hatch: {
     nome: 'Meteoro', tipo: 'Hatch', cor: 0xf0c808, dados: dadosHatch,
     alturas: { frente: 0.68, tras: 0.96, placa: 0.79, placaFrente: 0.48, nome: 0.68 },
     luzes: { farol: [0.65, 0.69, 0.13, 0.034, 0.1], freio: [0.62, 0.87, 0.2, 0.045, 0] },
     escape: [0.52, 0.3],
+    roda: { raios: 5, desenho: [[0, 0, 0.05, 0.042]], cor: 0xe9e9e6, aspereza: 0.28, metal: 0.15, pinca: 0x1b1c20 },
   },
 } satisfies Record<string, Estilo>
 export type NomeDoEstilo = keyof typeof ESTILOS
@@ -58,7 +63,7 @@ export type NomeDoEstilo = keyof typeof ESTILOS
 export interface Pintura { cor: number; cor2: number; desenho: 0 | 1 | 2 | 3 }
 
 interface Nivel { forma: THREE.BufferGeometry; cor: THREE.Texture; mat: THREE.Texture; rel: THREE.Texture }
-interface Modelo { raio: number; rodas: Ponto[]; corpo: Nivel[]; roda: Nivel[] }
+interface Modelo { raio: number; rodas: Ponto[]; corpo: Nivel[] }
 
 const prontos = new Map<NomeDoEstilo, Modelo>()
 /** Lê o arquivo do carro uma vez; todos os carros do mesmo modelo dividem forma e texturas. */
@@ -120,7 +125,7 @@ function modelo(estilo: NomeDoEstilo) {
     }
     return prontas
   }
-  const novo: Modelo = { raio: indice.raio, rodas: indice.rodas, corpo: niveis(indice.corpo, true), roda: niveis(indice.roda, false) }
+  const novo: Modelo = { raio: indice.raio, rodas: indice.rodas, corpo: niveis(indice.corpo, true) }
   novo.corpo[0]!.forma.computeBoundingBox()
   prontos.set(estilo, novo)
   return novo
@@ -194,24 +199,6 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
   return m
 }
 
-/** `calor`: brilho do disco de freio, que fica no fundo da roda, atrás dos raios. */
-function materialDaRoda(n: Nivel, raio: number, calor: THREE.IUniform<number>) {
-  const m = new THREE.MeshStandardMaterial(comum(n))
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { calor, raio: { value: raio } })
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLugar;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLugar = position;')
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;\nuniform float calor, raio;')
-      .replace('#include <normal_fragment_maps>', RELEVO)
-      .replace('#include <emissivemap_fragment>', `
-        float r = length(vLugar.yz) / raio;
-        float disco = smoothstep(0.05, 0.035, vLugar.x) * step(-0.09, vLugar.x) * smoothstep(0.24, 0.3, r) * smoothstep(0.66, 0.6, r);
-        totalEmissiveRadiance += disco * calor * calor * vec3(3.2, 0.42 + 0.5 * calor, 0.06);`)
-  }
-  m.customProgramCacheKey = () => 'roda'
-  return m
-}
-
 export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
   const feito = modelo(estilo)
   const lanterna = new THREE.Color(0x4a0a0a)
@@ -242,15 +229,26 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
 
   /** Calor dos discos: na frente e atrás. */
   const calor = [{ value: 0 }, { value: 0 }]
-  const dasRodas = calor.map((c) => feito.roda.map((n) => materialDaRoda(n, feito.raio, c)))
+  const dasRodas = calor.map((c) => criarRoda(ESTILOS[estilo].roda, feito.raio, c))
+  const pincas: THREE.Mesh[] = []
   const rodas: { eixo: THREE.Group; roda: THREE.Group; frente: boolean }[] = []
   for (const [x, y, z] of feito.rodas) {
     const eixo = new THREE.Group()
     const roda = new THREE.Group()
     const lado = new THREE.Group()
-    peca(lado, feito.roda, (_, perto) => dasRodas[z > 0 ? 0 : 1]![perto ? 0 : 1]!)
+    const { perto, longe, pinca, material } = dasRodas[z > 0 ? 0 : 1]!
+    const malha = new THREE.Mesh(longe, material)
+    malha.castShadow = true
+    lado.add(malha)
+    trocas.push({ malha, niveis: [{ forma: perto, material }, { forma: longe, material }] })
     // A roda é feita para o lado esquerdo: a direita é a mesma, virada
     if (x < 0) lado.rotation.y = Math.PI
+    // A pinça fica virada para o meio do carro e só acompanha o volante
+    const presa = new THREE.Mesh(pinca, material)
+    presa.visible = false
+    presa.rotation.set(z > 0 === x > 0 ? -Math.PI / 2 : Math.PI / 2, x < 0 ? Math.PI : 0, 0, 'YXZ')
+    pincas.push(presa)
+    eixo.add(presa)
     roda.add(lado)
     eixo.position.set(x, y, z)
     eixo.add(roda)
@@ -292,6 +290,7 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
       const novo = perto ? 0 : 1
       if (novo === nivel) return
       nivel = novo
+      for (const p of pincas) p.visible = perto
       for (const { malha, niveis } of trocas) {
         malha.geometry = niveis[nivel]!.forma
         malha.material = niveis[nivel]!.material

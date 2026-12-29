@@ -14,7 +14,7 @@ export function textura(largura: number, altura: number, pintar: (g: CanvasRende
   return t
 }
 
-const repetir = (t: THREE.Texture) => {
+export const repetir = (t: THREE.Texture) => {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   return t
 }
@@ -440,4 +440,140 @@ export function criarCeu(tema: Tema) {
         }`,
     }),
   )
+}
+
+/** Pedrinhas claras da área de escape. */
+export function brita() {
+  return repetir(
+    textura(256, 256, (g) => {
+      const r = sorteio(17)
+      g.fillStyle = '#8f877a'
+      g.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 5200; i++) {
+        const tom = 95 + r() * 125
+        const [x, y, l] = [r() * 256, r() * 256, 1.4 + r() * 3.4]
+        g.fillStyle = '#00000040'
+        g.fillRect(x + 1, y + 1, l, l * 0.8)
+        g.fillStyle = `rgb(${tom},${tom * 0.96},${tom * 0.88})`
+        g.fillRect(x, y, l, l * 0.8)
+      }
+    }),
+  )
+}
+
+const PAINEIS: [string, string, string][] = [
+  ['ÓRBITA', '#0b0e1f', '#22d3ee'], ['ORBE MOTORES', '#22d3ee', '#0b0e1f'], ['PNEUS PULSAR', '#ffd21f', '#17181b'], ['CAFÉ NEBULOSA', '#5b2a86', '#f6ead2'],
+  ['RÁDIO QUASAR', '#0f7a45', '#ffffff'], ['COMETA ÓLEOS', '#d4261c', '#ffffff'], ['SATURNO TINTAS', '#f4f1e8', '#c2410c'], ['VIA LÁCTEA', '#1746a2', '#ffffff'],
+]
+export const TOTAL_DE_PAINEIS = PAINEIS.length
+/** Painéis da beira da pista, um embaixo do outro. Marcas inventadas. */
+export function paineis() {
+  return textura(1024, 1024, (g) => {
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    PAINEIS.forEach(([nome, fundo, letra], i) => {
+      const y = i * 128
+      g.fillStyle = fundo
+      g.fillRect(0, y, 1024, 128)
+      g.fillStyle = letra
+      g.globalAlpha = 0.16
+      for (const x of [-20, 860]) {
+        g.beginPath()
+        g.moveTo(x + 70, y)
+        g.lineTo(x + 190, y)
+        g.lineTo(x + 120, y + 128)
+        g.lineTo(x, y + 128)
+        g.fill()
+      }
+      g.globalAlpha = 1
+      g.font = 'italic 900 92px sans-serif'
+      g.fillText(nome, 512, y + 68, 800)
+    })
+  })
+}
+
+export const PESSOAS = 32
+/** Torcedores: cada quadrinho é uma pessoa, da cintura para cima ou com os braços no alto. */
+export function publico() {
+  return textura(1024, 1024, (g) => {
+    const r = sorteio(29)
+    const peles = ['#f1c9a5', '#d9a066', '#a86b3c', '#7b4a2a', '#54301b', '#e3b083']
+    const roupas = ['#1c6fd1', '#c62a22', '#e0a010', '#1f7a45', '#6a35b0', '#f0eee8', '#24303f', '#22b8cf', '#e86a92', '#f07a1a']
+    const cabelos = ['#1a1310', '#3b2415', '#6b4423', '#15110f', '#8c8580']
+    const um = <T,>(l: T[]) => l[Math.floor(r() * l.length)]!
+    for (let i = 0; i < PESSOAS; i++) {
+      const [x, y] = [(i % 8) * 128 + 64, Math.floor(i / 8) * 256]
+      const [pele, roupa, cabelo] = [um(peles), um(roupas), um(cabelos)]
+      const alegre = r() < 0.38
+      g.lineCap = 'round'
+      // Pernas e tronco
+      g.fillStyle = um(['#27324a', '#3a3a3e', '#6b5a48', '#1d1f26'])
+      g.fillRect(x - 24, y + 168, 21, 88)
+      g.fillRect(x + 3, y + 168, 21, 88)
+      g.fillStyle = roupa
+      g.beginPath()
+      g.roundRect(x - 31, y + 88, 62, 92, 16)
+      g.fill()
+      g.fillStyle = '#00000026'
+      g.fillRect(x + 12, y + 96, 19, 82)
+      // Braços: para baixo ou comemorando
+      for (const l of [-1, 1]) {
+        const alto = alegre && (l < 0 || r() < 0.7)
+        g.strokeStyle = roupa
+        g.lineWidth = 17
+        g.beginPath()
+        g.moveTo(x + l * 27, y + 100)
+        g.lineTo(x + l * (alto ? 40 : 37), y + (alto ? 68 : 134))
+        g.stroke()
+        g.strokeStyle = pele
+        g.lineWidth = 13
+        g.beginPath()
+        g.moveTo(x + l * (alto ? 40 : 37), y + (alto ? 66 : 136))
+        g.lineTo(x + l * (alto ? 36 : 20), y + (alto ? 24 : 158))
+        g.stroke()
+      }
+      g.fillStyle = pele
+      g.fillRect(x - 8, y + 74, 16, 18)
+      g.beginPath()
+      g.ellipse(x, y + 57, 20, 25, 0, 0, 6.3)
+      g.fill()
+      g.fillStyle = r() < 0.35 ? um(roupas) : cabelo
+      g.beginPath()
+      g.ellipse(x, y + 48, 22, 21, 0, Math.PI, 0)
+      g.fill()
+      if (r() < 0.35) g.fillRect(x - 23, y + 46, 9, r() < 0.5 ? 40 : 16)
+      g.fillStyle = '#20140e'
+      g.fillRect(x - 9, y + 57, 4, 4)
+      g.fillRect(x + 5, y + 57, 4, 4)
+      g.fillRect(x - 6, y + 69, 12, 3)
+    }
+  })
+}
+
+/** Relevo do asfalto: as pedrinhas que brilham quando a luz bate de lado. */
+export function asfaltoRelevo() {
+  const n = 256
+  const r = sorteio(41)
+  const h = new Float32Array(n * n)
+  for (let i = 0; i < 9000; i++) {
+    const [cx, cy, raio, alto] = [r() * n, r() * n, 0.9 + r() * 1.5, 0.4 + r() * 0.6]
+    for (let y = Math.floor(cy - 3); y < cy + 3; y++)
+      for (let x = Math.floor(cx - 3); x < cx + 3; x++) {
+        const k = ((y + n) % n) * n + ((x + n) % n)
+        h[k] = Math.max(h[k]!, alto * (1 - ((x - cx) ** 2 + (y - cy) ** 2) / raio ** 2))
+      }
+  }
+  const t = repetir(
+    textura(n, n, (g) => {
+      const d = g.createImageData(n, n)
+      for (let y = 0; y < n; y++)
+        for (let x = 0; x < n; x++) {
+          const em = (a: number, b: number) => h[((b + n) % n) * n + ((a + n) % n)]!
+          d.data.set([128 + (em(x - 1, y) - em(x + 1, y)) * 80, 128 + (em(x, y + 1) - em(x, y - 1)) * 80, 220, 255], (y * n + x) * 4)
+        }
+      g.putImageData(d, 0, 0)
+    }),
+  )
+  t.colorSpace = THREE.NoColorSpace
+  return t
 }

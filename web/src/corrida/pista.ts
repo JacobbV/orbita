@@ -19,7 +19,18 @@ export interface Pista {
   /** Curvatura (1/raio), positiva nas curvas para a esquerda. */
   curvatura(s: number): number
   localizar(p: Ponto): { s: number; lado: number }
+  /** Quanto a pista tomba em `s`: metros que sobe a cada metro para a direita. Zero fora das curvas inclinadas. */
+  inclinacao(s: number): number
 }
+
+/** Curva inclinada: onde começa e termina, em metros, e quanto tomba. */
+export interface Inclinada {
+  de: number
+  ate: number
+  quanto: number
+}
+/** Metros para a pista ir de plana a inclinada. */
+const TRANSICAO = 60
 
 const menorAngulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -41,7 +52,7 @@ function suavizar(pontos: readonly (readonly [number, number])[]) {
   return fino
 }
 
-export function criarPista(pontos: readonly (readonly [number, number])[]): Pista {
+export function criarPista(pontos: readonly (readonly [number, number])[], inclinadas: readonly Inclinada[] = []): Pista {
   const fino = suavizar(pontos)
   const acumulado = [0]
   for (let i = 1; i <= fino.length; i++) {
@@ -107,7 +118,17 @@ export function criarPista(pontos: readonly (readonly [number, number])[]): Pist
     }
   }
 
-  return { volta, ponto, localizar, curvatura: (s) => curvas[volteia(Math.round(s / passo))]! }
+  const curvatura = (s: number) => curvas[volteia(Math.round(s / passo))]!
+  // Tomba para o lado de dentro de cada curva
+  const tombos = inclinadas.map((i) => ({ ...i, sentido: Math.sign(curvatura((i.de + i.ate) / 2)) }))
+  function inclinacao(s: number) {
+    for (const { de, ate, quanto, sentido } of tombos) {
+      const t = Math.min(1, Math.max(0, Math.min(s - de + TRANSICAO, ate + TRANSICAO - s) / TRANSICAO))
+      if (t > 0) return sentido * quanto * t * t * (3 - 2 * t)
+    }
+    return 0
+  }
+  return { volta, ponto, localizar, curvatura, inclinacao }
 }
 
 /**
@@ -150,7 +171,7 @@ export const SERRA = criarPista([
   [0, 0], [0, 130], [0, 260], [0, 390], [35, 500], [135, 555], [245, 520], [320, 435],
   [420, 400], [530, 440], [640, 480], [745, 430], [775, 320], [710, 225], [600, 190], [490, 215],
   [385, 235], [300, 180], [290, 75], [350, -20], [380, -125], [320, -220], [205, -250], [85, -220], [15, -125],
-])
+], [{ de: 1175, ate: 1690, quanto: 0.13 }])
 
 /** Mureta: segura o carro, tira velocidade e o alinha com a pista, para ele não ficar preso. */
 export function encostarNaMureta(

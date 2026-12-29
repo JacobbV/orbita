@@ -4,7 +4,7 @@ Uso, dentro de web/: python scripts/carros-realistas.py <nome> <modelo.glb>
 Precisa de: numpy, scipy, pillow, xatlas, meshoptimizer.
 
 O modelo original tem uns 300 mil triangulos e 14 MB. Este programa:
-1. separa as rodas (sao pecas soltas) e guarda uma so, que o jogo repete;
+1. tira as rodas (sao pecas soltas) e guarda so o lugar e o tamanho: o jogo desenha as suas;
 2. joga fora o que nao se ve de fora;
 3. corta o carro ao meio (o jogo espelha) e simplifica em duas versoes, perto e longe;
 4. refaz as texturas: cor, material (pintura, aspereza, metal) e relevo (dois eixos e frestas).
@@ -579,7 +579,6 @@ j = dict(
         for q in ([min(xf, xt + 0.02), raio, zf], [-min(xf, xt + 0.02), raio, zf], [xt, raio, zt], [-xt, raio, zt])
     ],
     corpo=[trecho(x) for x in C],
-    roda=[trecho(x) for x in R],
 )
 x = json.dumps(j).encode()
 x += b' ' * (-len(x) % 4)
@@ -591,7 +590,7 @@ print(
     'KB',
     j['rodas'],
     'img',
-    [a[k][1] // 1024 for a in j['corpo'] + j['roda'] for k in ('cor', 'mat', 'rel') if k in a],
+    [a[k][1] // 1024 for a in j['corpo'] for k in ('cor', 'mat', 'rel') if k in a],
     round(time.time() - t0),
     's',
 )

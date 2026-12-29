@@ -1,5 +1,6 @@
 // Desenho 3D: luz, sombra, céu, câmeras e o carro sobre o relevo.
 import * as THREE from 'three'
+import { foraDoAsfalto } from './boxes'
 import { criarCabine } from './cabine'
 import { criarCarro, type NomeDoEstilo, type Pintura } from './carro3d'
 import { criarCenario } from './cenario'
@@ -78,8 +79,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   let rumo: number | null = null
   let postos: Posto[] = []
   let noPosto = -1
-  let volteio = 1
-  let pontoDaPista!: Circuito['pista']['ponto']
+  let aPista!: Circuito['pista']
   let mundo = new THREE.Group()
   let relevo!: ReturnType<typeof criarRelevo>
   let linha!: ReturnType<typeof criarLinha>
@@ -134,8 +134,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     faiscas.limpar()
     linha = criarLinha(pista, relevo)
     postos = criarPostos(pista)
-    volteio = pista.volta
-    pontoDaPista = pista.ponto
+    aPista = pista
     mundo.add(ceu, linha.malha)
     cena.add(mundo)
     rumo = null
@@ -221,8 +220,9 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   }
 
   const local = new THREE.Vector3()
+  const giroInverso = new THREE.Quaternion()
   /** Marca, fumaça, poeira e respingo que saem das rodas de um carro. */
-  function deixarRastro({ carro: c, comandos, lado: onde }: Participante, i: number, dt: number) {
+  function deixarRastro({ carro: c, comandos, lado: onde, s }: Participante, i: number, dt: number) {
     const { carro, rodas } = modelos[i]!
     const perto = camera.position.distanceToSquared(carro.position) < 130 ** 2
     const { frente: naFrente, tras } = arrasto(c, comandos)
@@ -233,7 +233,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       const forca = r.frente ? naFrente : tras
       local.copy(r.eixo.position).setY(0).applyQuaternion(carro.quaternion).add(carro.position)
       // Cada roda sente o chão embaixo dela
-      const terra = pisoEm(onde - r.eixo.position.x) === 'terra'
+      const terra = foraDoAsfalto(aPista, s, onde - r.eixo.position.x)
       marcas.riscar(i * 4 + j, local.x, local.z, relevo.alturaDaPista, molhada || terra ? 0 : forca)
       if (!perto) return
       const solta = (tipo: 'fumaca' | 'poeira' | 'agua', porSegundo: number, alto: number, leva: number) => {
@@ -268,11 +268,11 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   /** Câmera de TV: parada na beira da pista, vira para o carro e dá zoom. */
   let relogioDaTv = 0
   function filmar(p: Participante, carro: THREE.Group, dt: number) {
-    const qual = postoDe(postos, p.s, volteio)
+    const qual = postoDe(postos, p.s, aPista.volta)
     const trocou = qual !== noPosto
     noPosto = qual
     const posto = postos[qual]!
-    const onde = pontoDaPista(posto.s, posto.lado)
+    const onde = aPista.ponto(posto.s, posto.lado)
     camera.position.set(onde.x, relevo.altura(onde.x, onde.z) + posto.alto, onde.z)
     olhar.copy(carro.position).addScaledVector(cima, 0.6)
     const d = camera.position.distanceTo(olhar)
@@ -431,11 +431,16 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       posicionarCarro(c, carro)
       // No menu e na classificação, só aparece o carro do jogador
       carro.visible = i === foco || (vista !== 'menu' && !sozinho)
+      // Câmera colada no carro: quem encosta não pode aparecer por dentro
+      if (i !== foco && modo > CAPO && vista === 'corrida') {
+        local.copy(camera.position).sub(carro.position).applyQuaternion(giroInverso.copy(carro.quaternion).invert())
+        if (Math.abs(local.x) < 1.25 && Math.abs(local.z) < 2.8 && local.y < 1.6) carro.visible = false
+      }
       // Zoom conta como estar perto
       detalhar(camera.position.distanceTo(carro.position) * Math.min(1, camera.fov / 60) < (vista === 'foto' ? 40 : toque ? 12 : 22))
       // A carroceria mergulha na freada, inclina na curva e balança no chão ruim
       const s = suspensoes[i]!
-      s.avancar(c, pisoEm(p.lado), p.impacto, dt)
+      s.avancar(c, pisoEm(p.lado, foraDoAsfalto(aPista, p.s, p.lado)), p.impacto, dt)
       carroceria.rotation.set(s.bico, 0, s.lado)
       carroceria.position.y = s.altura
       if (dt > 0 && vista !== 'menu' && carro.visible) {
@@ -468,7 +473,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     virando += (volante - virando) * Math.min(1, dt * 5)
     posicionarCamera(eu, carro, dt, vista)
     if (vista === 'corrida' && modo !== TV && !semTremor) {
-      if (dt > 0) tremor.avancar(c.u, pisoEm(eu.lado), eu.impacto, dt)
+      if (dt > 0) tremor.avancar(c.u, pisoEm(eu.lado, foraDoAsfalto(aPista, eu.s, eu.lado)), eu.impacto, dt)
       camera.rotateX(tremor.y)
       camera.rotateY(tremor.x)
       camera.rotateZ(tremor.gira)

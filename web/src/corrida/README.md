@@ -48,7 +48,7 @@
 
 ## Carros
 - Marca própria "Orbe" (planeta com órbita). Prontos: Perseu (Esportivo), Andrômeda (GT) e Meteoro (Hatch). Faltam Protótipo, SUV e Sedã. Nomes são sugestão. Trocar a cor não troca o modelo nem a direção.
-- Cada carro nasceu de uma imagem aprovada (`etapa-6/ideias-de-carros.png` na pasta do projeto), virou 3D com o TRELLIS.2 Turbo e foi preparado por `scripts/carros-realistas.py`, com uma versão detalhada (perto) e uma simples (longe). Cerca de 0,9 MB por carro, em `carros/`.
+- Cada carro nasceu de uma imagem aprovada (`etapa-6/ideias-de-carros.png` na pasta do projeto), virou 3D com o TRELLIS.2 Turbo e foi preparado por `scripts/carros-realistas.py`, com uma versão detalhada (perto) e uma simples (longe). Cerca de 0,7 MB por carro, em `carros/`.
 - Medidas de placas, emblemas, faróis e lanternas de cada um em `carro3d.ts`; marca e placas em `identidade.ts`.
 - No menu e na chegada, arrastar com o mouse ou o dedo gira o carro; a roda do mouse aproxima.
 
@@ -67,10 +67,20 @@
 - Modo foto, na pausa ou no replay: arrastar gira, a rodinha aproxima, W A S D anda, Q e E mudam a altura, H esconde o painel. Lente, inclinação e, no computador, fundo desfocado (soma de 48 imagens da cena parada). A foto sai em JPEG com 2560 pixels no lado maior.
 - Nada disso muda a direção.
 
+## Pistas mais ricas (combo 7)
+- Autódromo (`autodromo.ts`): arquibancadas na reta e em três curvas, torcida, garagens, bandeiras, painéis de marcas inventadas, área de brita, pneus empilhados e balões. A brita é só desenho: segura como a grama.
+- Boxes à direita da reta (`boxes.ts`): entrada, faixa de rolagem, seis vagas pintadas e saída. O asfalto de lá vale como pista. A troca de pneu ainda não existe.
+- Curvas inclinadas em quatro pistas (lista em `circuitos.ts` e `pista.ts`): de 10% a 14%, com 60 metros para ir de plana a tombada. O carro ganha até 11% de aderência nelas e é puxado para o lado de baixo. A Cidade fica plana, porque o reflexo do asfalto molhado exige.
+- Asfalto com relevo e remendos (só na pista seca), marcas de largada no chão, árvores e capim ao vento.
+
+## Rodas
+- Feitas por código em `roda3d.ts`, uma por modelo: pneu com sulcos e letras, aro com raios, disco furado e pinça que não gira. As rodas que vinham nos modelos 3D eram tortas de perto e saíram dos arquivos.
+- Com o carro parado, virar o volante só mexe as rodas (antes o carro andava um pouco de lado).
+
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
 2. Direção (aprovada; não mexer sem pedir).
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente, Roda e Dentro.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.

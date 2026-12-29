@@ -185,6 +185,8 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const atravessado = c.solto > 0 && Math.abs(c.v) > 1.5
   if (motor === 0 && !atravessado && uAntes * c.u <= 0) c.u = 0
   if (motor === 0 && !atravessado && Math.abs(c.u) < 0.08) c.u = 0
+  // Parado, virar o volante só mexe as rodas: sem isto o carro andava de lado
+  if (!atravessado) c.v *= Math.min(1, Math.abs(c.u) / 0.5)
 
   // Rodar gasta pouco, curva forte gasta mais e escorregar gasta de verdade
   const deLado = Math.abs(c.v) > 1.5 && Math.hypot(c.u, c.v) > 5 ? Math.min(1, Math.abs(c.v) / 6) : 0

@@ -1,6 +1,7 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
 import { ASFALTO, GRAMA, INERCIA, MASSA, novoCarro, pneuGasto, simular, type Carro, type Comandos } from './fisica'
-import { encostarNaMureta, LARGURA, MURETA, type Pista } from './pista'
+import { foraDoAsfalto } from './boxes'
+import { encostarNaMureta, MURETA, type Pista } from './pista'
 
 export const VOLTAS = 3
 export const LARGADA = 20
@@ -74,7 +75,7 @@ export const linhaIdeal = (pista: Pista, s: number) => limitar(-pista.curvatura(
 export function velocidadeSegura(pista: Pista, s: number, habilidade: number) {
   let limite = 62
   for (let d = 0; d < 170; d += 10) {
-    const naCurva = Math.sqrt((15 * habilidade ** 2) / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
+    const naCurva = Math.sqrt((15 * habilidade ** 2 * (1 + 0.8 * Math.abs(pista.inclinacao(s + d)))) / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
     limite = Math.min(limite, Math.sqrt(naCurva ** 2 + 2 * 7.5 * habilidade * d))
   }
   return limite * (0.93 + 0.07 * habilidade)
@@ -222,9 +223,13 @@ export function criarCorrida(
   }
 
   function andar(p: Participante, dt: number) {
-    const chao = Math.abs(p.lado) > LARGURA / 2 + 0.9 ? GRAMA : ASFALTO
+    const tomba = pista.inclinacao(p.s)
+    // Na curva inclinada, o peso do carro aperta os pneus
+    const chao = foraDoAsfalto(pista, p.s, p.lado) ? GRAMA : ASFALTO * (1 + 0.8 * Math.abs(tomba))
     simular(p.carro, p.comandos, p.abalo > 0 ? Math.min(chao, ABALADO) : chao, dt)
     p.abalo = Math.max(0, p.abalo - dt)
+    // e puxa para o lado de baixo
+    if (tomba && Math.abs(p.carro.u) > 3) p.carro.v += 9.81 * tomba * Math.cos(p.carro.direcao - pista.ponto(p.s).direcao) * dt
     const { u, v, direcao } = p.carro
     const antes = p.lado
     const onde = encostarNaMureta(pista, p.carro, dt)

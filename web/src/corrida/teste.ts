@@ -2,13 +2,14 @@
 import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabela } from './campeonato'
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { CAMERAS, criarCena, DENTRO, TV } from './cena'
-import { comecosDeCurva } from './cenario'
+import { foraDoAsfalto } from './boxes'
 import { CIRCUITOS } from './circuitos'
 import { criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
+import { comecosDeCurva } from './curvas'
 import type { Comandos } from './fisica'
 import { guardarFoto } from './guardarFoto'
-import { LARGURA, MURETA } from './pista'
+import { MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
 import { criarGravacao } from './replay'
 import { criarSom, type Outro, type Som } from './som'
@@ -780,7 +781,7 @@ function iniciar() {
     }
     const { jogador, estado } = corrida
     const { carro } = jogador
-    const naGrama = Math.abs(jogador.lado) > LARGURA / 2 + 0.9
+    const naGrama = foraDoAsfalto(circuito.pista, jogador.s, jogador.lado)
     if (tela === 'corrida') {
       const eraVolta = voltas.estado.volta
       if (jogador.chegada === null && estado.tempo > 0 && !corrida.classificando) voltas.avancar(jogador.s, true, dt)
@@ -818,7 +819,7 @@ function iniciar() {
       const c = rep.lista[foco]!.carro
       el('momento').textContent = `${tempo(rep.t).slice(0, -3)} de ${tempo(gravacao.fim()).slice(0, -3)} · ${Math.round(Math.abs(c.u) * 3.6)} km/h`
     }
-    tocar(noReplay ? Math.abs(vistos[foco]!.lado) > LARGURA / 2 + 0.9 : naGrama, vistos, foco, passo)
+    tocar(noReplay ? foraDoAsfalto(circuito.pista, vistos[foco]!.s, vistos[foco]!.lado) : naGrama, vistos, foco, passo)
 
     // Antes de desenhar, porque mudar a nitidez apaga a tela
     if (lento >= 3) {

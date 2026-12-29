@@ -136,6 +136,15 @@ describe('física do carro', () => {
     expect(rodar(novoCarro(), { freio: 1 }, 4).u * 3.6).toBeLessThan(-40)
   })
 
+  it('parado, virar o volante não tira o carro do lugar', () => {
+    for (const marcha of [1, -1]) {
+      const c = novoCarro()
+      c.marcha = marcha
+      for (let i = 0; i < 180; i++) simular(c, { ...SOLTO, volante: i < 90 ? 1 : -1 }, ASFALTO, 1 / 60)
+      expect(Math.hypot(c.x, c.z)).toBeLessThan(0.001)
+    }
+  })
+
   it('não estoura os números com comandos extremos', () => {
     const c = novoCarro()
     for (let i = 0; i < 1800; i++) {
