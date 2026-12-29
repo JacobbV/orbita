@@ -4,6 +4,7 @@ import { luzesDaTroca } from './painel'
 import * as THREE from 'three'
 import type { Carro } from './fisica'
 import type { Marca } from './identidade'
+import { COR_DO_PNEU, estadoDoPneu } from './pneu'
 import { verLeve } from './sombra'
 import { textura } from './texturas'
 
@@ -101,7 +102,7 @@ export function criarCabine(completa: boolean) {
     const giro = Math.min(1, c.rpm / RPM_MAX)
     const km = Math.round(Math.abs(c.u) * 3.6)
     const marcha = c.marcha < 0 ? 'R' : String(c.marcha)
-    const agora = `${Math.round(giro * 90)} ${km} ${marcha} ${Math.round(c.desgaste * 40)}`
+    const agora = `${Math.round(giro * 90)} ${km} ${marcha} ${Math.round(c.desgaste * 40)} ${c.calor.map((t) => Math.round(t / 2)).join()}`
     if (agora === escrito) return
     escrito = agora
     g.fillStyle = '#05070d'
@@ -159,6 +160,11 @@ export function criarCabine(completa: boolean) {
     g.fillRect(332, 178, 140, 10)
     g.fillStyle = c.desgaste < 0.4 ? '#34d399' : c.desgaste < 0.7 ? '#fbbf24' : '#f43f5e'
     g.fillRect(332, 178, 140 * (1 - c.desgaste), 10)
+    // Os quatro pneus, cada um com a cor da sua temperatura
+    c.calor.forEach((t, i) => {
+      g.fillStyle = COR_DO_PNEU[estadoDoPneu(t, c.chuva)]
+      g.fillRect(480 + (i % 2) * 14, 156 + (i > 1 ? 20 : 0), 10, 16)
+    })
     mostrador.needsUpdate = true
   }
 

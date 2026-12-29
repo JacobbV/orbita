@@ -2,6 +2,8 @@
 // pneus que perdem aderência quando são exigidos demais.
 // Convenção: `direcao` 0 aponta para +z; valores crescentes viram para a esquerda.
 
+import { esquentar, garraDoEixo, pesoNaEsquerda, PRONTO, type Quatro } from './pneu'
+
 /** O que muda de um carro para outro. */
 export interface Jeito {
   /** Peso, em kg. */
@@ -40,6 +42,10 @@ export interface Carro {
   solto: number
   /** Quanto os pneus já gastaram (0 a 1). Escorregar gasta muito mais que rodar. */
   desgaste: number
+  /** Temperatura de cada pneu, em °C: frente esquerda, frente direita, trás esquerda, trás direita. */
+  calor: Quatro
+  /** Pneu de chuva: trabalha mais frio. */
+  chuva: boolean
   /** Ar mais fino atrás de outro carro (0 a 1): segura menos e deixa embalar. */
   vacuo: number
   /** Marcha na mão: o carro só troca quando mandam. */
@@ -86,7 +92,7 @@ export const RPM_MIN = 900
 export const RPM_MAX = 7500
 
 export function novoCarro(x = 0, z = 0, direcao = 0, jeito: Jeito = JEITOS.esportivo): Carro {
-  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, vacuo: 0, manual: false, embalo: 0, jeito }
+  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, calor: [PRONTO, PRONTO, PRONTO, PRONTO], chuva: false, vacuo: 0, manual: false, embalo: 0, jeito }
 }
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -141,6 +147,18 @@ export function trocarMarcha(c: Carro, sentido: 1 | -1): Troca {
 /** Pneu no fim perde até 14% da aderência. O volante alivia junto: o carro vira menos, mas não escapa. */
 export const pneuGasto = (c: Carro) => 1 - 0.14 * c.desgaste
 
+/** Aderência de cada eixo pela temperatura. Na curva, conta mais o pneu de fora. */
+export function pneuNoCalor(c: Carro) {
+  const parte = pesoNaEsquerda(c.u * c.giro)
+  const [a, b, d, e] = c.calor
+  return { frente: garraDoEixo(a, b, parte, c.chuva), tras: garraDoEixo(d, e, parte, c.chuva) }
+}
+/** Quanto sobra de aderência com o gasto e a temperatura juntos. */
+export function pneuAgora(c: Carro) {
+  const { frente, tras } = pneuNoCalor(c)
+  return pneuGasto(c) * Math.min(frente, tras)
+}
+
 /** Força lateral do pneu (fração da aderência) para um ângulo de escorregamento. */
 const pneu = (angulo: number) => -Math.sin(1.4 * Math.atan(9 * angulo))
 
@@ -187,9 +205,11 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const transferencia = limitar((freio * 0.12 - motor * 0.03) * peso, -0.1 * peso, 0.15 * peso)
   const cargaFrente = (peso * EIXO_TRAS) / ENTRE_EIXOS + transferencia
   const cargaTras = peso - cargaFrente
-  const gasto = pneuGasto(c)
-  const maxFrente = aderencia * cargaFrente * gasto
-  const maxTras = aderencia * cargaTras * gasto
+  const calor = pneuNoCalor(c)
+  // O volante alivia pelo eixo mais fraco: o carro vira menos, mas não escapa
+  const gasto = pneuGasto(c) * Math.min(calor.frente, calor.tras)
+  const maxFrente = aderencia * cargaFrente * pneuGasto(c) * calor.frente
+  const maxTras = aderencia * cargaTras * pneuGasto(c) * calor.tras
 
   const forcaDaMarcha = re ? RE_FORCA : (14_000 - (c.marcha - 1) * 1700) * (massa / MASSA)
   let tracao = 0
@@ -262,7 +282,20 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   // Rodar gasta pouco, curva forte gasta mais e escorregar gasta de verdade
   const deLado = Math.abs(c.v) > 1.5 && Math.hypot(c.u, c.v) > 5 ? Math.min(1, Math.abs(c.v) / 6) : 0
   const travado = k.freioDeMao && Math.abs(c.u) > 5 ? 1 : 0
-  c.desgaste = Math.min(1, c.desgaste + c.jeito.gasto * (molhado ? 0.6 : 1) * (Math.abs(c.u) * (0.000016 + 0.0000028 * Math.abs(c.u * c.giro)) + 0.05 * Math.max(deLado, travado)) * dt)
+  const arrastando = Math.max(deLado, travado)
+  const rapido = Math.hypot(c.u, c.v)
+  esquentar(c.calor, {
+    rapido,
+    deLado: c.u * c.giro,
+    frente: Math.abs(freioFrente) / maxFrente,
+    tras: Math.min(1, Math.abs(tracao + freioTras) / maxTras),
+    arrastaFrente: deLado * 0.6,
+    arrastaTras: arrastando,
+    molhado,
+  }, dt)
+  // Pneu quente demais gasta até 25% a mais
+  const fervendo = 1 + 0.25 * limitar((Math.max(...c.calor) - (c.chuva ? 78 : 108)) / 35, 0, 1)
+  c.desgaste = Math.min(1, c.desgaste + fervendo * c.jeito.gasto * (molhado ? 0.6 : 1) * (Math.abs(c.u) * (0.000016 + 0.0000028 * Math.abs(c.u * c.giro)) + 0.05 * arrastando) * dt)
 
   c.direcao += c.giro * dt
   const sen = Math.sin(c.direcao)

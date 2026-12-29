@@ -25,6 +25,27 @@ describe('sentir o carro', () => {
     rodar(c, s, {}, 2)
     expect(Math.abs(s.bico)).toBeLessThan(0.002)
   })
+  it('com as rodas de um lado na terra, cada mola trabalha sozinha', () => {
+    const [c, s] = [novoCarro(), criarSuspensao()]
+    c.u = 25
+    let [dentro, fora, tomba] = [0, 0, 0]
+    for (let i = 0; i < 120; i++) {
+      s.avancar(c, ['asfalto', 'terra', 'asfalto', 'terra'], 0, 1 / 60)
+      dentro = Math.max(dentro, Math.abs(s.rodas[0]!))
+      fora = Math.max(fora, Math.abs(s.rodas[1]!))
+      tomba = Math.max(tomba, Math.abs(s.lado))
+    }
+    expect(dentro).toBeLessThan(0.005)
+    expect(fora).toBeGreaterThan(0.02)
+    expect(tomba).toBeGreaterThan(0.004)
+    expect(tomba).toBeLessThan(0.05)
+  })
+  it('inclina para fora da curva', () => {
+    const [c, s] = [novoCarro(), criarSuspensao()]
+    Object.assign(c, { u: 30, giro: 0.4 })
+    for (let i = 0; i < 90; i++) s.avancar(c, 'asfalto', 0, 1 / 60)
+    expect(s.lado).toBeGreaterThan(0.03)
+  })
   it('a pancada balança a carroceria sem passar do limite', () => {
     const [c, s] = [novoCarro(), criarSuspensao()]
     let maior = 0

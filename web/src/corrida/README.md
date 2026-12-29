@@ -118,3 +118,8 @@
 - **Gotas na lataria** (`GOTAS` em `carro3d.ts`): nascem, crescem e escorrem; só no computador e de perto.
 - **Traçado** (`tracado.ts`): caminho de menor curva que cabe na pista, com velocidade segura calculada de trás para a frente. A linha guia mostra setas com cor gradual. Os adversários ainda usam a linha antiga (`linhaIdeal`), para não mudar a dificuldade.
 - **Mundo Órbita GP** (nomes aprovados em 29/12): Orbe (Perseu), Bravanti (Andrômeda), Nokari (Meteoro); pneus Aderon; classes Estelar e Cometa; cada pista tem sua terra; pilotos com sobrenome nas tabelas.
+
+## Pneu quente e suspensão por roda (combo 14)
+- **Temperatura** (`pneu.ts`): cada pneu tem a sua, em °C. Curva esquenta o lado de fora, freada esquenta a frente, escorregar esquenta muito; vento e chuva esfriam. Faixa boa de 72 a 108 °C (pneu de chuva: 42 a 78). Frio perde até 7% da aderência e fervendo até 10%; o volante alivia junto, para o carro abrir a curva em vez de rodar. Larga a 45 °C e chega à faixa boa na primeira volta. Vale também para os adversários. Os números são palpite.
+- **Suspensão** (`sentir.ts`): uma mola por roda. A carroceria é o plano apoiado nas quatro, cada roda sobe e desce com o chão embaixo dela e a de trás sente o calombo depois da frente. Só desenho; o peso que passa para o lado de fora entra na conta do pneu.
+- **Painel:** quatro pneus coloridos (azul frio, verde bom, amarelo quente, vermelho demais) e a média em graus, também no painel de dentro. O replay guarda a temperatura.

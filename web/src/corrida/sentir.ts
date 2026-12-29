@@ -36,11 +36,18 @@ function puxar(m: Mola, alvo: number, dureza: number, freio: number, dt: number)
   m.onde += m.ritmo * dt
 }
 
-/** Suspensão de um carro, vista na carroceria. */
+/** Lugar de cada roda no carro, em metros: frente esquerda, frente direita, trás esquerda, trás direita. */
+const CANTOS = [[0.82, 1.3], [-0.82, 1.3], [0.82, -1.34], [-0.82, -1.34]] as const
+/** O chão nunca é liso: asfalto quase não mexe, zebra bate, terra balança. Altura (m) e ritmo das ondas. */
+const CHAO: Record<Piso, readonly [number, number]> = { asfalto: [0.0025, 0.55], zebra: [0.012, 1.05], terra: [0.024, 0.34] }
+
+/**
+ * Suspensão de um carro: uma mola com amortecedor em cada roda. O peso aperta
+ * as molas de fora na curva e as da frente na freada, e cada roda sobe e desce
+ * com o chão embaixo dela. A carroceria é o plano apoiado nas quatro.
+ */
 export function criarSuspensao() {
-  const bico: Mola = { onde: 0, ritmo: 0 }
-  const lado: Mola = { onde: 0, ritmo: 0 }
-  const altura: Mola = { onde: 0, ritmo: 0 }
+  const molas = CANTOS.map((): Mola => ({ onde: 0, ritmo: 0 }))
   let uAntes = 0
   let forca = 0
   let anda = 0
@@ -49,35 +56,45 @@ export function criarSuspensao() {
     bico: 0,
     lado: 0,
     altura: 0,
+    /** Quanto o chão levanta cada roda, em metros. */
+    rodas: [0, 0, 0, 0],
     /** Aceleração para a frente, suavizada, em m/s². */
     empuxo: 0,
-    avancar(c: Carro, piso: Piso, impacto: number, dt: number) {
+    /** `piso`: um só para o carro todo ou um para cada roda. */
+    avancar(c: Carro, piso: Piso | readonly Piso[], impacto: number, dt: number) {
       if (dt <= 0) return
       const salto = (c.u - uAntes) / dt
       uAntes = c.u
       // Um salto grande demais é o carro voltando para a largada ou uma batida
       forca += (limitar(salto, -14, 9) - forca) * Math.min(1, dt * 12)
-      anda += Math.abs(c.u) * dt
+      anda += c.u * dt
       const correndo = Math.min(1, Math.abs(c.u) / 25)
-      // O chão nunca é liso: asfalto quase não mexe, zebra bate, terra balança
-      const [alto, curto] = { asfalto: [0.0025, 0.55], zebra: [0.011, 1.05], terra: [0.024, 0.34] }[piso] as [number, number]
-      const chao = (fase: number) => correndo * alto * (Math.sin(anda * curto * 2.1 + fase) + 0.6 * Math.sin(anda * curto * 3.7 + fase * 2.3))
+      CANTOS.forEach(([x, z], i) => {
+        const [alto, curto] = CHAO[typeof piso === 'string' ? piso : piso[i]!]
+        // A roda de trás passa pelo mesmo calombo um instante depois da roda da frente
+        const onde = (anda + z) * curto
+        const fase = x > 0 ? 0 : 1.7
+        this.rodas[i] = correndo * alto * (Math.sin(onde * 2.1 + fase) + 0.6 * Math.sin(onde * 3.7 + fase * 2.3))
+      })
       if (impacto > 0.8) {
         const tranco = Math.min(1, impacto / 9)
-        bico.ritmo += tranco * 0.35
-        altura.ritmo += tranco * 0.35
-        lado.ritmo += tranco * 0.4 * (Math.sin(anda) > 0 ? 1 : -1)
+        const para = Math.sin(anda) > 0 ? 1 : -1
+        molas.forEach((m, i) => (m.ritmo += tranco * (0.35 - 0.35 * CANTOS[i]![1] + 0.4 * para * CANTOS[i]![0])))
       }
+      const mergulho = limitar(-forca * 0.0027, -0.018, 0.036)
+      const tomba = limitar(c.u * c.giro * 0.0045, -0.075, 0.075)
       const passos = Math.max(1, Math.ceil(dt / 0.008))
-      for (let i = 0; i < passos; i++) {
-        const t = dt / passos
-        puxar(bico, limitar(-forca * 0.0027, -0.018, 0.036) + chao(0) * 0.6, 12, 0.38, t)
-        puxar(lado, limitar(c.u * c.giro * 0.0045, -0.075, 0.075) + chao(1.7), 11, 0.4, t)
-        puxar(altura, chao(3.1), 15, 0.35, t)
-      }
-      this.bico = limitar(bico.onde, -0.035, 0.05)
-      this.lado = limitar(lado.onde, -0.1, 0.1)
-      this.altura = limitar(altura.onde, -0.045, 0.05)
+      for (let p = 0; p < passos; p++)
+        molas.forEach((m, i) => {
+          const [x, z] = CANTOS[i]!
+          puxar(m, tomba * x - mergulho * z + this.rodas[i]!, z > 0 ? 12 : 13, 0.38, dt / passos)
+          // Fim de curso: a mola não estica nem fecha para sempre
+          if (Math.abs(m.onde) > 0.12) [m.onde, m.ritmo] = [Math.sign(m.onde) * 0.12, 0]
+        })
+      const [a, b, d, e] = molas.map((m) => m.onde) as [number, number, number, number]
+      this.bico = limitar((d + e - a - b) / 2 / (CANTOS[0][1] - CANTOS[2][1]), -0.035, 0.05)
+      this.lado = limitar((a + d - b - e) / 2 / (2 * CANTOS[0][0]), -0.1, 0.1)
+      this.altura = limitar((a + b + d + e) / 4, -0.045, 0.05)
       this.empuxo = forca
     },
   }

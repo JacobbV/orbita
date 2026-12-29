@@ -479,7 +479,12 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       detalhar(camera.position.distanceTo(carro.position) * Math.min(1, camera.fov / 60) < (vista === 'foto' ? 40 : toque ? 12 : 22))
       // A carroceria mergulha na freada, inclina na curva e balança no chão ruim
       const s = suspensoes[i]!
-      s.avancar(c, pisoEm(p.lado, foraDoAsfalto(aPista, p.s, p.lado)), p.impacto, dt)
+      // Cada roda sente o chão embaixo dela
+      const pisos = rodas.map((r) => {
+        const onde = p.lado - r.eixo.position.x
+        return pisoEm(onde, foraDoAsfalto(aPista, p.s, onde))
+      })
+      s.avancar(c, pisos, p.impacto, dt)
       carroceria.rotation.set(s.bico, 0, s.lado)
       carroceria.position.y = s.altura
       if (dt > 0 && vista !== 'menu' && carro.visible) {
@@ -500,7 +505,8 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       carro.position.y += macaco * 0.1
       carroceria.position.y += macaco * 0.03
       const fora = degrau(0.18, 0.36) - degrau(0.5, 0.72)
-      for (const r of rodas) {
+      for (const [j, r] of rodas.entries()) {
+        r.eixo.position.y = raio + s.rodas[j]!
         r.roda.position.x = Math.sign(r.eixo.position.x) * fora * 0.75
         r.roda.visible = !(feito > 0.38 && feito < 0.48)
         r.roda.rotation.x += (c.u * dt) / raio

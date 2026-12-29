@@ -5,10 +5,11 @@ import { CAMERAS, criarCena, DENTRO, TV } from './cena'
 import { BOXES, foraDoAsfalto, naFaixa, perto, TROCA } from './boxes'
 import { CIRCUITOS } from './circuitos'
 import { criarPainel } from './painel'
+import { COR_DO_PNEU, estadoDoPneu } from './pneu'
 import { CASTIGO, COMPLETOS, criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS_LONGA, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import { comecosDeCurva } from './curvas'
-import { JEITOS, RPM_MAX, trocarMarcha, type Carro, type Comandos, type Jeito } from './fisica'
+import { JEITOS, pneuAgora, RPM_MAX, trocarMarcha, type Carro, type Comandos, type Jeito } from './fisica'
 import { guardarFoto } from './guardarFoto'
 import { MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
@@ -846,6 +847,8 @@ function iniciar() {
   document.addEventListener('contextmenu', (e) => e.preventDefault())
 
   const barra = el('pneus').querySelector('u')!
+  const graus = el('pneus').querySelector('b')!
+  const quatroPneus = [...el('pneus').querySelectorAll('rect')]
   let noVacuo = false
   /** Quadros do último segundo, para a cena ajustar a nitidez. */
   let medida: number | null = null
@@ -873,7 +876,7 @@ function iniciar() {
     // Freio automático do modo Iniciante: segura o carro antes da curva
     const ajuda = AJUDAS[ajudas[escolha.ajuda]!]
     if (ajuda.freio && corrida.jogador.carro.u > 10) {
-      const sobra = corrida.jogador.carro.u - velocidadeSegura(circuito.pista, corrida.jogador.s, 0.85)
+      const sobra = corrida.jogador.carro.u - velocidadeSegura(circuito.pista, corrida.jogador.s, 0.85 * Math.sqrt(pneuAgora(corrida.jogador.carro)))
       if (sobra > 0) k.acelerador = 0
       if (sobra > 1) k.freio = Math.max(k.freio, limitar(sobra / 4, 0, 1))
     }
@@ -940,6 +943,10 @@ function iniciar() {
     const pneus = 1 - carro.desgaste
     barra.style.width = `${pneus * 100}%`
     barra.style.background = pneus > 0.6 ? '#4ade80' : pneus > 0.3 ? '#fbbf24' : '#f87171'
+    const { calor, chuva } = carro
+    quatroPneus.forEach((r, i) => r.setAttribute('fill', COR_DO_PNEU[estadoDoPneu(calor[i]!, chuva)]))
+    graus.textContent = `${Math.round((calor[0] + calor[1] + calor[2] + calor[3]) / 4)}°`
+    const estados = calor.map((t) => estadoDoPneu(t, chuva))
     const lugar = corrida.classificacao().indexOf(jogador) + 1
     el('lugar').textContent = `${lugar}º`
     corrida.participantes.forEach((p, i) => {
@@ -952,7 +959,7 @@ function iniciar() {
     // Aparece com folga e some com folga, para o aviso não piscar
     noVacuo = carro.vacuo > (noVacuo ? 0.2 : 0.45)
     const box = sozinho || tela !== 'corrida' ? '' : falarDosBoxes(jogador)
-    el('aviso').textContent = box || (naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : noVacuo ? 'No vácuo' : '')
+    el('aviso').textContent = box || (naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : noVacuo ? 'No vácuo' : estados.includes('demais') ? 'Pneu quente demais' : carro.u > 5 && estados.every((e) => e === 'frio') ? 'Pneus frios' : '')
     el('aviso').classList.toggle('vacuo', !!box || (!naGrama && !carro.derrapando))
     if (tela === 'corrida' && jogador.trocando > 0)
       for (const quando of [0.86, 0.36]) if (jogador.trocando / TROCA <= quando && trocandoAntes / TROCA > quando) som?.pistola()

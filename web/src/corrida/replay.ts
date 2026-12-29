@@ -6,7 +6,7 @@ import { novoCarro } from './fisica'
 /** Fotografias por segundo; entre duas, o replay calcula o meio do caminho. */
 const POR_SEGUNDO = 30
 /** Números guardados por carro em cada fotografia. */
-const CAMPOS = 21
+const CAMPOS = 25
 /** Depois disso para de gravar, para não encher a memória. */
 const LIMITE = 15 * 60
 
@@ -53,7 +53,7 @@ export function criarGravacao(quantos: number) {
     participantes.forEach((p, i) => {
       const { carro: c, comandos: k } = p
       dados.set(
-        [c.x, c.z, c.direcao, c.u, c.v, c.giro, c.rpm, k.volante, k.acelerador, k.freio, p.lado, p.s, c.desgaste, c.vacuo, c.marcha, c.troca, (c.derrapando ? 1 : 0) + (k.freioDeMao ? 2 : 0), pancadas[i]!, p.trocando, p.pronto ? 1 : 0, p.estrago.diario.length],
+        [c.x, c.z, c.direcao, c.u, c.v, c.giro, c.rpm, k.volante, k.acelerador, k.freio, p.lado, p.s, c.desgaste, c.vacuo, c.marcha, c.troca, (c.derrapando ? 1 : 0) + (k.freioDeMao ? 2 : 0), pancadas[i]!, p.trocando, p.pronto ? 1 : 0, p.estrago.diario.length, ...c.calor],
         n * porFoto + i * CAMPOS,
       )
     })
@@ -62,7 +62,7 @@ export function criarGravacao(quantos: number) {
 
   /** Bonecos com a mesma forma dos participantes, para a cena desenhar sem saber que é replay. */
   function bonecos(participantes: readonly Participante[]): Participante[] {
-    return participantes.map((p) => ({ ...p, carro: novoCarro(), comandos: { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }, impacto: 0, estrago: novoEstrago(), piloto: null }))
+    return participantes.map((p) => ({ ...p, carro: { ...novoCarro(), chuva: p.carro.chuva }, comandos: { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }, impacto: 0, estrago: novoEstrago(), piloto: null }))
   }
 
   function foto(t: number) {
@@ -102,6 +102,7 @@ export function criarGravacao(quantos: number) {
       p.s = dados[a + 11]!
       c.desgaste = meio(12)
       c.vacuo = meio(13)
+      for (let j = 0; j < 4; j++) c.calor[j] = meio(21 + j)
       c.marcha = dados[a + 14]!
       c.troca = dados[a + 15]!
       const chaves = dados[a + 16]!

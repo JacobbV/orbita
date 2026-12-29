@@ -1,5 +1,6 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
-import { ASFALTO, GRAMA, INERCIA, JEITOS, MOLHADO, novoCarro, pneuGasto, simular, type Carro, type Comandos, type Jeito } from './fisica'
+import { FRIO, PRONTO, type Quatro } from './pneu'
+import { ASFALTO, GRAMA, INERCIA, JEITOS, MOLHADO, novoCarro, pneuAgora, simular, type Carro, type Comandos, type Jeito } from './fisica'
 import { BOXES, caminhoDosBoxes, foraDoAsfalto, LIMITE_DOS_BOXES, naFaixa, perto, TROCA, vagaDe } from './boxes'
 import { bateu, consertar, golpear, novoEstrago, type Estrago } from './estrago'
 import { encostarNaMureta, MURETA, type Pista } from './pista'
@@ -104,6 +105,8 @@ export const NOMES = [...PILOTOS.map((p) => p.nome), 'Você']
 /** Metros antes da linha em que a classificação começa: dá para abrir a volta já embalado. */
 const EMBALO = 300
 
+const pneuNovo = (graus: number): Quatro => [graus, graus, graus, graus]
+
 /**
  * `grade`: nomes na ordem da largada; sem ela, o jogador larga em último.
  * Na classificação, cada um dá uma volta sozinho: ninguém vê nem encosta em ninguém.
@@ -126,7 +129,12 @@ export function criarCorrida(
     return {
       nome,
       piloto,
-      carro: novoCarro(p.x, p.z, p.direcao, longa ? { ...jeito, gasto: jeito.gasto * GASTO_LONGA } : jeito),
+      carro: {
+        ...novoCarro(p.x, p.z, p.direcao, longa ? { ...jeito, gasto: jeito.gasto * GASTO_LONGA } : jeito),
+        // Na grade o pneu está frio; na classificação já deu a volta de aquecimento
+        calor: pneuNovo(classificando ? PRONTO : FRIO),
+        chuva: pista.molhada,
+      },
       comandos: { ...SOLTO },
       andou: -antes,
       s: (LARGADA - antes + pista.volta) % pista.volta,
@@ -179,7 +187,7 @@ export function criarCorrida(
     // Na largada cada um segue pela sua fila e vai buscar a linha boa aos poucos
     const juntou = limitar((estado.tempo - 2) / (3 + 4 * m.reacao), 0, 1)
     let faixa = p.largou + (linhaIdeal(pista, s) + m.faixa * 1.6 - p.largou) * juntou
-    let limite = velocidadeSegura(pista, s, habilidade * Math.sqrt(pneuGasto(c) * c.jeito.curva)) * (1 + m.erro)
+    let limite = velocidadeSegura(pista, s, habilidade * Math.sqrt(pneuAgora(c) * c.jeito.curva)) * (1 + m.erro)
 
     m.folego = Math.max(0, m.folego - dt)
     m.toque = Math.max(0, m.toque - dt)
@@ -267,6 +275,7 @@ export function criarCorrida(
       p.trocando = Math.max(0, p.trocando - dt)
       if (p.trocando === 0) {
         c.desgaste = 0
+        c.calor = pneuNovo(FRIO)
         consertar(p.estrago)
         p.paradas++
         p.pronto = true
@@ -325,7 +334,7 @@ export function criarCorrida(
     p.piloto.parado = Math.abs(p.carro.u) < 2 && !naFaixa(pista, p.s, p.lado) ? p.piloto.parado + dt : 0
     if (p.piloto.parado > 3) {
       const q = pista.ponto(p.s)
-      p.carro = { ...novoCarro(q.x, q.z, q.direcao, p.carro.jeito), desgaste: p.carro.desgaste }
+      p.carro = { ...novoCarro(q.x, q.z, q.direcao, p.carro.jeito), desgaste: p.carro.desgaste, calor: p.carro.calor, chuva: p.carro.chuva }
       p.lado = 0
       p.piloto.parado = 0
     }
