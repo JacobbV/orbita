@@ -1,5 +1,5 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
-import { ASFALTO, GRAMA, INERCIA, MASSA, novoCarro, pneuGasto, simular, type Carro, type Comandos } from './fisica'
+import { ASFALTO, GRAMA, INERCIA, MOLHADO, novoCarro, pneuGasto, simular, type Carro, type Comandos, type Jeito } from './fisica'
 import { foraDoAsfalto } from './boxes'
 import { encostarNaMureta, MURETA, type Pista } from './pista'
 
@@ -73,10 +73,11 @@ export const linhaIdeal = (pista: Pista, s: number) => limitar(-pista.curvatura(
 
 /** Velocidade (m/s) com que dá para passar em `s` e ainda frear para as próximas curvas. */
 export function velocidadeSegura(pista: Pista, s: number, habilidade: number) {
-  let limite = 62
+  let limite = 66
+  const chao = pista.molhada ? MOLHADO / ASFALTO : 1
   for (let d = 0; d < 170; d += 10) {
-    const naCurva = Math.sqrt((15 * habilidade ** 2 * (1 + 0.8 * Math.abs(pista.inclinacao(s + d)))) / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
-    limite = Math.min(limite, Math.sqrt(naCurva ** 2 + 2 * 7.5 * habilidade * d))
+    const naCurva = Math.sqrt((15 * chao * habilidade ** 2 * (1 + 0.8 * Math.abs(pista.inclinacao(s + d)))) / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
+    limite = Math.min(limite, Math.sqrt(naCurva ** 2 + 2 * 7.5 * chao * habilidade * d))
   }
   return limite * (0.93 + 0.07 * habilidade)
 }
@@ -94,7 +95,7 @@ export function criarCorrida(
   pista: Pista,
   nivel: Nivel = 'medio',
   sortear: () => number = Math.random,
-  { grade = NOMES, classificando = false }: { grade?: string[] | undefined; classificando?: boolean } = {},
+  { grade = NOMES, classificando = false, jeitos = [] }: { grade?: string[] | undefined; classificando?: boolean; jeitos?: Jeito[] } = {},
 ) {
   const montar = (nome: string, piloto: Piloto | null): Participante => {
     const lugar = grade.indexOf(nome)
@@ -104,7 +105,7 @@ export function criarCorrida(
     return {
       nome,
       piloto,
-      carro: novoCarro(p.x, p.z, p.direcao),
+      carro: novoCarro(p.x, p.z, p.direcao, jeitos[NOMES.indexOf(nome)]),
       comandos: { ...SOLTO },
       andou: -antes,
       s: (LARGADA - antes + pista.volta) % pista.volta,
@@ -152,7 +153,7 @@ export function criarCorrida(
     // Na largada cada um segue pela sua fila e vai buscar a linha boa aos poucos
     const juntou = limitar((estado.tempo - 2) / (3 + 4 * m.reacao), 0, 1)
     let faixa = p.largou + (linhaIdeal(pista, s) + m.faixa * 1.6 - p.largou) * juntou
-    let limite = velocidadeSegura(pista, s, habilidade * Math.sqrt(pneuGasto(c))) * (1 + m.erro)
+    let limite = velocidadeSegura(pista, s, habilidade * Math.sqrt(pneuGasto(c) * c.jeito.curva)) * (1 + m.erro)
 
     m.folego = Math.max(0, m.folego - dt)
     m.toque = Math.max(0, m.toque - dt)
@@ -225,7 +226,7 @@ export function criarCorrida(
   function andar(p: Participante, dt: number) {
     const tomba = pista.inclinacao(p.s)
     // Na curva inclinada, o peso do carro aperta os pneus
-    const chao = foraDoAsfalto(pista, p.s, p.lado) ? GRAMA : ASFALTO * (1 + 0.8 * Math.abs(tomba))
+    const chao = foraDoAsfalto(pista, p.s, p.lado) ? GRAMA : (pista.molhada ? MOLHADO : ASFALTO) * (1 + 0.8 * Math.abs(tomba))
     simular(p.carro, p.comandos, p.abalo > 0 ? Math.min(chao, ABALADO) : chao, dt)
     p.abalo = Math.max(0, p.abalo - dt)
     // e puxa para o lado de baixo
@@ -251,7 +252,7 @@ export function criarCorrida(
     p.piloto.parado = Math.abs(p.carro.u) < 2 ? p.piloto.parado + dt : 0
     if (p.piloto.parado > 3) {
       const q = pista.ponto(p.s)
-      p.carro = { ...novoCarro(q.x, q.z, q.direcao), desgaste: p.carro.desgaste }
+      p.carro = { ...novoCarro(q.x, q.z, q.direcao, p.carro.jeito), desgaste: p.carro.desgaste }
       p.lado = 0
       p.piloto.parado = 0
     }
@@ -352,14 +353,14 @@ export function bater(a: Carro, b: Carro) {
   const braco = (c: Carro, k: number) => (nx * Math.cos(c.direcao) - nz * Math.sin(c.direcao)) * k
   const ba = braco(a, ka)
   const bb = braco(b, kb)
-  const impulso = (1.2 * aproxima) / (2 / MASSA + (ba * ba + bb * bb) / INERCIA)
+  const impulso = (1.2 * aproxima) / (1 / a.jeito.massa + 1 / b.jeito.massa + ((ba * ba) / a.jeito.massa + (bb * bb) / b.jeito.massa) / INERCIA)
   for (const [c, v, sinal, b2, k] of [[a, va, -1, ba, ka], [b, vb, 1, bb, kb]] as const) {
-    const x = v.x + (nx * impulso * sinal) / MASSA
-    const z = v.z + (nz * impulso * sinal) / MASSA
+    const x = v.x + (nx * impulso * sinal) / c.jeito.massa
+    const z = v.z + (nz * impulso * sinal) / c.jeito.massa
     c.u = x * Math.sin(c.direcao) + z * Math.cos(c.direcao)
     c.v = x * Math.cos(c.direcao) - z * Math.sin(c.direcao)
     // Pegou na ponta do carro: ele gira. Se foi a traseira, ela solta
-    const giro = (sinal * impulso * b2) / INERCIA
+    const giro = (sinal * impulso * b2) / (INERCIA * c.jeito.massa)
     c.giro += limitar(giro, -1.6, 1.6)
     if (k < -0.6 && Math.abs(c.u) > 11) c.solto = Math.min(1, Math.max(c.solto, (Math.abs(giro) - 0.18) * 4))
   }

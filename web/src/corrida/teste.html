@@ -62,6 +62,9 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 .linha small{text-align:left}
 .linha button{padding:0!important;font-size:20px!important}
 #tipo{display:block;text-align:center;font-size:12px}
+#jeito{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;color:#b4bad8}
+#jeito i{display:block;height:6px;margin-top:3px;border-radius:3px;background:#2a3054;overflow:hidden}
+#jeito b{display:block;height:100%;background:#22d3ee;transition:width .25s}
 #dicaGiro{position:fixed;display:none;right:16px;bottom:14px;color:#e5e7f5;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none}
 [data-tela=menu] #dicaGiro{display:block}
 [data-tela=menu] #pista,[data-tela=fim] #pista{cursor:grab}
@@ -127,6 +130,8 @@ input[type=range]{width:100%;height:30px;accent-color:#22d3ee;cursor:pointer;tou
 <div class="linha"><small>Prova</small><button id="modoAntes" aria-label="Prova: anterior">‹</button><b id="modo"></b><button id="modoDepois" aria-label="Prova: próxima">›</button></div>
 <small id="sobreModo"></small><button id="zerar" hidden>Começar outro campeonato</button>
 <div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><div><b id="estilo"></b><small id="tipo"></small></div><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
+<div id="jeito"><span>Reta<i><b id="reta"></b></i></span><span>Arranque<i><b id="arranque"></b></i></span><span>Curva<i><b id="curva"></b></i></span><span>Freio<i><b id="freio"></b></i></span></div>
+<small id="sobreJeito"></small>
 <div class="linha"><small>Cor</small><button id="corAntes" aria-label="Cor: anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Cor: próximo">›</button></div>
 <div class="linha"><small>Adversários</small><button id="nivelAntes" aria-label="Adversários: anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Adversários: próximo">›</button></div>
 <div class="linha"><small>Ajudas</small><button id="ajudaAntes" aria-label="Ajudas: anterior">‹</button><b id="ajuda"></b><button id="ajudaDepois" aria-label="Ajudas: próximo">›</button></div>

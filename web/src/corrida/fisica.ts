@@ -2,6 +2,23 @@
 // pneus que perdem aderência quando são exigidos demais.
 // Convenção: `direcao` 0 aponta para +z; valores crescentes viram para a esquerda.
 
+/** O que muda de um carro para outro. */
+export interface Jeito {
+  /** Peso, em kg. */
+  massa: number
+  /** Força do motor, em W. */
+  potencia: number
+  /** Velocidade máxima de cada marcha (m/s). */
+  marchas: readonly number[]
+  /** Quanto segura na curva e quanto freia (1 é o Perseu). */
+  curva: number
+  freio: number
+  /** Quanto a traseira escapa fácil no freio de mão e na chuva. */
+  escapa: number
+  /** Quanto gasta de pneu. */
+  gasto: number
+}
+
 export interface Carro {
   x: number
   z: number
@@ -25,6 +42,7 @@ export interface Carro {
   desgaste: number
   /** Ar mais fino atrás de outro carro (0 a 1): segura menos e deixa embalar. */
   vacuo: number
+  jeito: Jeito
 }
 
 export interface Comandos {
@@ -35,38 +53,46 @@ export interface Comandos {
   freioDeMao: boolean
 }
 
-export const MASSA = 1280
-export const INERCIA = 1700
+const MASSA = 1280
+/** Resistência a girar, para cada quilo de carro. */
+export const INERCIA = 1700 / MASSA
 const EIXO_FRENTE = 1.2
 const EIXO_TRAS = 1.4
 const ENTRE_EIXOS = EIXO_FRENTE + EIXO_TRAS
 const G = 9.81
-const POTENCIA = 235_000 // W, cerca de 320 cv
 export const ASFALTO = 1.15
+/** Asfalto na chuva. */
+export const MOLHADO = 1
 export const GRAMA = 0.8
 const RE_MAXIMA = 18 // m/s, cerca de 65 km/h
 const RE_FORCA = 8500
 const ARRASTO = 0.42
 const ROLAGEM = 160
-/** Velocidade máxima de cada marcha (m/s). */
-const MARCHAS = [16, 26, 36, 45, 54, 62]
+export const JEITOS = {
+  /** Equilibrado: é a direção aprovada, a medida dos outros. 320 cv. */
+  esportivo: { massa: MASSA, potencia: 235_000, marchas: [16, 26, 36, 45, 54, 62], curva: 1, freio: 1, escapa: 1, gasto: 1 },
+  /** Pesado e forte: voa na reta, mas pede freio mais cedo e solta a traseira. 420 cv. */
+  gt: { massa: 1540, potencia: 309_000, marchas: [17, 28, 39, 49, 58, 66], curva: 0.97, freio: 0.93, escapa: 1.35, gasto: 1.25 },
+  /** Leve e ágil: perde na reta e ganha na curva e na freada. 255 cv. */
+  hatch: { massa: 1080, potencia: 188_000, marchas: [15, 24, 33, 42, 50, 57.5], curva: 1.045, freio: 1.07, escapa: 0.7, gasto: 0.8 },
+} satisfies Record<string, Jeito>
 /** Pneu arrastando de lado segura bem menos que pneu rodando. */
 const ARRASTANDO = { frente: 0.95, tras: 0.75 }
 const RPM_MIN = 900
 const RPM_MAX = 7500
 
-export function novoCarro(x = 0, z = 0, direcao = 0): Carro {
-  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, vacuo: 0 }
+export function novoCarro(x = 0, z = 0, direcao = 0, jeito: Jeito = JEITOS.esportivo): Carro {
+  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, vacuo: 0, jeito }
 }
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
 /**
  * Aderência extra nas curvas: pneu de corrida e aerofólio, que aperta o carro
- * no chão conforme a velocidade sobe. Na grama não existe.
+ * no chão conforme a velocidade sobe. Na grama e logo depois de uma batida não existe.
  */
 export function aderenciaNaCurva(aderencia: number, velocidade: number) {
-  if (aderencia < ASFALTO) return aderencia
+  if (aderencia < MOLHADO) return aderencia
   return aderencia * (1.4 + 0.5 * Math.min(1, (velocidade / 50) ** 2))
 }
 
@@ -86,9 +112,13 @@ export const pneuGasto = (c: Carro) => 1 - 0.14 * c.desgaste
 const pneu = (angulo: number) => -Math.sin(1.4 * Math.atan(9 * angulo))
 
 function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
+  const { massa, potencia, marchas, curva, escapa } = c.jeito
+  const molhado = aderencia >= MOLHADO && aderencia < ASFALTO
   // Com velocidade, a derrapagem continua sozinha depois que o freio de mão é solto
   const veloz = Math.hypot(c.u, c.v) > 5
-  if (k.freioDeMao && veloz) c.solto = Math.min(1, c.solto + 2 * dt)
+  if (k.freioDeMao && veloz) c.solto = Math.min(1, c.solto + 2 * escapa * dt)
+  // Na chuva, pisar fundo com o volante virado solta um pouco a traseira
+  else if (molhado && c.marcha > 0 && c.u > 7 && k.acelerador > 0.85 && Math.abs(k.volante) > 0.5 && c.solto < 0.15 * escapa) c.solto += 0.5 * escapa * dt
   else c.solto = Math.max(0, c.solto - (veloz && (Math.abs(c.v) > 2 || Math.abs(c.giro) > 1.2) ? 0.35 : 3) * dt)
   // Ainda está escorregando: a eletrônica só volta a segurar o carro no fim
   const solta = Math.min(1, c.solto * 2.5)
@@ -104,19 +134,19 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   // Câmbio automático
   c.troca = Math.max(0, c.troca - dt)
   if (!re) {
-    const topo = MARCHAS[c.marcha - 1]!
-    if (c.u > topo * 0.94 && c.marcha < MARCHAS.length) {
+    const topo = marchas[c.marcha - 1]!
+    if (c.u > topo * 0.94 && c.marcha < marchas.length) {
       c.marcha++
       c.troca = 0.18
-    } else if (c.marcha > 1 && c.u < MARCHAS[c.marcha - 2]! * 0.7) {
+    } else if (c.marcha > 1 && c.u < marchas[c.marcha - 2]! * 0.7) {
       c.marcha--
     }
   }
-  const topo = re ? RE_MAXIMA : MARCHAS[c.marcha - 1]!
+  const topo = re ? RE_MAXIMA : marchas[c.marcha - 1]!
   c.rpm = limitar(RPM_MIN + (Math.abs(c.u) / topo) * (RPM_MAX - RPM_MIN), RPM_MIN, RPM_MAX)
 
   // Peso vai para a frente ao frear e para trás ao acelerar
-  const peso = MASSA * G
+  const peso = massa * G
   const transferencia = limitar((freio * 0.12 - motor * 0.03) * peso, -0.1 * peso, 0.15 * peso)
   const cargaFrente = (peso * EIXO_TRAS) / ENTRE_EIXOS + transferencia
   const cargaTras = peso - cargaFrente
@@ -124,11 +154,11 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const maxFrente = aderencia * cargaFrente * gasto
   const maxTras = aderencia * cargaTras * gasto
 
-  const forcaDaMarcha = re ? RE_FORCA : 14_000 - (c.marcha - 1) * 1700
+  const forcaDaMarcha = re ? RE_FORCA : (14_000 - (c.marcha - 1) * 1700) * (massa / MASSA)
   let tracao = 0
-  if (motor > 0 && c.troca === 0 && Math.abs(c.u) < topo + (c.marcha === MARCHAS.length ? 4 * c.vacuo : 0)) {
+  if (motor > 0 && c.troca === 0 && Math.abs(c.u) < topo + (c.marcha === marchas.length ? 4 * c.vacuo : 0)) {
     // Controle de tração: o motor não passa do que o pneu consegue empurrar
-    tracao = Math.min(forcaDaMarcha, POTENCIA / Math.max(Math.abs(c.u), 8), maxTras * 1.25) * motor
+    tracao = Math.min(forcaDaMarcha, potencia / Math.max(Math.abs(c.u), 8), maxTras * 1.25) * motor
     // Virando rápido, o motor alivia sozinho para o carro não abrir a curva
     tracao *= 1 - 0.75 * Math.abs(limitar(k.volante, -1, 1)) * limitar((Math.abs(c.u) - 14) / 12, 0, 1)
     // No vácuo sobra motor
@@ -136,13 +166,14 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
     if (re) tracao = -tracao
   }
   const sentido = c.u > 0.05 ? 1 : c.u < -0.05 ? -1 : 0
-  let freioFrente = -sentido * freio * 9500
-  let freioTras = -sentido * freio * 4500
+  const pinca = -sentido * freio * c.jeito.freio * (massa / MASSA) * (molhado ? 0.84 : 1)
+  let freioFrente = pinca * 9500
+  let freioTras = pinca * 4500
   freioFrente = limitar(freioFrente, -maxFrente, maxFrente)
   if (k.freioDeMao) freioTras = -sentido * maxTras * 0.85
   freioTras = limitar(freioTras, -maxTras, maxTras)
 
-  let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u) * gasto
+  let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u) * gasto * curva * (molhado ? aderencia / ASFALTO : 1)
   // Contraesterço: escorregando, as rodas podem apontar para onde o carro está indo
   const deriva = Math.atan2(c.v, Math.max(Math.abs(c.u), 3))
   if (delta * deriva > 0) delta += -k.volante * solta * Math.min(0.5, Math.abs(deriva))
@@ -152,7 +183,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   // Círculo de aderência: o que o pneu gasta freando ou acelerando falta na curva
   // O controle de estabilidade guarda boa parte da aderência para a curva
   const sobra = (usado: number, max: number) => Math.sqrt(Math.max(0.85, 1 - (usado / max) ** 2))
-  const extra = aderenciaNaCurva(aderencia, c.u) / aderencia
+  const extra = (curva * aderenciaNaCurva(aderencia, c.u)) / aderencia
   const garra = (arrastando: number) => extra + (arrastando - extra) * solta
   const latFrente = garra(ARRASTANDO.frente) * pneu(escFrente) * maxFrente * sobra(freioFrente, maxFrente)
   const latTras =
@@ -165,9 +196,9 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const torque = EIXO_FRENTE * latFrente * Math.cos(delta) - EIXO_TRAS * latTras
 
   const uAntes = c.u
-  c.u += (forcaX / MASSA + c.v * c.giro) * dt
-  c.v += (forcaY / MASSA - uAntes * c.giro) * dt
-  c.giro += (torque / INERCIA) * dt
+  c.u += (forcaX / massa + c.v * c.giro) * dt
+  c.v += (forcaY / massa - uAntes * c.giro) * dt
+  c.giro += (torque / (INERCIA * massa)) * dt
 
   // Em baixa velocidade o pneu não escorrega: o carro segue para onde as rodas apontam
   // Atravessado na pista ele ainda está rápido, mesmo sem andar para a frente
@@ -177,7 +208,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   c.v *= mistura < 1 ? 0.85 + 0.15 * mistura : 1
   // Controle de estabilidade: fora do freio de mão, o carro segue o volante sem rodar
   if (!k.freioDeMao) {
-    const limite = (aderenciaNaCurva(aderencia, c.u) * gasto * G) / Math.max(Math.abs(c.u), 1)
+    const limite = (curva * aderenciaNaCurva(aderencia, c.u) * gasto * G) / Math.max(Math.abs(c.u), 1)
     c.giro += (limitar(giroSimples, -limite, limite) - c.giro) * Math.min(1, 6 * dt * (1 - solta))
     c.v *= Math.exp(-4 * dt * (1 - solta))
   }
@@ -191,7 +222,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   // Rodar gasta pouco, curva forte gasta mais e escorregar gasta de verdade
   const deLado = Math.abs(c.v) > 1.5 && Math.hypot(c.u, c.v) > 5 ? Math.min(1, Math.abs(c.v) / 6) : 0
   const travado = k.freioDeMao && Math.abs(c.u) > 5 ? 1 : 0
-  c.desgaste = Math.min(1, c.desgaste + (Math.abs(c.u) * (0.000016 + 0.0000028 * Math.abs(c.u * c.giro)) + 0.05 * Math.max(deLado, travado)) * dt)
+  c.desgaste = Math.min(1, c.desgaste + c.jeito.gasto * (molhado ? 0.6 : 1) * (Math.abs(c.u) * (0.000016 + 0.0000028 * Math.abs(c.u * c.giro)) + 0.05 * Math.max(deLado, travado)) * dt)
 
   c.direcao += c.giro * dt
   const sen = Math.sin(c.direcao)

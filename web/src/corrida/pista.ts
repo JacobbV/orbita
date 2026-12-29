@@ -21,6 +21,8 @@ export interface Pista {
   localizar(p: Ponto): { s: number; lado: number }
   /** Quanto a pista tomba em `s`: metros que sobe a cada metro para a direita. Zero fora das curvas inclinadas. */
   inclinacao(s: number): number
+  /** Debaixo de chuva: o pneu segura menos. */
+  molhada: boolean
 }
 
 /** Curva inclinada: onde começa e termina, em metros, e quanto tomba. */
@@ -52,7 +54,7 @@ function suavizar(pontos: readonly (readonly [number, number])[]) {
   return fino
 }
 
-export function criarPista(pontos: readonly (readonly [number, number])[], inclinadas: readonly Inclinada[] = []): Pista {
+export function criarPista(pontos: readonly (readonly [number, number])[], inclinadas: readonly Inclinada[] = [], molhada = false): Pista {
   const fino = suavizar(pontos)
   const acumulado = [0]
   for (let i = 1; i <= fino.length; i++) {
@@ -128,7 +130,7 @@ export function criarPista(pontos: readonly (readonly [number, number])[], incli
     }
     return 0
   }
-  return { volta, ponto, localizar, curvatura, inclinacao }
+  return { volta, ponto, localizar, curvatura, inclinacao, molhada }
 }
 
 /**

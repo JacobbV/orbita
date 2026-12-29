@@ -22,6 +22,8 @@ export interface Estilo {
   /** Nome do modelo e que tipo de carro é. */
   nome: string
   tipo: string
+  /** Como ele anda, para o menu. */
+  jeito: string
   /** Cor da imagem que deu origem ao carro. */
   cor: number
   /** Altura dos emblemas, das placas e do nome. */
@@ -36,21 +38,21 @@ export interface Estilo {
 
 export const ESTILOS = {
   esportivo: {
-    nome: 'Perseu', tipo: 'Esportivo', cor: 0x0a4fd0, dados: dadosEsportivo,
+    nome: 'Perseu', tipo: 'Esportivo', jeito: 'Equilibrado: bom em tudo.', cor: 0x0a4fd0, dados: dadosEsportivo,
     alturas: { frente: 0.64, tras: 0.89, placa: 0.58, placaFrente: 0.45, nome: 0.73 },
     luzes: { farol: [0.655, 0.6, 0.18, 0.032, 0.22], freio: [0.6, 0.79, 0.19, 0.02, 0] },
     escape: [0.55, 0.31],
     roda: { raios: 5, desenho: [[-0.14, -0.2, 0.026, 0.026], [0.14, 0.2, 0.026, 0.026]], cor: 0xc9ccd1, aspereza: 0.3, metal: 0.9, pinca: 0xc4161c },
   },
   gt: {
-    nome: 'Andrômeda', tipo: 'GT', cor: 0x9c0f16, dados: dadosGt,
+    nome: 'Andrômeda', tipo: 'GT', jeito: 'Forte e pesado: voa na reta, freie mais cedo.', cor: 0x9c0f16, dados: dadosGt,
     alturas: { frente: 0.8, tras: 0.85, placa: 0.62, placaFrente: 0.4, nome: 0.64 },
     luzes: { farol: [0.73, 0.678, 0.2, 0.03, 0.1], freio: [0.7, 0.885, 0.16, 0.022, 0] },
     escape: [0.55, 0.32],
     roda: { raios: 5, desenho: [[-0.1, -0.28, 0.02, 0.013], [0.1, 0.28, 0.02, 0.013]], cor: 0x4a4c52, aspereza: 0.3, metal: 0.9, pinca: 0xe0a010 },
   },
   hatch: {
-    nome: 'Meteoro', tipo: 'Hatch', cor: 0xf0c808, dados: dadosHatch,
+    nome: 'Meteoro', tipo: 'Hatch', jeito: 'Leve: perde na reta, ganha na curva e na freada.', cor: 0xf0c808, dados: dadosHatch,
     alturas: { frente: 0.68, tras: 0.96, placa: 0.79, placaFrente: 0.48, nome: 0.68 },
     luzes: { farol: [0.65, 0.69, 0.13, 0.034, 0.1], freio: [0.62, 0.87, 0.2, 0.045, 0] },
     escape: [0.52, 0.3],

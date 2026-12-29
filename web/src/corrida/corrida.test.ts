@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bater, criarCorrida, NIVEIS, VOLTAS, type Nivel } from './corrida'
 import { CIRCUITOS } from './circuitos'
-import { novoCarro, simular, type Comandos } from './fisica'
+import { ASFALTO, JEITOS, MOLHADO, novoCarro, simular, type Comandos } from './fisica'
 import { LARGURA, SERRA } from './pista'
 import { sorteio } from './relevo'
 
@@ -149,5 +149,62 @@ describe('batida', () => {
   it('um raspão de leve ou no meio do carro não faz ninguém rodar', () => {
     expect(encostar(1.3, 0.4)).toBeLessThan(0.2)
     expect(encostar(0, 2)).toBeLessThan(0.1)
+  })
+})
+
+describe('cada carro com seu jeito', () => {
+  const SOBE: Comandos = { ...PARADO, acelerador: 1 }
+  /** Melhor volta de classificação do piloto Lira com o mesmo carro para todos. */
+  const volta = (qual: keyof typeof JEITOS, pista = SERRA) => {
+    const c = criarCorrida(pista, 'dificil', sorteio(5), { classificando: true, jeitos: Array.from({ length: 6 }, () => JEITOS[qual]) })
+    const lira = c.participantes[0]!
+    while (lira.chegada === null && c.estado.tempo < 260) c.avancar(PARADO, 1 / 60)
+    return lira.chegada!
+  }
+
+  it('nenhum carro é imbatível: a volta fica a menos de 4% da do Perseu', () => {
+    for (const { pista } of CIRCUITOS) {
+      const base = volta('esportivo', pista)
+      const outros = [volta('gt', pista) / base, volta('hatch', pista) / base]
+      for (const o of outros) expect(Math.abs(o - 1)).toBeLessThan(0.04)
+    }
+  })
+
+  it('o GT chega mais rápido no fim da reta e o hatch freia em menos metros', () => {
+    const reta = (qual: keyof typeof JEITOS) => {
+      const c = novoCarro(0, 0, 0, JEITOS[qual])
+      for (let i = 0; i < 60 * 25; i++) simular(c, SOBE, ASFALTO, 1 / 60)
+      return c.u
+    }
+    const freada = (qual: keyof typeof JEITOS, chao = ASFALTO) => {
+      const c = novoCarro(0, 0, 0, JEITOS[qual])
+      c.u = 45
+      c.marcha = 5
+      for (let i = 0; i < 60 * 10 && c.u > 1; i++) simular(c, { ...PARADO, freio: 1 }, chao, 1 / 60)
+      return c.z
+    }
+    expect(reta('gt')).toBeGreaterThan(reta('esportivo') + 2)
+    expect(reta('hatch')).toBeLessThan(reta('esportivo') - 2)
+    expect(freada('hatch')).toBeLessThan(freada('esportivo') - 2)
+    expect(freada('gt')).toBeGreaterThan(freada('esportivo') + 2)
+    // Na chuva todos freiam mais longe
+    expect(freada('esportivo', MOLHADO)).toBeGreaterThan(freada('esportivo') + 5)
+  })
+
+  it('na chuva o carro abre mais a curva, mas não roda sozinho', () => {
+    const curva = (chao: number) => {
+      const c = novoCarro()
+      c.u = 30
+      c.marcha = 4
+      let atravessou = 0
+      for (let i = 0; i < 120; i++) {
+        simular(c, { ...PARADO, volante: 1, acelerador: 0.9 }, chao, 1 / 60)
+        atravessou = Math.max(atravessou, Math.abs(Math.atan2(c.v, c.u)))
+      }
+      return { virou: Math.abs(c.direcao), atravessou }
+    }
+    const [seco, molhado] = [curva(ASFALTO), curva(MOLHADO)]
+    expect(molhado.virou).toBeLessThan(seco.virou * 0.95)
+    expect(molhado.atravessou).toBeLessThan(0.6)
   })
 })

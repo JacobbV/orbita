@@ -7,7 +7,7 @@ import { CIRCUITOS } from './circuitos'
 import { criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import { comecosDeCurva } from './curvas'
-import type { Comandos } from './fisica'
+import { JEITOS, type Comandos, type Jeito } from './fisica'
 import { guardarFoto } from './guardarFoto'
 import { MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
@@ -58,6 +58,12 @@ const DEPOIS_DA_CHEGADA = 6
 
 const hexa = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 
+/** Barrinhas do menu: quanto cada carro tem de reta, arranque, curva e freio. */
+function mostrarJeito(j: Jeito) {
+  const medidas = { reta: (j.marchas.at(-1)! - 52) / 15, arranque: (j.potencia / j.massa - 160) / 48, curva: (j.curva - 0.88) / 0.2, freio: (j.freio - 0.86) / 0.22 }
+  for (const [nome, v] of Object.entries(medidas)) el(nome).style.width = `${Math.round(limitar(v, 0.08, 1) * 100)}%`
+}
+
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
@@ -99,7 +105,7 @@ function iniciar() {
 
   function recomecar() {
     diario = novoDiario()
-    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: escolha.modo > 0 && !grade && tela !== 'menu' })
+    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: escolha.modo > 0 && !grade && tela !== 'menu', jeitos: [...DELES.map((d) => JEITOS[d.estilo]), JEITOS[estilos[escolha.estilo]!]] })
     gravacao = criarGravacao(corrida.participantes.length)
     volante = 0
     voltas.recomecar()
@@ -121,6 +127,8 @@ function iniciar() {
     cena.montarCarros([...DELES, { estilo, pintura }])
     el('estilo').textContent = ESTILOS[estilo].nome
     el('tipo').textContent = ESTILOS[estilo].tipo
+    mostrarJeito(JEITOS[estilo])
+    el('sobreJeito').textContent = ESTILOS[estilo].jeito
     el('cor').style.background = `linear-gradient(135deg, ${hexa(pintura.cor)} 60%, ${hexa(pintura.desenho ? pintura.cor2 : pintura.cor)} 60%)`
     el('nivel').textContent = NIVEIS[niveis[escolha.nivel]!].nome
     const ajuda = AJUDAS[ajudas[escolha.ajuda]!]

@@ -169,12 +169,14 @@ export const CIRCUITOS: readonly Circuito[] = [
   {
     id: 'cidade',
     nome: 'Circuito da Cidade',
-    sobre: 'Noite de chuva, curvas fechadas',
+    sobre: 'Noite de chuva, asfalto escorrega',
     pista: criarPista(
       arredondar([
         [0, -210, 55], [0, 320, 50], [225, 320, 48], [235, 150, 48], [430, 140, 48], [430, 400, 60],
         [650, 400, 60], [700, -40, 60], [450, -50, 48], [440, -220, 50],
       ]),
+      [],
+      true,
     ),
     tema: NOITE,
   },
