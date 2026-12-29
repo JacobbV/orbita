@@ -26,7 +26,7 @@
 ## Corrida de verdade (combo 4)
 - Três provas no menu: Corrida rápida (padrão), Com classificação e Campeonato.
 - Vácuo: a até 32 m de quem vai à frente, na mesma faixa e acima de 80 km/h, o ar segura até metade e o carro embala mais (máxima até 14 km/h maior). Vale para os adversários. O painel avisa e o vento muda de som.
-- Pneu: gasta pouco rodando, mais em curva forte e muito derrapando ou no freio de mão. No fim da vida perde 14% da aderência (`pneuGasto` em `fisica.ts`). Não há troca de pneu. Com pneu novo e sem vácuo, a direção é a aprovada em 28/12.
+- Pneu: gasta pouco rodando, mais em curva forte e muito derrapando ou no freio de mão. No fim da vida perde 14% da aderência (`pneuGasto` em `fisica.ts`). A troca é nos boxes (combo 9). Com pneu novo e sem vácuo, a direção é a aprovada em 28/12.
 - Classificação: uma volta sozinho, com 300 m para embalar. Os adversários fazem a volta deles ao mesmo tempo, sem aparecer, e a ordem dos tempos vira a largada.
 - Campeonato: as cinco pistas na ordem de `circuitos.ts`, com 25, 18, 15, 12, 10 e 8 pontos. Fica guardado no aparelho entre uma etapa e outra (`campeonato.ts`). O nível não muda depois da primeira etapa.
 - Todos os valores são palpite, ajustar depois de jogar.
@@ -39,7 +39,7 @@
 
 ## Pistas e som
 - Cinco pistas em `circuitos.ts`, cada uma com traçado, céu, luz, cor de filme, chão e plantas próprios: Autódromo da Serra (fim de tarde), Circuito do Sertão (sol alto), Circuito da Cidade (noite de chuva), Circuito do Litoral (beira-mar) e Serra da Neblina (manhã fechada). Nomes são sugestão.
-- Cidade molhada: reflexo do asfalto, poças e chuva em `chuva.ts`; prédios com tijolo, vitrines e letreiros em `cenario.ts` e `texturas.ts`. A pista molhada precisa ser plana (`ondas: 0`). A chuva ainda não muda a aderência.
+- Cidade molhada: reflexo do asfalto, poças e chuva em `chuva.ts`; prédios com tijolo, vitrines e letreiros em `cenario.ts` e `texturas.ts`. A pista molhada precisa ser plana (`ondas: 0`). A chuva muda a aderência (combo 8).
 - Imagem completa (computador): reflexo, clarão e cor de cinema (`cinema.ts`). Imagem leve (celular): sem esses três. Troca na pausa; se o computador ficar abaixo de 45 quadros por 3 segundos, o jogo passa sozinho para a leve.
 - Recordes separados por pista.
 - Motores gravados de carros de verdade (`gravados.ts`, trechos em `motores/`, preparados por `scripts/motores-gravados.py`): Perseu usa um Ferrari 360 V8 (o Maserati de antes soava como sirene); Andrômeda, um Mustang GT500 V8; Meteoro, um Mini Cooper S com turbo (ponto morto de Lotus Elise). Entre dois giros gravados, o jogo mistura os vizinhos. Qual ficou melhor, gravado ou criado, falta decidir: o botão "Motor" da pausa troca.
@@ -47,7 +47,7 @@
 - À noite, todos os carros têm farol e lanterna (`farois.ts`): só o do jogador é luz de verdade, os outros são desenho somado, bem mais leve.
 
 ## Carros
-- Marca própria "Orbe" (planeta com órbita). Prontos: Perseu (Esportivo), Andrômeda (GT) e Meteoro (Hatch). Faltam Protótipo, SUV e Sedã. Nomes são sugestão. Trocar a cor não troca o modelo nem a direção.
+- Marca própria "Orbe" (planeta com órbita). Prontos: Perseu (Esportivo), Andrômeda (GT) e Meteoro (Hatch). Faltam Protótipo, SUV e Sedã. Nomes são sugestão. Trocar a cor não troca o modelo nem o jeito de dirigir.
 - Cada carro nasceu de uma imagem aprovada (`etapa-6/ideias-de-carros.png` na pasta do projeto), virou 3D com o TRELLIS.2 Turbo e foi preparado por `scripts/carros-realistas.py`, com uma versão detalhada (perto) e uma simples (longe). Cerca de 0,7 MB por carro, em `carros/`.
 - Medidas de placas, emblemas, faróis e lanternas de cada um em `carro3d.ts`; marca e placas em `identidade.ts`.
 - No menu e na chegada, arrastar com o mouse ou o dedo gira o carro; a roda do mouse aproxima.
@@ -69,9 +69,19 @@
 
 ## Pistas mais ricas (combo 7)
 - Autódromo (`autodromo.ts`): arquibancadas na reta e em três curvas, torcida, garagens, bandeiras, painéis de marcas inventadas, área de brita, pneus empilhados e balões. A brita é só desenho: segura como a grama.
-- Boxes à direita da reta (`boxes.ts`): entrada, faixa de rolagem, seis vagas pintadas e saída. O asfalto de lá vale como pista. A troca de pneu ainda não existe.
+- Boxes à direita da reta (`boxes.ts`): entrada, faixa de rolagem, seis vagas pintadas e saída. O asfalto de lá vale como pista. A parada está no combo 9.
 - Curvas inclinadas em quatro pistas (lista em `circuitos.ts` e `pista.ts`): de 10% a 14%, com 60 metros para ir de plana a tombada. O carro ganha até 11% de aderência nelas e é puxado para o lado de baixo. A Cidade fica plana, porque o reflexo do asfalto molhado exige.
 - Asfalto com relevo e remendos (só na pista seca), marcas de largada no chão, árvores e capim ao vento.
+
+## Jeito de cada carro e chuva (combo 8)
+- `JEITOS` em `fisica.ts`: peso, potência, marchas, curva, freio, traseira e gasto de pneu. O Perseu é a direção aprovada, sem mudança. Andrômeda: mais reta, freia antes, gasta mais pneu. Meteoro: menos reta, mais curva e freio. Um teste garante que as voltas ficam a menos de 4% umas das outras.
+- Barrinhas no menu mostram reta, arranque, curva e freio. Os adversários usam o jeito do carro deles.
+- Pista molhada (só a Cidade): 13% menos aderência e freada mais longa. Acelerar fundo com o volante virado solta um pouco a traseira.
+
+## Parada nos boxes (combo 9)
+- Prova "Corrida longa": 8 voltas, pneu gastando 2,6 vezes mais e uma parada obrigatória; sem ela, 30 segundos a mais no tempo. Recordes separados.
+- Entrada à direita, no começo da reta. O limitador segura em 60 km/h; na vaga azul o carro para sozinho, a equipe troca os quatro pneus em 3,4 segundos (`mecanicos.ts`) e o gasto zera. Nas outras provas a parada também funciona, mas não é preciso.
+- Cada adversário para uma vez, em voltas diferentes. O replay mostra a troca.
 
 ## Rodas
 - Feitas por código em `roda3d.ts`, uma por modelo: pneu com sulcos e letras, aro com raios, disco furado e pinça que não gira. As rodas que vinham nos modelos 3D eram tortas de perto e saíram dos arquivos.
@@ -83,4 +93,4 @@
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente, Roda e Dentro.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). Combo 8: jeito de cada carro e chuva (em teste). Combo 9: parada nos boxes (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.

@@ -2,9 +2,9 @@
 import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabela } from './campeonato'
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { CAMERAS, criarCena, DENTRO, TV } from './cena'
-import { foraDoAsfalto } from './boxes'
+import { BOXES, foraDoAsfalto, naFaixa, perto, TROCA } from './boxes'
 import { CIRCUITOS } from './circuitos'
-import { criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
+import { CASTIGO, criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS_LONGA, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import { comecosDeCurva } from './curvas'
 import { JEITOS, type Comandos, type Jeito } from './fisica'
@@ -43,8 +43,10 @@ const MODOS = [
   { nome: 'Corrida rápida', texto: 'Três voltas, largando em último.' },
   { nome: 'Com classificação', texto: 'Uma volta sozinho na pista. O seu tempo define a largada.' },
   { nome: 'Campeonato', texto: 'Uma corrida em cada pista, com classificação. Ganha quem somar mais pontos.' },
+  { nome: 'Corrida longa', texto: `${VOLTAS_LONGA} voltas. O pneu gasta mais e é preciso parar uma vez nos boxes, à direita da reta. Sem parada, 30 segundos a mais.` },
 ] as const
 const CAMPEONATO = 2
+const LONGA = 3
 
 /** Câmeras do replay: a de TV primeiro. */
 const CAMERAS_DO_REPLAY = [{ nome: 'TV', qual: TV }, ...CAMERAS.map((nome, qual) => ({ nome, qual }))]
@@ -105,7 +107,7 @@ function iniciar() {
 
   function recomecar() {
     diario = novoDiario()
-    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: escolha.modo > 0 && !grade && tela !== 'menu', jeitos: [...DELES.map((d) => JEITOS[d.estilo]), JEITOS[estilos[escolha.estilo]!]] })
+    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: (escolha.modo === 1 || escolha.modo === CAMPEONATO) && !grade && tela !== 'menu', longa: escolha.modo === LONGA, jeitos: [...DELES.map((d) => JEITOS[d.estilo]), JEITOS[estilos[escolha.estilo]!]] })
     gravacao = criarGravacao(corrida.participantes.length)
     volante = 0
     voltas.recomecar()
@@ -136,8 +138,11 @@ function iniciar() {
     el('sobreAjuda').textContent = ajuda.texto
   }
 
+  /** A corrida longa tem recordes só dela. */
+  const idDoRecorde = () => circuito.id + (escolha.modo === LONGA ? '-longa' : '')
+
   function mostrarRecordes() {
-    const r = lerRecordes(circuito.id)
+    const r = lerRecordes(idDoRecorde())
     el('melhorVolta').textContent = r.volta === null ? 'Sem tempo ainda' : `Melhor volta ${tempo(r.volta)}`
     el('listaRecordes').replaceChildren(
       ...(r.corridas.length ? r.corridas : [null]).map((c, i) => {
@@ -366,15 +371,16 @@ function iniciar() {
   function chegar(total: number) {
     const campeonato = escolha.modo === CAMPEONATO ? emAndamento() : null
     // Os pontos do campeonato dependem de todos chegarem
-    if (campeonato) corrida.terminar(registrar)
+    const semParada = corrida.longa && corrida.jogador.paradas === 0
+    if (campeonato || semParada) corrida.terminar(registrar)
     const lugar = corrida.classificacao().indexOf(corrida.jogador) + 1
     const { desgaste } = corrida.jogador.carro
-    diario.voltas.push(total - diario.voltas.reduce((a, b) => a + b, 0))
+    diario.voltas.push(total - (semParada ? CASTIGO : 0) - diario.voltas.reduce((a, b) => a + b, 0))
     if (!diario.sujou) diario.limpas++
     const melhor = Math.min(...diario.voltas)
     const nivel = niveis[escolha.nivel]!
     const pontos = pontuar(lugar, nivel, diario.limpas, ajudas[escolha.ajuda]!)
-    const recorde = guardar(circuito.id, { pontos, tempo: total, lugar, nivel }, melhor)
+    const recorde = guardar(idDoRecorde(), { pontos, tempo: total, lugar, nivel }, melhor)
     if (campeonato) guardarCampeonato({ ...campeonato, etapas: [...campeonato.etapas, corrida.classificacao().map((p) => p.nome)] })
     el('nomeDoTempo').textContent = 'Seu tempo'
     el('seuTempo').textContent = tempo(total)
@@ -388,7 +394,7 @@ function iniciar() {
         return d
       }),
     )
-    el('dica').textContent = dica(diario.saidas, lugar, diario.voltas, desgaste)
+    el('dica').textContent = dica(diario.saidas, lugar, diario.voltas, desgaste, semParada)
     mostrarClassificacao()
     mostrarFim('corrida', `${lugar}º lugar`, campeonato ? 'Ver o campeonato' : 'Correr de novo')
   }
@@ -537,6 +543,16 @@ function iniciar() {
     mostrarImagem()
   })
   mostrarImagem()
+  let trocandoAntes = 0
+  /** O que dizer ao jogador perto dos boxes ou dentro deles. */
+  function falarDosBoxes(p: typeof corrida.jogador) {
+    const { pista } = circuito
+    if (p.trocando > 0) return `Trocando os pneus: ${p.trocando.toFixed(1).replace('.', ',')} s`
+    if (naFaixa(pista, p.s, p.lado)) return p.pronto ? 'Pneus novos! Siga em frente' : 'Limite de 60 nos boxes. Pare na vaga azul'
+    const falta = BOXES.de - perto(pista, p.s)
+    const precisa = p.carro.desgaste > 0.6 || (corrida.longa && p.paradas === 0 && p.andou > pista.volta * 0.5)
+    return precisa && falta > -20 && falta < 260 && p.andou < pista.volta * (corrida.voltas - 0.2) ? 'Boxes à direita, no começo da reta' : ''
+  }
   const estiloDe = (i: number) => DELES[i]?.estilo ?? estilos[escolha.estilo]!
   let contou = 0
   let ultimaBatida = 0
@@ -841,7 +857,7 @@ function iniciar() {
     el('marcha').textContent = carro.marcha < 0 ? 'Ré' : `${carro.marcha}ª`
     const sozinho = corrida.classificando
     el('tempo').textContent = tempo(sozinho ? (jogador.abriu === null ? 0 : estado.tempo - jogador.abriu) : v.tempo)
-    el('numero').textContent = !sozinho ? `Volta ${Math.min(v.volta, VOLTAS)} de ${VOLTAS}` : jogador.abriu === null ? 'Embale até a linha' : 'Volta valendo'
+    el('numero').textContent = !sozinho ? `Volta ${Math.min(v.volta, corrida.voltas)} de ${corrida.voltas}${corrida.longa && !jogador.paradas ? ' · falta parar' : ''}` : jogador.abriu === null ? 'Embale até a linha' : 'Volta valendo'
     el('lugar').hidden = sozinho
     const pneus = 1 - carro.desgaste
     barra.style.width = `${pneus * 100}%`
@@ -857,8 +873,12 @@ function iniciar() {
     el('contagem').textContent = tela !== 'corrida' ? '' : estado.contagem > 0 ? String(Math.ceil(estado.contagem)) : estado.tempo < 1 ? 'Já!' : ''
     // Aparece com folga e some com folga, para o aviso não piscar
     noVacuo = carro.vacuo > (noVacuo ? 0.2 : 0.45)
-    el('aviso').textContent = naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : noVacuo ? 'No vácuo' : ''
-    el('aviso').classList.toggle('vacuo', !naGrama && !carro.derrapando)
+    const box = sozinho || tela !== 'corrida' ? '' : falarDosBoxes(jogador)
+    el('aviso').textContent = box || (naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : noVacuo ? 'No vácuo' : '')
+    el('aviso').classList.toggle('vacuo', !!box || (!naGrama && !carro.derrapando))
+    if (tela === 'corrida' && jogador.trocando > 0)
+      for (const quando of [0.86, 0.36]) if (jogador.trocando / TROCA <= quando && trocandoAntes / TROCA > quando) som?.pistola()
+    trocandoAntes = jogador.trocando
     roda.style.rotate = `${volante * 100}deg`
 
     quadros++

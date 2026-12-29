@@ -32,7 +32,8 @@ export function curvaEm(s: number, comecos: number[], volta: number) {
 }
 
 /** `saidas`: em que curvas o carro saiu do asfalto, na ordem. */
-export function dica(saidas: number[], lugar: number, voltas: number[], desgaste = 0) {
+export function dica(saidas: number[], lugar: number, voltas: number[], desgaste = 0, semParada = false) {
+  if (semParada) return 'faltou parar nos boxes, por isso entraram 30 segundos no seu tempo. A entrada fica à direita, no começo da reta.'
   if (desgaste > 0.7) return 'seus pneus acabaram antes da hora. Escorregue menos e use pouco o freio de mão.'
   if (saidas.length > 0) {
     const vezes = new Map<number, number>()
@@ -42,7 +43,7 @@ export function dica(saidas: number[], lugar: number, voltas: number[], desgaste
   }
   if (lugar === 1) return 'corrida limpa e em primeiro! Tente um nível acima.'
   // A primeira volta sai parada da largada, por isso fica fora da conta
-  const embaladas = voltas.slice(1)
+  const embaladas = voltas.slice(1).filter((v) => v < Math.min(...voltas) + 12)
   if (Math.max(...embaladas) - Math.min(...embaladas) > 3) return 'suas voltas variaram bastante. Repita o ritmo da mais rápida.'
   return 'você não saiu da pista. Agora freie um pouco mais tarde e acelere mais cedo na saída.'
 }

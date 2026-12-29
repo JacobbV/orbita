@@ -1,10 +1,15 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
-import { ASFALTO, GRAMA, INERCIA, MOLHADO, novoCarro, pneuGasto, simular, type Carro, type Comandos, type Jeito } from './fisica'
-import { foraDoAsfalto } from './boxes'
+import { ASFALTO, GRAMA, INERCIA, JEITOS, MOLHADO, novoCarro, pneuGasto, simular, type Carro, type Comandos, type Jeito } from './fisica'
+import { BOXES, caminhoDosBoxes, foraDoAsfalto, LIMITE_DOS_BOXES, naFaixa, perto, TROCA, vagaDe } from './boxes'
 import { encostarNaMureta, MURETA, type Pista } from './pista'
 
 export const VOLTAS = 3
 export const LARGADA = 20
+/** Corrida longa: mais voltas, pneu que gasta mais e uma parada obrigatória. */
+export const VOLTAS_LONGA = 8
+const GASTO_LONGA = 2.6
+/** Quem não para nos boxes na corrida longa leva estes segundos a mais. */
+export const CASTIGO = 30
 const CONTAGEM = 3
 
 export interface Participante {
@@ -27,6 +32,12 @@ export interface Participante {
   largou: number
   /** Classificação: momento em que abriu a volta. */
   abriu: number | null
+  /** Boxes: segundos que faltam para acabar a troca, quantas já fez e se os pneus novos já estão no carro. */
+  trocando: number
+  paradas: number
+  pronto: boolean
+  /** Piloto do computador: volta em que para, contada a partir de 1 (0: não para). */
+  paraNa: number
 }
 
 interface Piloto {
@@ -95,17 +106,21 @@ export function criarCorrida(
   pista: Pista,
   nivel: Nivel = 'medio',
   sortear: () => number = Math.random,
-  { grade = NOMES, classificando = false, jeitos = [] }: { grade?: string[] | undefined; classificando?: boolean; jeitos?: Jeito[] } = {},
+  { grade = NOMES, classificando = false, longa = false, jeitos = [] }: { grade?: string[] | undefined; classificando?: boolean; longa?: boolean; jeitos?: Jeito[] } = {},
 ) {
+  // Cada um para em uma volta diferente, sorteada
+  const quando = longa ? Math.floor(sortear() * 5) : 0
+  const total = classificando ? 1 : longa ? VOLTAS_LONGA : VOLTAS
   const montar = (nome: string, piloto: Piloto | null): Participante => {
     const lugar = grade.indexOf(nome)
     const lado = classificando ? 0 : lugar % 2 ? 2.8 : -2.8
     const antes = classificando ? EMBALO : 5 + lugar * 8
     const p = pista.ponto(LARGADA - antes, lado)
+    const jeito = jeitos[NOMES.indexOf(nome)] ?? JEITOS.esportivo
     return {
       nome,
       piloto,
-      carro: novoCarro(p.x, p.z, p.direcao, jeitos[NOMES.indexOf(nome)]),
+      carro: novoCarro(p.x, p.z, p.direcao, longa ? { ...jeito, gasto: jeito.gasto * GASTO_LONGA } : jeito),
       comandos: { ...SOLTO },
       andou: -antes,
       s: (LARGADA - antes + pista.volta) % pista.volta,
@@ -115,6 +130,10 @@ export function criarCorrida(
       impacto: 0,
       largou: lado,
       abriu: null,
+      trocando: 0,
+      paradas: 0,
+      pronto: false,
+      paraNa: piloto && longa ? 3 + ((NOMES.indexOf(nome) * 2 + quando) % 5) : 0,
     }
   }
   const participantes = [
@@ -195,7 +214,17 @@ export function criarCorrida(
       faixa = m.toque > 0 ? aoLado.lado + direcao * 0.6 : direcao > 0 ? Math.min(faixa, aoLado.lado - 2.7) : Math.max(faixa, aoLado.lado + 2.7)
     }
 
-    const alvo = pista.ponto(s + 9 + Math.abs(c.u) * 0.42, limitar(faixa, -5, 5))
+    faixa = limitar(faixa, -5, 5)
+    const olhar = 9 + Math.abs(c.u) * 0.42
+    const onde = perto(pista, s)
+    // Vai aos boxes: a parada é no fim da volta escolhida; se não conseguir entrar, tenta na seguinte
+    const fim = Math.floor((p.andou + 300) / pista.volta)
+    if (p.paraNa && onde > BOXES.de - 230 && onde < BOXES.ate && fim >= p.paraNa && fim < total && (p.paradas === 0 || p.pronto)) {
+      const vaga = vagaDe(participantes.indexOf(p))
+      faixa = caminhoDosBoxes(onde + olhar * 0.8, vaga, p.pronto)
+      limite = Math.min(limite, Math.sqrt((LIMITE_DOS_BOXES * 0.97) ** 2 + 2 * 5.5 * Math.max(0, BOXES.de + 10 - onde)))
+    }
+    const alvo = pista.ponto(s + olhar, faixa)
     const erro = Math.atan2(alvo.x - c.x, alvo.z - c.z) - c.direcao
     p.comandos = {
       volante: limitar(-Math.atan2(Math.sin(erro), Math.cos(erro)) * 5, -1, 1),
@@ -223,7 +252,36 @@ export function criarCorrida(
     return maior
   }
 
+  /** Limitador, parada na vaga e troca. Devolve verdadeiro enquanto o carro está parado trocando. */
+  function passarNosBoxes(p: Participante, dt: number) {
+    const c = p.carro
+    if (p.trocando > 0) {
+      Object.assign(c, { u: 0, v: 0, giro: 0, solto: 0, rpm: 1100, marcha: 1 })
+      p.trocando = Math.max(0, p.trocando - dt)
+      if (p.trocando === 0) {
+        c.desgaste = 0
+        p.paradas++
+        p.pronto = true
+      }
+      return true
+    }
+    if (!naFaixa(pista, p.s, p.lado)) {
+      p.pronto = false
+      return false
+    }
+    let maxima = LIMITE_DOS_BOXES
+    // Perto da própria vaga o carro para sozinho; quem mexe é só o volante
+    const falta = vagaDe(participantes.indexOf(p)) - perto(pista, p.s)
+    if (!p.pronto && !classificando && p.lado > 12.8 && falta > -1.5 && falta < 26) {
+      maxima = Math.min(maxima, Math.sqrt(2 * 5 * Math.max(0, falta)))
+      if (falta < 0.6 && Math.abs(c.u) < 3) p.trocando = TROCA
+    }
+    if (c.u > maxima) c.u = Math.max(maxima, c.u - 16 * dt)
+    return false
+  }
+
   function andar(p: Participante, dt: number) {
+    if (passarNosBoxes(p, dt)) return
     const tomba = pista.inclinacao(p.s)
     // Na curva inclinada, o peso do carro aperta os pneus
     const chao = foraDoAsfalto(pista, p.s, p.lado) ? GRAMA : (pista.molhada ? MOLHADO : ASFALTO) * (1 + 0.8 * Math.abs(tomba))
@@ -242,14 +300,14 @@ export function criarCorrida(
     p.s = onde.s
     p.lado = onde.lado
     if (p.abriu === null && p.andou >= 0) p.abriu = estado.tempo
-    if (p.chegada === null && p.andou >= pista.volta * (classificando ? 1 : VOLTAS)) {
-      p.chegada = classificando ? estado.tempo - p.abriu! : estado.tempo
+    if (p.chegada === null && p.andou >= pista.volta * total) {
+      p.chegada = classificando ? estado.tempo - p.abriu! : estado.tempo + (longa && p.paradas === 0 ? CASTIGO : 0)
       // Depois da chegada, o computador leva o carro do jogador com calma
       p.piloto ??= { habilidade: 0.7, agressividade: 0, fase: 0, faixa: 0, lado: 0, toque: 0, folego: 0, parado: 0, reacao: 0, erro: 0, naReta: false }
     }
     if (!p.piloto) return
     // Piloto do computador que ficou preso volta para o meio da pista
-    p.piloto.parado = Math.abs(p.carro.u) < 2 ? p.piloto.parado + dt : 0
+    p.piloto.parado = Math.abs(p.carro.u) < 2 && !naFaixa(pista, p.s, p.lado) ? p.piloto.parado + dt : 0
     if (p.piloto.parado > 3) {
       const q = pista.ponto(p.s)
       p.carro = { ...novoCarro(q.x, q.z, q.direcao, p.carro.jeito), desgaste: p.carro.desgaste }
@@ -294,14 +352,14 @@ export function criarCorrida(
 
   /** Depois da chegada do jogador, corre de uma vez o que falta para todos terem tempo. */
   function terminar(aCadaPasso?: () => void) {
-    const limite = estado.tempo + 240
+    const limite = estado.tempo + (longa ? 420 : 240)
     while (participantes.some((p) => p.chegada === null) && estado.tempo < limite) {
       avancar(SOLTO, 1 / 60)
       aCadaPasso?.()
     }
   }
 
-  return { participantes, jogador, estado, classificando, avancar, terminar, classificacao }
+  return { participantes, jogador, estado, classificando, longa, voltas: total, avancar, terminar, classificacao }
 }
 
 const ABALADO = 0.95

@@ -223,6 +223,10 @@ export function criarSom(ctx: BaseAudioContext) {
   const metal = camada('bandpass', 2300, 1.4)
 
   return {
+    /** Pistola que solta e aperta a roda. */
+    pistola() {
+      for (let i = 0; i < 9; i++) sopro('bandpass', 1900 + (i % 2) * 500, 3, 0.4, 0.05, ctx.currentTime + i * 0.045, 1500)
+    },
     /** Termina quando as gravações abriram. */
     abertas,
     /** Motor gravado de carro de verdade ou motor criado por código. */

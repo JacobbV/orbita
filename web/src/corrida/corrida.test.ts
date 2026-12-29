@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bater, criarCorrida, NIVEIS, VOLTAS, type Nivel } from './corrida'
+import { BOXES, foraDoAsfalto, LIMITE_DOS_BOXES, naFaixa, perto, vagaDe } from './boxes'
+import { bater, CASTIGO, criarCorrida, NIVEIS, VOLTAS, type Nivel } from './corrida'
 import { CIRCUITOS } from './circuitos'
 import { ASFALTO, JEITOS, MOLHADO, novoCarro, simular, type Comandos } from './fisica'
 import { LARGURA, SERRA } from './pista'
@@ -206,5 +207,58 @@ describe('cada carro com seu jeito', () => {
     const [seco, molhado] = [curva(ASFALTO), curva(MOLHADO)]
     expect(molhado.virou).toBeLessThan(seco.virou * 0.95)
     expect(molhado.atravessou).toBeLessThan(0.6)
+  })
+})
+
+describe('boxes', () => {
+  it.each(CIRCUITOS.map((c) => [c.id, c.pista] as const))('em %s, na corrida longa, os cinco param uma vez, dentro do limite, e terminam', (_, pista) => {
+    const c = criarCorrida(pista, 'medio', sorteio(11), { longa: true })
+    const pilotos = c.participantes.filter((p) => p.piloto)
+    let rapido = 0
+    let fora = 0
+    let batidas = 0
+    while (pilotos.some((p) => p.chegada === null) && c.estado.tempo < 1100) {
+      c.avancar(PARADO, 1 / 30)
+      for (const p of pilotos) {
+        if (!naFaixa(pista, p.s, p.lado)) continue
+        const onde = perto(pista, p.s)
+        if (onde > BOXES.de + 35 && onde < BOXES.ate - 45) rapido = Math.max(rapido, p.carro.u)
+        if (foraDoAsfalto(pista, p.s, p.lado)) fora++
+        if (p.impacto > 3) batidas++
+      }
+    }
+    expect(pilotos.map((p) => p.paradas)).toEqual([1, 1, 1, 1, 1])
+    expect(pilotos.every((p) => p.chegada !== null)).toBe(true)
+    expect(rapido).toBeLessThan(LIMITE_DOS_BOXES + 1)
+    expect(fora).toBe(0)
+    expect(batidas).toBeLessThan(4)
+  })
+
+  it('o jogador só precisa apontar para a vaga: o carro para sozinho e sai com pneu novo', () => {
+    const c = criarCorrida(SERRA, 'facil', sorteio(2), { classificando: false })
+    const eu = c.jogador
+    c.estado.contagem = 0
+    const p = SERRA.ponto(0, 12)
+    Object.assign(eu.carro, { x: p.x, z: p.z, direcao: p.direcao, u: 25, desgaste: 0.8 })
+    Object.assign(eu, { s: 0, lado: 12 })
+    for (let i = 0; i < 60 * 14 && !eu.paradas; i++) {
+      const alvo = SERRA.ponto(eu.s + 12, perto(SERRA, eu.s) > 65 ? 14.6 : 12)
+      const e = Math.atan2(alvo.x - eu.carro.x, alvo.z - eu.carro.z) - eu.carro.direcao
+      c.avancar({ ...PARADO, acelerador: 1, volante: Math.max(-1, Math.min(1, -4 * Math.atan2(Math.sin(e), Math.cos(e)))) }, 1 / 60)
+    }
+    expect(eu.paradas).toBe(1)
+    expect(eu.carro.desgaste).toBe(0)
+    expect(Math.abs(perto(SERRA, eu.s) - vagaDe(5))).toBeLessThan(2)
+    for (let i = 0; i < 60 * 2; i++) c.avancar({ ...PARADO, acelerador: 1 }, 1 / 60)
+    expect(eu.carro.u).toBeGreaterThan(8)
+    expect(eu.paradas).toBe(1)
+  })
+
+  it('quem não para na corrida longa leva o castigo', () => {
+    const c = criarCorrida(SERRA, 'medio', sorteio(4), { longa: true })
+    const p = c.participantes[0]!
+    p.paraNa = 0
+    while (p.chegada === null && c.estado.tempo < 900) c.avancar(PARADO, 1 / 30)
+    expect(p.chegada! - c.estado.tempo).toBeCloseTo(CASTIGO, 5)
   })
 })

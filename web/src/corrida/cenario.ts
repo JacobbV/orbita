@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Circuito, Tema } from './circuitos'
 import { criarAutodromo, tapete } from './autodromo'
-import { beiraDosBoxes, BOXES } from './boxes'
+import { beiraDosBoxes, BOXES, vagaDe } from './boxes'
 import { LARGADA, NOMES } from './corrida'
 import { comecosDeCurva, MEIA } from './curvas'
 import { LARGURA, MURETA, type Pista } from './pista'
@@ -476,6 +476,11 @@ export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: R
     for (const l of [a, b]) risco(s - 3.4, s + 3.4, l - 0.07, l + 0.07)
     for (const d of [-3.4, 3.4]) risco(s + d - 0.07, s + d + 0.07, a, b)
   }
+  // A vaga do jogador é a última, pintada de ciano
+  const minha = vagaDe(BOXES.vagas - 1)
+  const azul = new THREE.Mesh(tapete(pista, relevo, minha - 3.3, minha + 3.3, () => BOXES.meio - 1.5, () => BOXES.meio + 1.5, 0.07, { colunas: 1 }), new THREE.MeshStandardMaterial({ color: 0x0fa3bd, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))
+  azul.receiveShadow = true
+  cena.add(azul)
   for (let s = BOXES.de + BOXES.rampa; s < BOXES.ate - BOXES.rampa; s += 6) risco(s, s + 3, 12.1, 12.25)
   NOMES.forEach((_, i) => {
     const [s, l] = [LARGADA - 5 - i * 8 + 2.5, i % 2 ? 2.8 : -2.8]

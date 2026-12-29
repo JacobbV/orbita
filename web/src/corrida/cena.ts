@@ -1,6 +1,7 @@
 // Desenho 3D: luz, sombra, céu, câmeras e o carro sobre o relevo.
 import * as THREE from 'three'
-import { foraDoAsfalto } from './boxes'
+import { foraDoAsfalto, TROCA } from './boxes'
+import { criarMecanicos } from './mecanicos'
 import { criarCabine } from './cabine'
 import { criarCarro, type NomeDoEstilo, type Pintura } from './carro3d'
 import { criarCenario } from './cenario'
@@ -82,6 +83,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   let aPista!: Circuito['pista']
   let mundo = new THREE.Group()
   let relevo!: ReturnType<typeof criarRelevo>
+  const equipe = criarMecanicos(cena)
   let linha!: ReturnType<typeof criarLinha>
   let ceu!: ReturnType<typeof criarCeu>
   const direcaoDoSol = new THREE.Vector3()
@@ -453,7 +455,16 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       calor[1]!.value = d.tras
       if (dt > 0) estouros[i]!.avancar(c.rpm, c.troca > 0, comandos.acelerador > 0.3, dt)
       fogo.acender(vista === 'menu' ? 0 : estouros[i]!.forca)
+      // Troca de pneus: o carro sobe no macaco, a roda velha sai e a nova entra
+      const feito = p.trocando > 0 ? 1 - p.trocando / TROCA : 1
+      const degrau = (a: number, b: number) => THREE.MathUtils.smoothstep(feito, a, b)
+      const macaco = degrau(0, 0.1) - degrau(0.88, 0.97)
+      carro.position.y += macaco * 0.1
+      carroceria.position.y += macaco * 0.03
+      const fora = degrau(0.18, 0.36) - degrau(0.5, 0.72)
       for (const r of rodas) {
+        r.roda.position.x = Math.sign(r.eixo.position.x) * fora * 0.75
+        r.roda.visible = !(feito > 0.38 && feito < 0.48)
         r.roda.rotation.x += (c.u * dt) / raio
         if (r.frente) r.eixo.rotation.y = -comandos.volante * anguloMaximo(c.u)
       }
@@ -464,6 +475,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       farois.noChao.visible = i !== foco
       luzDeRe.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
     })
+    equipe(vista === 'menu' ? [] : participantes, aPista, relevo)
     const eu = participantes[foco]!
     const c = eu.carro
     const { carro } = modelos[foco]!

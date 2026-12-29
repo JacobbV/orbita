@@ -5,7 +5,7 @@ import { novoCarro } from './fisica'
 /** Fotografias por segundo; entre duas, o replay calcula o meio do caminho. */
 const POR_SEGUNDO = 30
 /** Números guardados por carro em cada fotografia. */
-const CAMPOS = 18
+const CAMPOS = 20
 /** Depois disso para de gravar, para não encher a memória. */
 const LIMITE = 15 * 60
 
@@ -49,7 +49,7 @@ export function criarGravacao(quantos: number) {
     participantes.forEach((p, i) => {
       const { carro: c, comandos: k } = p
       dados.set(
-        [c.x, c.z, c.direcao, c.u, c.v, c.giro, c.rpm, k.volante, k.acelerador, k.freio, p.lado, p.s, c.desgaste, c.vacuo, c.marcha, c.troca, (c.derrapando ? 1 : 0) + (k.freioDeMao ? 2 : 0), pancadas[i]!],
+        [c.x, c.z, c.direcao, c.u, c.v, c.giro, c.rpm, k.volante, k.acelerador, k.freio, p.lado, p.s, c.desgaste, c.vacuo, c.marcha, c.troca, (c.derrapando ? 1 : 0) + (k.freioDeMao ? 2 : 0), pancadas[i]!, p.trocando, p.pronto ? 1 : 0],
         n * porFoto + i * CAMPOS,
       )
     })
@@ -103,6 +103,8 @@ export function criarGravacao(quantos: number) {
       const chaves = dados[a + 16]!
       c.derrapando = chaves % 2 === 1
       p.comandos.freioDeMao = chaves >= 2
+      p.trocando = dados[a + 18]!
+      p.pronto = dados[a + 19]! > 0
       p.impacto = n !== fotoAntes ? dados[a + 17]! : 0
     })
     fotoAntes = n
