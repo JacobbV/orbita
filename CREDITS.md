@@ -46,6 +46,18 @@ Hospedadas no próprio site (pacotes Fontsource), sem CDN.
 | Monstros de cada cenário do Caça-bugs em `web/src/lib/pixelArt/cenas/monstrosCacaBugs.ts` (golem, medusa, yeti, fantasma e planta carnívora; 24×24, 2 quadros) | QYUDEV., desenhados à mão no Pixelwright; animação e troca por cenário feitas por código | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Caça-bugs |
 | `web/public/sprites/cacabugs/escada.png` e cards `web/public/sprites/jogos/` de Caça-bugs, Caça-palavras, Futebol, Impostor, Memória e Xadrez | QYUDEV., desenhados por código ou capturados das telas desenhadas por código | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Caça-bugs e cards da sala de jogos |
 
+## Sons
+
+Gravações do Freesound, recortadas em trechos de giro constante por `web/scripts/motores-gravados.py`. Consultadas em 29/12/2026.
+
+| Arquivo em `web/src/corrida/motores/` | Gravação | Autor | Fonte | Licença | Uso |
+| --- | --- | --- | --- | --- | --- |
+| `esportivo.mp3` | Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch | myeclecticself | https://freesound.org/people/myeclecticself/sounds/585215/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `gt.mp3` | mustang 8.wav (Mustang GT500) | VacekH | https://freesound.org/people/VacekH/sounds/205509/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `gt.mp3` (ponto morto) | Ford Mustang Engine (1985).wav | lmbubec | https://freesound.org/people/lmbubec/sounds/119449/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `hatch.mp3` | Car Engine Contact Recording-Mini Cooper S 2019_Gear Shift.wav | TheLittleCrow | https://freesound.org/people/TheLittleCrow/sounds/669623/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `hatch.mp3` (ponto morto) | Lotus Elise start rev idle.aif | victormalloy | https://freesound.org/people/victormalloy/sounds/113205/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+
 ## Imagens geradas com IA
 
 Imagens criadas com ferramentas de inteligência artificial a partir de descrições do projeto, na conta do mantenedor, e depois reduzidas ou recortadas. Não são declaradas como arte original do projeto (LICENCA-ARTE.md não se aplica a elas): o uso de cada uma segue os termos da ferramenta que a gerou. Nenhum dos termos abaixo exige crédito à ferramenta; a ferramenta é citada aqui por transparência.

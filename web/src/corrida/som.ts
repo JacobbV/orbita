@@ -1,7 +1,9 @@
-// Sons do jogo, todos criados por código no próprio navegador: motor, vento,
-// pneu, grama, mureta, batida e contagem. Nenhum arquivo de áudio.
+// Sons do jogo. O motor sai de gravações de carros de verdade (gravados.ts) ou,
+// se a pessoa preferir, é montado por código (motores.ts). Vento, pneu, grama,
+// mureta, batida e contagem são criados na hora, sem arquivo de áudio.
 
 import type { NomeDoEstilo } from './carro3d'
+import { abrirGravacao, GRAVADOS, type Trecho } from './gravados'
 import { girosGravados, gravar, MOTORES } from './motores'
 
 export interface Outro {
@@ -83,22 +85,40 @@ export function criarSom(ctx: BaseAudioContext) {
     fonte.stop(quando + dura + 0.02)
   }
 
-  const gravadas = new Map<string, AudioBuffer>()
-  function fita(estilo: NomeDoEstilo, rpm: number, forca: number) {
-    const chave = `${estilo} ${rpm} ${forca}`
-    let b = gravadas.get(chave)
-    if (!b) {
-      const dados = gravar(MOTORES[estilo], rpm, ctx.sampleRate, forca)
-      b = ctx.createBuffer(1, dados.length, ctx.sampleRate)
-      b.copyToChannel(dados, 0)
-      gravadas.set(chave, b)
-    }
-    return b
+  interface Fita {
+    b: AudioBuffer
+    rpm: number
+  }
+  function emFita(dados: Float32Array<ArrayBuffer>, rpm: number): Fita {
+    const b = ctx.createBuffer(1, dados.length, ctx.sampleRate)
+    b.copyToChannel(dados, 0)
+    return { b, rpm }
   }
 
-  function motor(estilo: NomeDoEstilo) {
-    const m = MOTORES[estilo]
-    const giros = girosGravados(m)
+  const gravadas = new Map<string, Fita>()
+  function criada(estilo: NomeDoEstilo, rpm: number, forca: number) {
+    const chave = `${estilo} ${rpm} ${forca}`
+    let f = gravadas.get(chave)
+    if (!f) {
+      const dados = gravar(MOTORES[estilo], rpm, ctx.sampleRate, forca)
+      const ciclos = Math.round((dados.length * rpm) / (120 * ctx.sampleRate))
+      gravadas.set(chave, (f = emFita(dados, (ciclos * 120 * ctx.sampleRate) / dados.length)))
+    }
+    return f
+  }
+
+  // Gravações de carros de verdade; enquanto uma não abre, toca o motor criado
+  const reais = new Map<NomeDoEstilo, { cheio: Fita[]; vazio: Fita[] }>()
+  let querReal = true
+  const guardar = (estilo: NomeDoEstilo, trechos: Trecho[]) => {
+    const de = (tipo: string) => trechos.filter((t) => t.tipo === 'parado' || t.tipo === tipo).map((t) => emFita(t.dados as Float32Array<ArrayBuffer>, t.rpm))
+    reais.set(estilo, { cheio: de('cheio'), vazio: trechos.some((t) => t.tipo === 'vazio') ? de('vazio') : [] })
+  }
+  const abertas = Promise.all((Object.keys(GRAVADOS) as NomeDoEstilo[]).map((e) => abrirGravacao(ctx, e).then((t) => guardar(e, t), () => undefined)))
+
+  function motor(estilo: NomeDoEstilo, real?: { cheio: Fita[]; vazio: Fita[] }) {
+    const giro = real ? GRAVADOS[estilo].giro : MOTORES[estilo].giro
+    const giros = girosGravados(MOTORES[estilo])
     const filtro = ctx.createBiquadFilter()
     filtro.type = 'lowpass'
     filtro.Q.value = 0.5
@@ -108,58 +128,72 @@ export function criarSom(ctx: BaseAudioContext) {
     filtro.connect(volume).connect(lado).connect(geral)
     const inicio = ctx.currentTime + 0.02
     // Com o pé embaixo e sem o pé, cada giro tem a sua gravação
-    const fitas = [1, 0].map((forca) =>
-      giros.map((rpm) => {
-        const b = fita(estilo, rpm, forca)
+    const listas = real ? [real.cheio, real.vazio].filter((l) => l.length) : [1, 0].map((forca) => giros.map((rpm) => criada(estilo, rpm, forca)))
+    const fitas = listas.map((lista) =>
+      lista.map(({ b, rpm }) => {
         // Todas começam juntas e no mesmo compasso, para se misturarem sem se anular
-        const exato = (Math.round((b.length * rpm) / (120 * ctx.sampleRate)) * 120 * ctx.sampleRate) / b.length
         const fonte = ctx.createBufferSource()
         fonte.buffer = b
         fonte.loop = true
         const g = ctx.createGain()
         g.gain.value = 0
         fonte.connect(g).connect(filtro)
-        fonte.playbackRate.value = m.giro[0] / exato
+        fonte.playbackRate.value = giro[0] / rpm
         fonte.start(inicio)
-        return { fonte, g, rpm: exato }
+        return { fonte, g, rpm }
       }),
     )
     return {
       tocar(rpm: number, forca: number, alto: number, panorama: number, chegando = 0) {
         const t = ctx.currentTime
         // O carro anda de 900 a 7500; cada motor tem a sua faixa de giro
-        const giro = m.giro[0] + limitar((rpm - 900) / 6600, 0, 1) * (m.giro[1] - m.giro[0])
-        const onde = limitar((Math.log(giro / m.giro[0]) / Math.log(m.giro[1] / m.giro[0])) * (giros.length - 1), 0, giros.length - 1)
+        const subida = limitar((rpm - 900) / 6600, 0, 1)
+        const agora = giro[0] + subida * (giro[1] - giro[0])
         const tom = 340 / (340 - limitar(chegando, -80, 80))
-        fitas.forEach((fita, f) =>
+        fitas.forEach((fita, f) => {
+          // Mistura os dois giros gravados mais próximos do atual
+          const acima = fita.findIndex((x) => x.rpm > agora)
+          const j = acima < 0 ? fita.length - 1 : Math.max(0, acima - 1)
+          const [a, b] = [fita[j]!, fita[j + 1]]
+          const entre = b ? limitar(Math.log(agora / a.rpm) / Math.log(b.rpm / a.rpm), 0, 1) : 0
+          const peso = fitas.length === 1 ? 1 : Math.sqrt(f === 0 ? forca : 1 - forca)
           fita.forEach(({ fonte, g, rpm: gravado }, i) => {
-            const perto = Math.max(0, 1 - Math.abs(onde - i))
-            fonte.playbackRate.setTargetAtTime((giro / gravado) * tom, t, 0.025)
-            g.gain.setTargetAtTime(Math.sin((perto * Math.PI) / 2) * Math.sqrt(f === 0 ? forca : 1 - forca), t, 0.03)
-          }),
-        )
-        const subida = (giro - m.giro[0]) / (m.giro[1] - m.giro[0])
+            const perto = i === j ? 1 - entre : i === j + 1 ? entre : 0
+            fonte.playbackRate.setTargetAtTime((agora / gravado) * tom, t, 0.025)
+            g.gain.setTargetAtTime(Math.sin((perto * Math.PI) / 2) * peso, t, 0.03)
+          })
+        })
         filtro.frequency.setTargetAtTime(700 + subida * 3500 + forca * (2200 + subida * 7000), t, 0.05)
-        volume.gain.setTargetAtTime(alto * (0.3 + 0.2 * subida + 0.5 * forca), t, 0.05)
+        volume.gain.setTargetAtTime(alto * (real ? 1.35 : 1) * (0.3 + 0.2 * subida + 0.5 * forca), t, 0.05)
         lado.pan.setTargetAtTime(limitar(panorama, -1, 1), t, 0.08)
       },
     }
   }
 
-  // Grava aos poucos, enquanto a pessoa está no menu, para a corrida não engasgar
-  const fila = (Object.keys(MOTORES) as NomeDoEstilo[]).flatMap((e) => girosGravados(MOTORES[e]).flatMap((rpm) => [1, 0].map((f) => () => fita(e, rpm, f))))
+  // Monta aos poucos, enquanto a pessoa está no menu, para a corrida não engasgar
+  const fila = (Object.keys(MOTORES) as NomeDoEstilo[]).flatMap((e) => girosGravados(MOTORES[e]).flatMap((rpm) => [1, 0].map((f) => () => criada(e, rpm, f))))
   const gravarProxima = () => {
     fila.shift()?.()
     if (fila.length) setTimeout(gravarProxima, 25)
   }
-  setTimeout(gravarProxima, 100)
+  // Só monta os motores criados se alguma gravação não abrir ou se a pessoa trocar
+  let montou = false
+  const montarCriados = () => {
+    if (!montou) setTimeout(gravarProxima, 100)
+    montou = true
+  }
+  void abertas.then(() => {
+    if (reais.size < fila.length / 12) montarCriados()
+  })
 
   // Cada motor é montado na primeira vez em que aparece
   const prontos = new Map<string, ReturnType<typeof motor>>()
+  const nome = (quem: 'eu' | 'outro', estilo: NomeDoEstilo) => `${quem} ${estilo}${querReal && reais.has(estilo) ? ' real' : ''}`
   function ouvir(quem: 'eu' | 'outro', estilo: NomeDoEstilo) {
-    const chave = `${quem} ${estilo}`
+    const real = querReal ? reais.get(estilo) : undefined
+    const chave = nome(quem, estilo)
     let feito = prontos.get(chave)
-    if (!feito) prontos.set(chave, (feito = motor(estilo)))
+    if (!feito) prontos.set(chave, (feito = motor(estilo, real)))
     return feito
   }
   let forcaAntes = 0
@@ -180,6 +214,13 @@ export function criarSom(ctx: BaseAudioContext) {
   const metal = camada('bandpass', 2300, 1.4)
 
   return {
+    /** Termina quando as gravações abriram. */
+    abertas,
+    /** Motor gravado de carro de verdade ou motor criado por código. */
+    motorReal(sim: boolean) {
+      querReal = sim
+      if (!sim) montarCriados()
+    },
     /** Liga ou desliga tudo, sem estalo. */
     volume(v: number) {
       geral.gain.setTargetAtTime(v, ctx.currentTime, 0.06)
@@ -188,11 +229,11 @@ export function criarSom(ctx: BaseAudioContext) {
       const t = ctx.currentTime
       const rapido = limitar(Math.abs(k.u) / 60, 0, 1)
       const m = MOTORES[k.estilo]
-      for (const [chave, p] of prontos) if (chave.startsWith('eu') && chave !== `eu ${k.estilo}`) p.tocar(900, 0, 0, 0)
+      for (const [chave, p] of prontos) if (chave.startsWith('eu') && chave !== nome('eu', k.estilo)) p.tocar(900, 0, 0, 0)
       ouvir('eu', k.estilo).tocar(k.rpm, k.forca, 0.95, 0)
       const perto = new Set<string>()
       for (const o of k.outros) {
-        perto.add(`outro ${o.estilo}`)
+        perto.add(nome('outro', o.estilo))
         ouvir('outro', o.estilo).tocar(o.rpm, o.forca, 0.75 / (1 + (o.distancia / 8) ** 2), o.lado, o.chegando)
       }
       for (const [chave, p] of prontos) if (chave.startsWith('outro') && !perto.has(chave)) p.tocar(900, 0, 0, 0)

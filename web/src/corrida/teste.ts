@@ -212,6 +212,7 @@ function iniciar() {
   // Som: o navegador só deixa começar depois de um toque ou de uma tecla
   let som: Som | null = null
   let contexto: AudioContext | null = null
+  let motorReal = true
   let mudo = false
   try {
     mudo = localStorage.getItem('corrida-realista:mudo') === '1'
@@ -223,6 +224,7 @@ function iniciar() {
       try {
         contexto = new AudioContext()
         som = criarSom(contexto)
+        som.motorReal(motorReal)
       } catch {
         return
       }
@@ -244,6 +246,17 @@ function iniciar() {
   }
   for (const id of ['som', 'somMenu']) el(id).addEventListener('click', trocarSom)
   mostrarSom()
+  // Gravação de carro de verdade ou motor criado por código, para comparar
+  const mostrarMotor = () => {
+    el('motorReal').textContent = motorReal ? 'Motor: gravado' : 'Motor: criado'
+  }
+  el('motorReal').addEventListener('click', () => {
+    motorReal = !motorReal
+    som?.motorReal(motorReal)
+    mostrarMotor()
+  })
+  mostrarMotor()
+
   const mostrarImagem = () => {
     el('imagem').textContent = cena.imagemCompleta() ? 'Imagem: completa' : 'Imagem: leve'
   }

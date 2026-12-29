@@ -34,7 +34,8 @@
 - Cidade molhada: reflexo do asfalto, poças e chuva em `chuva.ts`; prédios com tijolo, vitrines e letreiros em `cenario.ts` e `texturas.ts`. A pista molhada precisa ser plana (`ondas: 0`). A chuva ainda não muda a aderência.
 - Imagem completa (computador): reflexo, clarão e cor de cinema (`cinema.ts`). Imagem leve (celular): sem esses três. Troca na pausa; se o computador ficar abaixo de 45 quadros por 3 segundos, o jogo passa sozinho para a leve.
 - Recordes separados por pista.
-- Sons criados por código. Motores em `motores.ts`: uma explosão por cilindro, na ordem do motor, passando pelo escapamento. Perseu tem dez cilindros e grito agudo; Andrômeda, V8 grave; Meteoro, quatro cilindros com turbina. Vento, pneu, grama, batida e estouros em `som.ts`. Volumes são palpite, ajustar depois de ouvir.
+- Motores gravados de carros de verdade (`gravados.ts`, trechos em `motores/`, preparados por `scripts/motores-gravados.py`): Perseu usa um Maserati GranTurismo V8; Andrômeda, um Mustang GT500 V8; Meteoro, um Mini Cooper S com turbo (ponto morto de Lotus Elise). Entre dois giros gravados, o jogo mistura os vizinhos. Qual ficou melhor, gravado ou criado, falta decidir: o botão "Motor" da pausa troca.
+- Motores criados por código em `motores.ts`: uma explosão por cilindro, na ordem do motor, passando pelo escapamento. Perseu tem dez cilindros e grito agudo; Andrômeda, V8 grave; Meteoro, quatro cilindros com turbina. Vento, pneu, grama, batida e estouros são criados por código em `som.ts`. Volumes são palpite, ajustar depois de ouvir.
 - À noite, todos os carros têm farol e lanterna (`farois.ts`): só o do jogador é luz de verdade, os outros são desenho somado, bem mais leve.
 
 ## Carros

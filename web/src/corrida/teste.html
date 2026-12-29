@@ -83,6 +83,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 @media (orientation:portrait){#menu,#fim{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;max-height:66dvh}}
 #falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
 #falha[hidden]{display:none}
+.pares{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.pares button{margin:0;width:100%}
 </style>
 </head>
 <body data-tela="menu">
@@ -101,7 +102,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 <div class="linha"><small>Câmera (C)</small><button id="cameraAntes" aria-label="Câmera: anterior">‹</button><b id="nomeDaCamera"></b><button id="cameraDepois" aria-label="Câmera: próxima">›</button></div>
 <button class="forte" id="largar">Correr</button>
 <details><summary>Suas melhores corridas</summary><ul id="listaRecordes"></ul></details></div>
-<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><button id="recomecar">Recomeçar a corrida</button><button id="somMenu">Som: sim</button><button id="imagem">Imagem: completa</button><button id="telacheia">Tela cheia</button><button id="sair">Voltar ao menu</button></div>
+<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><button id="recomecar">Recomeçar a corrida</button><div class="pares"><button id="somMenu">Som: sim</button><button id="motorReal">Motor: gravado</button><button id="imagem">Imagem: completa</button><button id="telacheia">Tela cheia</button></div><button id="sair">Voltar ao menu</button></div>
 <div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small>Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
 <table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
 <button class="forte" id="denovo">Correr de novo</button><button id="trocar">Voltar ao menu</button></div>
