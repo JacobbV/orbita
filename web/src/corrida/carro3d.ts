@@ -7,7 +7,9 @@ import dadosHatch from './carros/hatch.bin?url&inline'
 import { criarFarois, profundidade } from './farois'
 import { criarFogo } from './fogo'
 import { criarAdesivos, FUNCOES, type Alturas } from './identidade'
+import { EM_VOLTA } from './reflexo'
 import { criarRoda, type EstiloDaRoda } from './roda3d'
+import { SO_NA_TELA, SO_NO_REFLEXO } from './sombra'
 import { textura } from './texturas'
 
 type Ponto = [number, number, number]
@@ -157,7 +159,7 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
   ][desenho]!
   const { luzes }: Estilo = ESTILOS[estilo]
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re }, oco })
+    Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re }, oco }, perto ? EM_VOLTA : {})
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLugar = position;')
@@ -167,6 +169,7 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         varying vec3 vLugar;
         uniform vec3 primeira, segunda, freio, re;
         uniform float oco;
+        ${perto ? 'uniform samplerCube emVolta; uniform float forcaEmVolta, temEmVolta;' : ''}
         ${FUNCOES}
         // Dentro da peça de luz vale de -1 a 1 nos dois sentidos; fora passa disso
         vec2 naPeca(vec2 c, vec2 m, float sobe) { float x = abs(vLugar.x) - c.x; return vec2(x, vLugar.y - c.y - x * sobe) / m; }`)
@@ -200,9 +203,27 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
       // O verniz acompanha o relevo da lataria
       .replace('#include <clearcoat_normal_fragment_maps>', '#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(nonPerturbedNormal + normal);\n#endif')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= max(pintado, vidro);\n#endif')
+      // Perto, o que está em volta aparece refletido: na pintura pelo verniz, e no vidro direto
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #ifdef USE_CLEARCOAT
+          if (temEmVolta > 0.5) {
+            vec3 paraOnde = inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix);
+            clearcoatRadiance = min(textureLod(emVolta, paraOnde, 0.7).rgb, vec3(12.0)) * forcaEmVolta;
+            paraOnde = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+            radiance = min(textureLod(emVolta, paraOnde, 0.7 + 7.0 * sqrt(material.roughness)).rgb, vec3(12.0)) * forcaEmVolta;
+          }
+        #endif`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += claro * vec3(1.5, 1.7, 2.0) + freio * vermelho * vec3(2.2, 0.4, 0.35) + re * branco;')
   }
   m.customProgramCacheKey = () => `carro ${estilo} ${desenho} ${perto}`
+  return m
+}
+
+/** Cópia simples da peça, vista só pela sombra e pelos reflexos: ali o detalhe não aparece. */
+function reserva(forma: THREE.BufferGeometry, material: THREE.Material) {
+  const m = new THREE.Mesh(forma, material)
+  m.layers.set(SO_NO_REFLEXO)
+  m.castShadow = true
   return m
 }
 
@@ -217,8 +238,8 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
   function peca(dono: THREE.Object3D, niveis: Nivel[], material: (n: Nivel, perto: boolean) => THREE.Material) {
     const prontas = niveis.map((n, i) => ({ forma: n.forma, material: material(n, i === 0) }))
     const malha = new THREE.Mesh(prontas[1]!.forma, prontas[1]!.material)
-    malha.castShadow = true
-    dono.add(malha)
+    dono.add(malha, reserva(prontas[1]!.forma, prontas[1]!.material))
+    malha.layers.set(SO_NA_TELA)
     trocas.push({ malha, niveis: prontas })
   }
   peca(carroceria, feito.corpo, (n, perto) => materialDoCorpo(estilo, n, pintura, lanterna, luzDeRe, perto, oco))
@@ -245,14 +266,15 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     const lado = new THREE.Group()
     const { perto, longe, pinca, material } = dasRodas[z > 0 ? 0 : 1]!
     const malha = new THREE.Mesh(longe, material)
-    malha.castShadow = true
-    lado.add(malha)
+    malha.layers.set(SO_NA_TELA)
+    lado.add(malha, reserva(longe, material))
     trocas.push({ malha, niveis: [{ forma: perto, material }, { forma: longe, material }] })
     // A roda é feita para o lado esquerdo: a direita é a mesma, virada
     if (x < 0) lado.rotation.y = Math.PI
     // A pinça fica virada para o meio do carro e só acompanha o volante
     const presa = new THREE.Mesh(pinca, material)
     presa.visible = false
+    presa.layers.set(SO_NA_TELA)
     presa.rotation.set(z > 0 === x > 0 ? -Math.PI / 2 : Math.PI / 2, x < 0 ? Math.PI : 0, 0, 'YXZ')
     pincas.push(presa)
     eixo.add(presa)

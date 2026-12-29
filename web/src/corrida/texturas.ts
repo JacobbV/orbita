@@ -550,6 +550,52 @@ export function publico() {
   })
 }
 
+/** Relevo tirado do próprio desenho: o claro fica alto e o escuro fica fundo. */
+export function relevoDe(t: THREE.Texture, forca: number) {
+  const de = t.image as HTMLCanvasElement
+  const [l, a] = [de.width, de.height]
+  const p = de.getContext('2d')!.getImageData(0, 0, l, a).data
+  const n = new Uint8Array(l * a * 4)
+  const h = (x: number, y: number) => {
+    const k = (((y + a) % a) * l + ((x + l) % l)) * 4
+    return (p[k]! * 0.3 + p[k + 1]! * 0.6 + p[k + 2]! * 0.1) / 255
+  }
+  for (let y = 0; y < a; y++)
+    for (let x = 0; x < l; x++) {
+      const dx = (h(x - 1, y) - h(x + 1, y)) * forca
+      const dy = (h(x, y + 1) - h(x, y - 1)) * forca
+      const m = 127 / Math.hypot(dx, dy, 1)
+      // As linhas da imagem começam em cima; as da textura, embaixo
+      n.set([128 + dx * m, 128 + dy * m, 128 + m, 255], ((a - 1 - y) * l + x) * 4)
+    }
+  return dados(n, l, a, t)
+}
+
+/** Aspereza tirada do desenho: `conta` recebe o brilho do ponto, de 0 a 1. */
+export function asperezaDe(t: THREE.Texture, conta: (brilho: number) => number) {
+  const de = t.image as HTMLCanvasElement
+  const [l, a] = [de.width, de.height]
+  const p = de.getContext('2d')!.getImageData(0, 0, l, a).data
+  const n = new Uint8Array(l * a * 4)
+  for (let i = 0; i < l * a; i++) {
+    const k = ((a - 1 - Math.floor(i / l)) * l + (i % l)) * 4
+    n[i * 4 + 1] = conta((p[k]! * 0.3 + p[k + 1]! * 0.6 + p[k + 2]! * 0.1) / 255) * 255
+  }
+  return dados(n, l, a, t)
+}
+
+function dados(n: Uint8Array<ArrayBuffer>, l: number, a: number, como: THREE.Texture) {
+  const t = new THREE.DataTexture(n, l, a)
+  t.wrapS = como.wrapS
+  t.wrapT = como.wrapT
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  t.anisotropy = 8
+  t.needsUpdate = true
+  return t
+}
+
 /** Relevo do asfalto: as pedrinhas que brilham quando a luz bate de lado. */
 export function asfaltoRelevo() {
   const n = 256

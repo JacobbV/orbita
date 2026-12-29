@@ -22,6 +22,8 @@ const VERTICE = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(pos
 
 export class Borrao extends Pass {
   private camera: THREE.PerspectiveCamera
+  /** Quem guardou a profundidade deste quadro. */
+  private medida: { fundo: THREE.Texture | null }
   private antes = new THREE.Matrix4()
   private agora = new THREE.Matrix4()
   private lugar = new THREE.Vector3(Infinity, 0, 0)
@@ -104,8 +106,9 @@ export class Borrao extends Pass {
       }`,
   })
 
-  constructor(camera: THREE.PerspectiveCamera) {
+  constructor(camera: THREE.PerspectiveCamera, medida: { fundo: THREE.Texture | null }) {
     super()
+    this.medida = medida
     this.camera = camera
     this.enabled = false
   }
@@ -147,7 +150,7 @@ export class Borrao extends Pass {
     this.setas.setSize(l, a)
   }
   override render(d: THREE.WebGLRenderer, escreve: THREE.WebGLRenderTarget, le: THREE.WebGLRenderTarget) {
-    this.medir.uniforms['fundo']!.value = le.depthTexture
+    this.medir.uniforms['fundo']!.value = this.medida.fundo
     this.folha.material = this.medir
     d.setRenderTarget(this.setas)
     this.folha.render(d)

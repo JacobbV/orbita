@@ -9,13 +9,16 @@ import { criarChuva, criarEspelho } from './chuva'
 import { criarCinema } from './cinema'
 import type { Participante } from './corrida'
 import { anguloMaximo, type Carro } from './fisica'
+import { criarNitidez } from './nitidez'
 import { criarLinha } from './linha'
 import type { Circuito } from './circuitos'
 import { criarEstouro, criarFaiscas } from './fogo'
 import { MURETA } from './pista'
 import { criarMarcas, criarNuvens } from './rastros'
+import { criarReflexo } from './reflexo'
 import { criarRelevo } from './relevo'
 import { arrasto, criarDiscos, criarSuspensao, criarTremor, pisoEm } from './sentir'
+import { criarSol, SO_NA_TELA } from './sombra'
 import { criarCeu } from './texturas'
 import { criarPostos, postoDe, type Posto } from './tv'
 
@@ -34,8 +37,8 @@ const LARGURA_DA_FOTO = 2560
 
 export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })
-  let nitidez = Math.min(window.devicePixelRatio, 1.5)
-  desenhista.setPixelRatio(nitidez)
+  const nitidez = criarNitidez(window.devicePixelRatio)
+  desenhista.setPixelRatio(nitidez.valor())
   desenhista.toneMapping = THREE.ACESFilmicToneMapping
   desenhista.toneMappingExposure = 1.05
   desenhista.shadowMap.enabled = true
@@ -45,15 +48,10 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   const neblina = new THREE.Fog(0, 140, 1250)
   cena.fog = neblina
   const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1700)
+  camera.layers.enable(SO_NA_TELA)
   const luz = new THREE.HemisphereLight()
-  const sol = new THREE.DirectionalLight()
-  sol.castShadow = true
-  sol.shadow.mapSize.setScalar(toque ? 1024 : 2048)
-  const area = toque ? 45 : 75
-  Object.assign(sol.shadow.camera, { left: -area, right: area, top: area, bottom: -area, near: 1, far: 420 })
-  sol.shadow.bias = -0.0006
-  sol.shadow.normalBias = 0.05
-  cena.add(luz, sol, sol.target)
+  const sol = criarSol(toque)
+  cena.add(luz, ...sol.luzes.flatMap((l) => [l, l.target]))
   // Farol do jogador, só nas pistas à noite
   const farol = new THREE.SpotLight(0xfff0d8, 95, 95, 0.42, 0.7, 0.8)
   cena.add(farol, farol.target)
@@ -62,6 +60,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   let completa = !toque
   let comBorrao = true
   const espelho = criarEspelho()
+  const reflexo = criarReflexo(desenhista)
   const cinema = criarCinema(desenhista, cena, camera)
   const chuva = criarChuva(toque ? 700 : 4200)
   chuva.malha.visible = false
@@ -87,7 +86,6 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   const equipe = criarMecanicos(cena)
   let linha!: ReturnType<typeof criarLinha>
   let ceu!: ReturnType<typeof criarCeu>
-  const direcaoDoSol = new THREE.Vector3()
 
   /** Troca a pista inteira: chão, plantas, céu e luz. */
   function montarPista(circuito: Circuito) {
@@ -100,6 +98,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
         m.map?.dispose()
         m.emissiveMap?.dispose()
         m.normalMap?.dispose()
+        ;(m as THREE.Material as THREE.MeshStandardMaterial).roughnessMap?.dispose()
         m.dispose()
       }
       if (o instanceof THREE.InstancedMesh) o.dispose()
@@ -121,13 +120,13 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     luz.color.set(tema.luz.ceu)
     luz.groundColor.set(tema.luz.chao)
     luz.intensity = tema.luz.forca
-    sol.color.set(tema.corDoSol)
-    sol.intensity = tema.forcaDoSol
-    direcaoDoSol.set(...tema.sol).normalize()
+    sol.direcao.set(...tema.sol).normalize()
+    sol.pintar(tema.corDoSol, tema.forcaDoSol)
+    reflexo.recomecar()
     farol.visible = tema.noite
 
     relevo = criarRelevo(pista, tema.relevo)
-    criarCenario(mundo, circuito, relevo, espelho)
+    criarCenario(mundo, circuito, relevo, espelho, !toque)
     chuva.malha.visible = tema.chuva
     cinema.usar(tema.filme)
     molhada = tema.chuva
@@ -191,23 +190,17 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   }
   redimensionar()
 
-  /** Aparelho sofrendo: primeiro a imagem leve, depois menos nitidez e, por fim, sem sombras. */
-  function aliviar() {
-    if (completa) {
-      completa = false
-      return true
-    }
-    if (nitidez > 1) {
-      nitidez = 1
-      desenhista.setPixelRatio(nitidez)
+  /** Um segundo de jogo com tantos quadros. Primeiro muda a nitidez; no fim dela, a imagem leve e, por último, sem sombras. */
+  function ajustar(quadros: number) {
+    const feito = nitidez.segundo(quadros)
+    if (feito === 'mudou') {
+      desenhista.setPixelRatio(nitidez.valor())
       redimensionar()
-      return true
+    } else if (feito === 'fundo') {
+      if (completa) completa = false
+      else sol.apagar()
     }
-    if (sol.castShadow) {
-      sol.castShadow = false
-      return true
-    }
-    return false
+    return feito
   }
 
   function posicionarCarro(c: Carro, carro: THREE.Group) {
@@ -500,19 +493,18 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     linha.malha.visible = comLinha && vista === 'corrida'
     if (linha.malha.visible) linha.atualizar(eu.s, c.u)
     ceu.position.set(camera.position.x, 0, camera.position.z)
-    // A área com sombra acompanha o carro, em saltos para ela não tremer
-    const salto = 6
-    const f = area * 0.55
-    sol.target.position.set(
-      Math.round((c.x + Math.sin(c.direcao) * f) / salto) * salto,
-      carro.position.y,
-      Math.round((c.z + Math.cos(c.direcao) * f) / salto) * salto,
-    )
-    sol.position.copy(sol.target.position).addScaledVector(direcaoDoSol, 200)
+    sol.seguir(carro.position, c.direcao)
     if (farol.visible) {
       farol.position.copy(carro.position).addScaledVector(cima, 0.75).addScaledVector(frente, 1.9)
       farol.target.position.copy(carro.position).addScaledVector(frente, 30).addScaledVector(cima, -0.6)
     }
+    if (bonita) {
+      const [cai, dentro] = [chuva.malha.visible, cabine.grupo.visible]
+      chuva.malha.visible = cabine.grupo.visible = false
+      reflexo.desenhar(cena, carro)
+      chuva.malha.visible = cai
+      cabine.grupo.visible = dentro
+    } else reflexo.desligar()
     if (chuva.malha.visible) {
       const [sen, cos] = [Math.sin(c.direcao), Math.cos(c.direcao)]
       const anda = vista === 'corrida' && modo !== TV ? 1 : 0
@@ -545,15 +537,13 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
 
   /** Tira a foto em tamanho grande, com todas as amostras de uma vez. */
   function fotografar() {
-    const antes = nitidez
     desenhista.setPixelRatio(Math.max(1, Math.min(4, LARGURA_DA_FOTO / Math.max(window.innerWidth, window.innerHeight))))
     redimensionar()
     retratoAntes = ''
     do desenhar(ultimos[0], 0, 'foto', false, ultimos[1])
     while (!toque && foto.desfoque > 0 && amostra < AMOSTRAS)
     const pronta = new Promise<Blob | null>((ok) => tela.toBlob(ok, 'image/jpeg', 0.94))
-    nitidez = antes
-    desenhista.setPixelRatio(nitidez)
+    desenhista.setPixelRatio(nitidez.valor())
     redimensionar()
     retratoAntes = ''
     return pronta
@@ -586,7 +576,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     montarPista,
     montarCarros,
     redimensionar,
-    aliviar,
+    ajustar,
     /** Gira a câmera do menu e da chegada: valores em pixels arrastados. */
     girar(dx: number, dy: number) {
       volta.giro -= dx * 0.009

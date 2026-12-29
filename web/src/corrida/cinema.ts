@@ -1,6 +1,7 @@
 // Acabamento de cinema, só no computador: clarão em volta das luzes fortes e cor própria de cada pista.
 import * as THREE from 'three'
 import { Borrao } from './borrao'
+import { Cantos } from './cantos'
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
@@ -79,9 +80,11 @@ export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, 
       }`,
   })
   fila.addPass(new RenderPass(cena, camera))
+  const cantos = new Cantos(camera)
+  fila.addPass(cantos)
   const media = new Media()
   fila.addPass(media)
-  const borrao = new Borrao(camera)
+  const borrao = new Borrao(camera, cantos)
   fila.addPass(borrao)
   fila.addPass(clarao)
   fila.addPass(new OutputPass())

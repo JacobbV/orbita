@@ -1,5 +1,6 @@
 // Pista molhada: o asfalto vira espelho, com poças e respingos, e a chuva cai em volta da câmera.
 import * as THREE from 'three'
+import { verLeve } from './sombra'
 
 /** Altura do asfalto. O espelho só funciona em pista plana, como a da cidade. */
 const PLANO = 0.05
@@ -16,6 +17,7 @@ export type Espelho = ReturnType<typeof criarEspelho>
 export function criarEspelho() {
   const imagem = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
   const camera = new THREE.PerspectiveCamera()
+  verLeve(camera)
   const matriz = new THREE.Matrix4()
   const uniformes = { espelho: { value: imagem.texture }, matrizDoEspelho: { value: matriz }, relogio: { value: 0 }, ligado: { value: 0 } }
   const olhar = new THREE.Vector3()
@@ -39,7 +41,6 @@ export function criarEspelho() {
       camera.up.set(0, 1, 0).applyQuaternion(de.quaternion)
       camera.up.y *= -1
       camera.lookAt(olhar.add(camera.position))
-      camera.far = de.far
       camera.updateMatrixWorld()
       camera.projectionMatrix.copy(de.projectionMatrix)
       matriz.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)

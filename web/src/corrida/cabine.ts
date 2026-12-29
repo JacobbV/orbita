@@ -4,6 +4,7 @@ import { luzesDaTroca } from './painel'
 import * as THREE from 'three'
 import type { Carro } from './fisica'
 import { MARCA } from './identidade'
+import { verLeve } from './sombra'
 import { textura } from './texturas'
 
 /** Do meio do carro até o banco, e do teto até o olho. */
@@ -195,6 +196,7 @@ export function criarCabine(completa: boolean) {
   // Retrovisor: no computador mostra a pista de verdade
   const alvo = new THREE.WebGLRenderTarget(completa ? 448 : 4, completa ? 128 : 4, { type: THREE.HalfFloatType, samples: completa ? 2 : 0 })
   const atras = new THREE.PerspectiveCamera(17, ESPELHO[0] / ESPELHO[1], 0.5, 900)
+  verLeve(atras)
   const [ex, ey, ez] = [meio + 0.11, 0.135, 0.6]
   const noTeto = new THREE.Group()
   noTeto.position.set(ex, ey, ez)

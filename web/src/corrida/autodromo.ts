@@ -6,7 +6,8 @@ import type { Circuito } from './circuitos'
 import { MEIA, trechosDeCurva } from './curvas'
 import { MURETA, type Pista } from './pista'
 import { sorteio, type Relevo } from './relevo'
-import { brita, paineis, publico, PESSOAS, TOTAL_DE_PAINEIS } from './texturas'
+import { brita, paineis, publico, PESSOAS, relevoDe, TOTAL_DE_PAINEIS } from './texturas'
+import { SO_NA_TELA } from './sombra'
 
 /** Junta muitas caixas coloridas em uma forma só. */
 function criarBlocos() {
@@ -124,7 +125,7 @@ const MODULO = 10
 
 export interface Espaco { x: number; z: number; raio: number }
 
-export function criarAutodromo(cena: THREE.Object3D, { pista, tema }: Circuito, relevo: Relevo) {
+export function criarAutodromo(cena: THREE.Object3D, { pista, tema }: Circuito, relevo: Relevo, rico: boolean) {
   const r = sorteio(91)
   const ocupados: Espaco[] = []
   const curvas = trechosDeCurva(pista)
@@ -233,6 +234,7 @@ export function criarAutodromo(cena: THREE.Object3D, { pista, tema }: Circuito, 
     new THREE.MeshLambertMaterial({ map: publico(), alphaTest: 0.5, side: THREE.DoubleSide, ...(noite ? { emissive: 0x6a6c78 } : {}) }),
     gente.length,
   )
+  torcida.layers.set(SO_NA_TELA)
   const quais = new Float32Array(gente.length * 2)
   gente.forEach(({ m, qual }, i) => {
     torcida.setMatrixAt(i, m)
@@ -292,7 +294,8 @@ export function criarAutodromo(cena: THREE.Object3D, { pista, tema }: Circuito, 
   cena.add(new THREE.Mesh(nomes.forma(), new THREE.MeshLambertMaterial({ map: paineis(), side: THREE.DoubleSide, ...(noite ? { emissive: 0x8a8a8a, emissiveMap: paineis() } : {}) })))
 
   // Brita por fora das curvas fechadas e a barreira de pneus atrás dela
-  const pedra = new THREE.MeshLambertMaterial({ map: brita(), vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, color: noite ? 0x8a8a92 : 0xffffff })
+  const pedrinhas = brita()
+  const pedra = new THREE.MeshLambertMaterial({ map: pedrinhas, ...(rico ? { normalMap: relevoDe(pedrinhas, 3) } : {}), vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, color: noite ? 0x8a8a92 : 0xffffff })
   const pneus: THREE.Matrix4[] = []
   for (const c of curvas) {
     if (1 / c.pico > 95) continue

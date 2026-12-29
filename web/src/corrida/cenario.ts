@@ -9,7 +9,8 @@ import { comecosDeCurva, MEIA } from './curvas'
 import { LARGURA, MURETA, type Pista } from './pista'
 import { AGUA, sorteio, type Relevo } from './relevo'
 import { materialDoFeixe, molhar, type Espelho } from './chuva'
-import { arvores, asfalto, asfaltoRelevo, caatinga, capim, coqueiros, fachadas, grama, letreiros, textura, TOTAL_DE_LETREIROS, vitrines } from './texturas'
+import { arvores, asfalto, asfaltoRelevo, asperezaDe, caatinga, capim, coqueiros, fachadas, grama, letreiros, relevoDe, textura, TOTAL_DE_LETREIROS, vitrines } from './texturas'
+import { SO_NA_TELA } from './sombra'
 
 type Autodromo = ReturnType<typeof criarAutodromo>
 
@@ -51,7 +52,8 @@ function perfilNaPista(
   return g
 }
 
-function criarChao(pista: Pista, relevo: Relevo, tema: Tema) {
+function criarChao(pista: Pista, relevo: Relevo, tema: Tema, rico: boolean) {
+  const desenho = grama(tema.chao.fundo, tema.chao.matiz)
   const celula = 12
   const margem = 560
   let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]
@@ -93,7 +95,8 @@ function criarChao(pista: Pista, relevo: Relevo, tema: Tema) {
   const chao = new THREE.Mesh(
     g,
     new THREE.MeshLambertMaterial({
-      map: grama(tema.chao.fundo, tema.chao.matiz),
+      map: desenho,
+      ...(rico ? { normalMap: relevoDe(desenho, 2.2) } : {}),
       vertexColors: true,
       polygonOffset: true,
       polygonOffsetFactor: 2,
@@ -134,6 +137,7 @@ function espalhar(
   material: THREE.Material,
   lugares: { x: number; y: number; z: number; k: number }[],
   sombra: boolean,
+  soNaTela = false,
 ) {
   const blocos = new Map<string, typeof lugares>()
   for (const l of lugares) {
@@ -156,6 +160,7 @@ function espalhar(
       m.setColorAt(i, tom.setScalar(0.75 + r() * 0.4))
     })
     m.castShadow = sombra
+    if (soNaTela) m.layers.set(SO_NA_TELA)
     m.computeBoundingSphere()
     cena.add(m)
   }
@@ -208,7 +213,7 @@ function plantar(cena: THREE.Object3D, pista: Pista, relevo: Relevo, tema: Tema,
   }
   const mato = new THREE.MeshLambertMaterial({ map: capim(), alphaTest: 0.4, side: THREE.DoubleSide })
   aoVento(mato, 0.16)
-  espalhar(cena, cruzados(2, 1.1, 0.42, 0, 1), mato, moitas, false)
+  espalhar(cena, cruzados(2, 1.1, 0.42, 0, 1), mato, moitas, false, true)
 }
 
 /** Mar: uma chapa que brilha com o sol, com ondas que andam. */
@@ -276,7 +281,7 @@ function juntarPlanos() {
 }
 
 /** Prédios em volta da pista da cidade: caixas com janelas acesas, longe do asfalto. */
-function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo, obra: Autodromo) {
+function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo, obra: Autodromo, rico: boolean) {
   const r = sorteio(63)
   const fachada = fachadas()
   const lugares: { x: number; z: number; l: number; f: number; a: number; giro: number; dentro: number }[] = []
@@ -327,7 +332,12 @@ function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo, obra: Aut
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   g.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3))
-  cena.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: fachada.cor, emissiveMap: fachada.luz, emissive: 0xffffff, emissiveIntensity: 1.15, vertexColors: true })))
+  const parede = { map: fachada.cor, emissiveMap: fachada.luz, emissive: 0xffffff, emissiveIntensity: 1.15, vertexColors: true }
+  // Os vidros são o que há de mais escuro no desenho: lisos, refletem o céu; tijolo e laje são ásperos
+  const material = rico
+    ? new THREE.MeshStandardMaterial({ ...parede, normalMap: relevoDe(fachada.cor, 2), roughnessMap: asperezaDe(fachada.cor, (b) => (b < 0.1 ? 0.12 : 0.9)) })
+    : new THREE.MeshLambertMaterial(parede)
+  cena.add(new THREE.Mesh(g, material))
 
   // Vitrines no térreo e letreiros na parede que dá para a pista
   const lojas = juntarPlanos()
@@ -424,10 +434,10 @@ function placa(largura: number, altura: number, pintar: (g: CanvasRenderingConte
   return new THREE.Mesh(new THREE.PlaneGeometry(largura, altura), m)
 }
 
-export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: Relevo, espelho: Espelho) {
+export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: Relevo, espelho: Espelho, rico: boolean) {
   const { nome, pista, tema } = circuito
-  cena.add(criarChao(pista, relevo, tema))
-  const obra = criarAutodromo(cena, circuito, relevo)
+  cena.add(criarChao(pista, relevo, tema, rico))
+  const obra = criarAutodromo(cena, circuito, relevo, rico)
   const aceso = new THREE.Color(1, 0.8, 0.52)
 
   // Asfalto: a faixa por onde os carros passam é mais escura, com borracha
@@ -450,7 +460,12 @@ export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: R
   if (!tema.chuva) {
     rua.material.normalMap = asfaltoRelevo()
     rua.material.normalMap.repeat.setScalar(5)
-    rua.material.normalScale.setScalar(0.4)
+    rua.material.normalScale.setScalar(rico ? 0.7 : 0.4)
+    // Pedra clara é áspera; o piche entre elas brilha um pouco
+    if (rico) {
+      rua.material.roughnessMap = asperezaDe(rua.material.map!, (b) => 0.45 + b * 0.8)
+      rua.material.roughness = 1
+    }
   }
   if (tema.chuva) molhar(rua.material, espelho)
   cena.add(rua)
@@ -562,7 +577,7 @@ export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: R
   plantar(cena, pista, relevo, tema, obra)
   if (tema.relevo.mar !== undefined) cena.add(criarMar())
   if (tema.noite) {
-    construir(cena, pista, relevo, obra)
+    construir(cena, pista, relevo, obra, rico)
     iluminar(cena, pista, relevo)
   }
 

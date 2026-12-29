@@ -847,7 +847,8 @@ function iniciar() {
 
   const barra = el('pneus').querySelector('u')!
   let noVacuo = false
-  let lento = 0
+  /** Quadros do último segundo, para a cena ajustar a nitidez. */
+  let medida: number | null = null
   let antes = performance.now()
   let quadros = 0
   let desdeFluidez = antes
@@ -925,10 +926,9 @@ function iniciar() {
     tocar(noReplay ? foraDoAsfalto(circuito.pista, vistos[foco]!.s, vistos[foco]!.lado) : naGrama, vistos, foco, passo)
 
     // Antes de desenhar, porque mudar a nitidez apaga a tela
-    if (lento >= 3) {
-      cena.aliviar()
-      mostrarImagem()
-      lento = 0
+    if (medida !== null) {
+      if (cena.ajustar(medida) === 'fundo') mostrarImagem()
+      medida = null
     }
     cena.desenhar(vistos, passo, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : tela === 'foto' ? 'foto' : 'corrida', ajuda.linha && !noReplay, corrida.classificando)
 
@@ -963,8 +963,7 @@ function iniciar() {
     if (agora - desdeFluidez >= 1000) {
       const fluidez = Math.round((quadros * 1000) / (agora - desdeFluidez))
       el('fluidez').textContent = `${fluidez} quadros por segundo`
-      // Três segundos seguidos abaixo de 45: alivia o desenho
-      lento = fluidez < 45 && !document.hidden && tela !== 'foto' ? lento + 1 : 0
+      if (!document.hidden && tela !== 'foto') medida = fluidez
       quadros = 0
       desdeFluidez = agora
     }
