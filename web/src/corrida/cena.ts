@@ -200,7 +200,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       const solta = (tipo: 'fumaca' | 'poeira' | 'agua', porSegundo: number, alto: number, leva: number) => {
         if (Math.random() < porSegundo * dt) nuvens.soltar(tipo, local.x, local.y + 0.05, local.z, vx * leva, vz * leva, Math.min(1, alto))
       }
-      if (terra) solta('poeira', rapido > 4 ? 22 : 0, rapido / 17 + forca * 0.4, 0.3)
+      if (terra) solta('poeira', r.frente || rapido < 4 ? 0 : rapido * 1.2, 0.3 + rapido / 32, 0.4)
       else if (molhada) solta('agua', r.frente || rapido < 9 ? 0 : 34, rapido / 55 + forca * 0.4, 0.55)
       else if (forca > 0.35) solta('fumaca', 42 * forca, forca, 0.22)
     })

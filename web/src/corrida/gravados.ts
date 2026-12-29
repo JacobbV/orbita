@@ -17,7 +17,7 @@ interface Gravacao {
 }
 
 export const GRAVADOS: Record<NomeDoEstilo, Gravacao> = {
-  esportivo: { som: somEsportivo, trechos: trechosEsportivo, giro: [900, 7800] },
+  esportivo: { som: somEsportivo, trechos: trechosEsportivo, giro: [1080, 5600] },
   gt: { som: somGt, trechos: trechosGt, giro: [713, 6700] },
   hatch: { som: somHatch, trechos: trechosHatch, giro: [974, 6900] },
 }

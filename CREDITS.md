@@ -52,7 +52,7 @@ Gravações do Freesound, recortadas em trechos de giro constante por `web/scrip
 
 | Arquivo em `web/src/corrida/motores/` | Gravação | Autor | Fonte | Licença | Uso |
 | --- | --- | --- | --- | --- | --- |
-| `esportivo.mp3` | Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch | myeclecticself | https://freesound.org/people/myeclecticself/sounds/585215/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `esportivo.mp3` | Ferrari 360 Spider - engine sound | PritzProductions | https://freesound.org/people/PritzProductions/sounds/241083/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `gt.mp3` | mustang 8.wav (Mustang GT500) | VacekH | https://freesound.org/people/VacekH/sounds/205509/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `gt.mp3` (ponto morto) | Ford Mustang Engine (1985).wav | lmbubec | https://freesound.org/people/lmbubec/sounds/119449/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `hatch.mp3` | Car Engine Contact Recording-Mini Cooper S 2019_Gear Shift.wav | TheLittleCrow | https://freesound.org/people/TheLittleCrow/sounds/669623/ | CC0 1.0 | Motor da corrida realista (página de teste) |

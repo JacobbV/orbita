@@ -96,7 +96,7 @@ export function criarMarcas(quantas: number) {
 export type TipoDeNuvem = 'fumaca' | 'poeira' | 'agua'
 const NUVENS = {
   fumaca: { vida: 1.5, comeco: 0.35, fim: 2.4, alto: 0.24, sobe: 0.9 },
-  poeira: { vida: 1.2, comeco: 0.4, fim: 2.6, alto: 0.55, sobe: 0.7 },
+  poeira: { vida: 0.9, comeco: 0.25, fim: 1.8, alto: 0.42, sobe: 0.55 },
   agua: { vida: 0.55, comeco: 0.25, fim: 1.9, alto: 0.23, sobe: 1.3 },
 }
 
@@ -162,7 +162,7 @@ export function criarNuvens(quantas: number) {
       const ar = new THREE.Color(tema.neblina.cor)
       cores.fumaca.setRGB(1, 1, 1).lerp(ar, 0.35).multiplyScalar(claro)
       cores.agua.setRGB(0.85, 0.92, 1).lerp(ar, 0.3).multiplyScalar(claro * (tema.noite ? 2.4 : 1.25))
-      cores.poeira.set(tema.chao.fundo).lerp(new THREE.Color(0xb59a72), 0.6).multiplyScalar(claro * 1.35)
+      cores.poeira.set(tema.chao.fundo).lerp(new THREE.Color(0x8f7350), 0.75).multiplyScalar(claro)
     },
     soltar(tipo: TipoDeNuvem, x: number, y: number, z: number, vx: number, vz: number, forca: number) {
       if (vivas.length >= quantas) return
