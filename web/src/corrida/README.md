@@ -1,4 +1,4 @@
-# Corrida realista
+# Órbita GP (corrida realista)
 
 - **Nas palavras do Jacó:** "um outro jogo como aquele, só que realista". Também no computador, com teclado.
 - **Pergunta do protótipo:** dirigir é gostoso no computador e no celular (iPhone 11)?
@@ -32,7 +32,7 @@
 - Todos os valores são palpite, ajustar depois de jogar.
 
 ## Telas
-- Menu "GP Órbita" (nome ainda é sugestão), pausa (P, Esc ou botão; sozinha ao sair da aba) e chegada com classificação, voltas e dica.
+- Menu "Órbita GP" (nome provisório), pausa (P, Esc ou botão; sozinha ao sair da aba) e chegada com classificação, voltas e dica.
 - Ajudas: Iniciante (linha guia e freio automático), Linha guia (padrão) e Sem ajudas. Nenhuma muda a direção aprovada.
 - Pontos: por lugar (500 a 110), vezes o nível (1, 1,5 ou 2), mais 50 por volta sem sair do asfalto; Iniciante vale 80% e Sem ajudas 110%. Em `resultado.ts`.
 - Recordes ficam só no aparelho. O ranking da turma entra com a publicação em Órbita > Jogos.
@@ -93,6 +93,13 @@
 - Marcha automática (padrão, sem mudança) ou manual, escolhida no menu. E ou L sobe, Q ou K desce; no celular, botões + e −.
 - `trocarMarcha` em `fisica.ts`: na faixa verde a troca corta a força por 0,08 s e dá 6% de força extra por meio segundo. Cedo ou tarde corta 0,24 s, e marcha alta em giro baixo deixa o motor fraco. No limite do giro o motor corta. Reduzir rápido demais é recusado. Trocar sempre na hora certa ganha por pouco do automático (teste garante menos de 4% em uma arrancada).
 
+## Peso, gráfico e estrago (combo 12)
+- `sombra.ts`: duas sombras no computador, uma nítida em volta do carro e uma larga refeita a cada dois quadros. Sombra, espelhos e reflexos desenham a versão simples dos carros (camadas 0 e 2) e pulam capim e público (camada 1).
+- `nitidez.ts`: a nitidez desce um degrau quando os quadros ficam abaixo de 52 e volta quando sobra folga. No fim dos degraus entra a imagem leve e, por último, saem as sombras.
+- `reflexo.ts`: a pista em volta aparece na lataria e nos vidros, uma face do cubo por quadro. `cantos.ts`: sombra suave onde as superfícies se encontram. Relevo e aspereza de prédios, terra, brita e asfalto saem dos próprios desenhos (`relevoDe`, `asperezaDe`).
+- `estrago.ts` e `pecas.ts`: batida leve risca, forte amassa e solta para-choque, espelho e saia, que ficam no asfalto. `estragoDaPista.ts`: mureta amassada, pneus da barreira espalhados, terra e mato no asfalto. É só aparência: a direção não muda. Recomeçar limpa tudo; a parada nos boxes conserta o carro.
+- Peso medido em triângulos por quadro, em um ponto da reta: Cidade de 1,26 milhão para cerca de 0,95 milhão, já com os reflexos novos na lataria.
+
 ## Rodas
 - Feitas por código em `roda3d.ts`, uma por modelo: pneu com sulcos e letras, aro com raios, disco furado e pinça que não gira. As rodas que vinham nos modelos 3D eram tortas de perto e saíram dos arquivos.
 - Com o carro parado, virar o volante só mexe as rodas (antes o carro andava um pouco de lado).
@@ -103,4 +110,4 @@
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente, Roda e Dentro.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). Combo 8: jeito de cada carro e chuva (em teste). Combo 9: parada nos boxes (em teste). Combo 10: borrão de movimento e lataria lisa (em teste). Combo 11: velocímetro e marcha na mão (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). Combo 8: jeito de cada carro e chuva (em teste). Combo 9: parada nos boxes (em teste). Combo 10: borrão de movimento e lataria lisa (em teste). Combo 11: velocímetro e marcha na mão (em teste). Combo 12: peso, gráfico e estrago (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.

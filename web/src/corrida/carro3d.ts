@@ -284,8 +284,8 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         // Dentro da peça de luz vale de -1 a 1 nos dois sentidos; fora passa disso
         vec2 naPeca(vec2 c, vec2 m, float sobe) { float x = abs(vLugar.x) - c.x; return vec2(x, vLugar.y - c.y - x * sobe) / m; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-        // Visto de dentro, some o miolo do carro: sobram portas e espelhos
-        if (oco > 0.5 && (abs(vLugar.x) < 0.87 || vLugar.z > 0.95)) discard;
+        // Visto de dentro, a lataria some: o que sobrava dela aparecia cortado ao lado do vidro
+        if (oco > 0.5) discard;
         int aqui = int(qualPeca(vLugar) + 0.5);
         float sem = aqui > 0 ? faltam[aqui - 1] : 0.0;
         if (sem > 0.5 && (aqui == 3 || aqui == 4)) discard;
