@@ -83,6 +83,11 @@
 - Entrada à direita, no começo da reta. O limitador segura em 60 km/h; na vaga azul o carro para sozinho, a equipe troca os quatro pneus em 3,4 segundos (`mecanicos.ts`) e o gasto zera. Nas outras provas a parada também funciona, mas não é preciso.
 - Cada adversário para uma vez, em voltas diferentes. O replay mostra a troca.
 
+## Borrão e lataria (combo 10)
+- `borrao.ts`: só na imagem completa. Usa a profundidade da imagem para saber quanto cada ponto andou na tela. O carro seguido fica nítido, a pista risca e as rodas borram girando. O risco é igual em telas de 60 ou de 180 quadros e some na pausa, na foto e nos cortes de câmera. O botão "Borrão" da pausa desliga; quem pede menos movimento no aparelho já começa sem ele.
+- `carros-realistas.py`: onde a chapa é lisa, o relevo é alisado para tirar os amassados do modelo; perto de vincos e frestas fica o original. Manchas pequenas na pintura saem. A forma de perto passou de 9,5 mil para 16 mil triângulos por metade.
+- Na câmera de dentro, o capô não aparece mais: sobravam lascas dele na frente do vidro.
+
 ## Rodas
 - Feitas por código em `roda3d.ts`, uma por modelo: pneu com sulcos e letras, aro com raios, disco furado e pinça que não gira. As rodas que vinham nos modelos 3D eram tortas de perto e saíram dos arquivos.
 - Com o carro parado, virar o volante só mexe as rodas (antes o carro andava um pouco de lado).
@@ -93,4 +98,4 @@
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente, Roda e Dentro.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). Combo 8: jeito de cada carro e chuva (em teste). Combo 9: parada nos boxes (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). Combo 6: replay e modo foto (em teste). Combo 7: pistas mais ricas e rodas novas (em teste). Combo 8: jeito de cada carro e chuva (em teste). Combo 9: parada nos boxes (em teste). Combo 10: borrão de movimento e lataria lisa (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.

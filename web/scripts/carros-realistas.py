@@ -380,6 +380,52 @@ def projetar(pp, g, nn, tx, longe):
     return np.concatenate(vm), gi, np.concatenate(uv)
 
 
+def media(v, i, w):
+    r = np.zeros((len(i),) + v.shape[1:], 'f4')
+    for a in range(0, len(i), 200000):
+        s = np.s_[a : a + 200000]
+        r[s] = (v[i[s]] * w[s].reshape(w[s].shape + (1,) * (v.ndim - 1))).sum(1) / np.maximum(w[s].sum(1), 1e-6).reshape((-1,) + (1,) * (v.ndim - 1))
+    return r
+
+
+def alisar(s4, pintou):
+    """Lataria lisa: tira o amassado miudo do relevo e o serrilhado das divisas, sem perder vincos nem frestas compridas."""
+    p, q, c = s4[0][::8], s4[1][::8], s4[2][::8].astype('f4')
+    arv = cKDTree(p)
+    d, i = arv.query(p, k=28, workers=-1)
+    junto = (np.einsum('nkj,nj->nk', q[i], q) > 0.3).astype('f4')
+    junto[:, 0] = 1
+    m = pintou[::8].astype('f4')
+    # ilhas pequenas de um lado ou do outro sao sujeira da textura
+    largo = media(m, i, junto) > 0.5
+    li = np.repeat(np.arange(len(p)), i.shape[1])
+    lig = (d < 0.016) & (junto > 0) & (largo[i] == largo[:, None])
+    k, l = connected_components(coo_matrix((np.ones(lig.sum()), (li[lig.ravel()], i[lig])), (len(p),) * 2), directed=False)
+    largo ^= np.bincount(l, minlength=k)[l] < 320
+    miolo = media(largo.astype('f4'), i, junto)
+    # bem dentro da pintura ou bem fora dela nao ha duvida; so a divisa usa a textura original
+    campo = np.where(miolo > 0.93, 1, np.where(miolo < 0.07, 0, -1)).astype('f4')
+    # relevo: alisa em pontos mais espacados, para alcancar uns 10 cm, e so entre vizinhos quase paralelos
+    pg, ng = p[::6], q[::6]
+    ag = cKDTree(pg)
+    _, ig_ = ag.query(pg, k=28, workers=-1)
+    for _ in range(7):
+        ng = media(ng, ig_, np.maximum(np.einsum('nkj,nj->nk', ng[ig_], ng) - 0.95, 0) + 1e-5)
+        ng /= np.linalg.norm(ng, axis=1, keepdims=True) + 1e-9
+    for _ in range(3):  # sem o chuvisco de pontos soltos
+        q = media(q, i, np.maximum(np.einsum('nkj,nj->nk', q[i], q) - 0.2, 0) + 1e-3)
+        q /= np.linalg.norm(q, axis=1, keepdims=True) + 1e-9
+    dg, jg = ag.query(p, k=14, workers=-1)
+    n = media(ng, jg, np.exp(-((dg / 0.02) ** 2)) * np.maximum(np.einsum('nkj,nj->nk', ng[jg], q) - 0.6, 0) + 1e-6)
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+    # so onde a chapa e mesmo lisa: perto de vinco e de fresta fica o relevo original
+    desvio = np.degrees(np.arccos((n * q).sum(1).clip(-1, 1)))
+    liso = media((desvio < np.where((m < 0.5) & (c.max(1) < 60), 28, 11)).astype('f4'), i, junto)
+    liso = media((liso > 0.96).astype('f4'), i, junto)
+    cor = media(c, i, junto * (m[i] < 0.5) + 1e-6)
+    return arv, q, campo, n, cor, liso, m
+
+
 def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
     F0 = F[sel]
     us, inv = np.unique(w[F0], return_inverse=True)
@@ -398,6 +444,11 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
     s4 = amostrar(P, N, U, F0, T, dens)
     arv = cKDTree(s4[0])
+    if ehcorpo and nome in TINTA:
+        H, tol, sm, bm = TINTA[nome]
+        h, s, M = tinta(s4[2])
+        pintou = (np.abs((h - H + 180) % 360 - 180) < tol) & (s > sm) & (M > bm)
+        liso = alisar(s4, pintou)
     res = []
     # cor por vertice: a simplificacao respeita as divisas de cor
     _, ii = arv.query(p, k=4, workers=-1)
@@ -425,6 +476,15 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
         pp = p[uu]
         fn = np.cross(pp[g[:, 1]] - pp[g[:, 0]], pp[g[:, 2]] - pp[g[:, 0]])
         nn = n[uu]
+        if ehcorpo and nome in TINTA:
+            # a normal de cada ponto tambem vem da lataria lisa
+            dl, il = liso[0].query(pp, k=12, workers=-1)
+            s_ = media(liso[3], il, np.maximum(np.einsum('nkj,nj->nk', liso[3][il], nn) - 0.3, 0) + 1e-6)
+            s_ /= np.linalg.norm(s_, axis=1, keepdims=True) + 1e-9
+            pl = media(liso[5], il, np.ones(il.shape))[:, None]
+            nn = nn * (1 - pl) + s_ * pl
+            nn = (nn / (np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9)).astype('f4')
+            nn[pp[:, 0] < 1e-5, 0] = 0
         if ehcorpo:
             if res:  # a forma de longe usa as texturas da de perto
                 vm, gi, uv = projetar(pp, g, nn, tx, True)
@@ -460,11 +520,7 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
             h, s, M = tinta(s4[2][ix].reshape(-1, 3))
             dh = np.abs((h - H + 180) % 360 - 180)
             pt = ((dh < tol) & (s > sm) & (M > bm)).reshape(ix.shape)
-            h, s, M = tinta(s4[2])
-            pintou = (np.abs((h - H + 180) % 360 - 180) < tol) & (s > sm) & (M > bm)
             mask = (pt[..., None] * peso).sum(1)[:, 0]
-            largo = pintou[arv.query(ps, k=40, workers=-1)[1]].mean(1)
-            mask = np.where(largo > 0.6, np.maximum(mask, (largo - 0.5) * 4), mask).clip(0, 1)
             lum = (s4[2][ix] * pt[..., None] * peso).sum(1) @ [0.3, 0.59, 0.11] / np.maximum(mask, 1e-3)
             md = np.median(lum[mask > 0.9])
             kk = np.where(mask > 0.02, np.clip((lum / md - 0.25) / 0.45, 0.75, 1), 1)
@@ -472,7 +528,19 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
             pn = np.where(pt[..., None], 0, peso)
             sn_ = pn.sum(1)
             cor = np.where(sn_ > 0.3, (s4[2][ix] * pn).sum(1) / np.maximum(sn_, 1e-3), -1)
-            mask = np.clip((mask - 0.3) / 0.4, 0, 1)
+            # campo suave: o jogo corta no meio dele e a divisa sai limpa em qualquer distancia
+            av, aq, campo, an, ac_, plano, cru = liso
+            dl, il = av.query(ps, k=8, workers=-1)
+            pl = np.exp(-((dl / 0.008) ** 2)) * (np.einsum('nkj,nj->nk', aq[il], ns) > 0.2) + 1e-6
+            certo = media((campo >= 0).astype('f4'), il, pl)
+            mask = (mask * 0.35 + 0.65 * media(cru, il, pl)) * (1 - certo) + media(np.maximum(campo, 0), il, pl)
+            wide = media(ac_, il, pl)
+            preto = (wide.max(1) < 70)[:, None] & (cor[:, :1] >= 0)
+            cor = np.where(preto, cor * 0.4 + wide * 0.6, cor)
+            # onde a lataria e lisa, vale a normal da forma: em 8 bits o reflexo sairia em degraus
+            tq = (media(plano, il, pl) * np.clip((mask - 0.4) / 0.2, 0, 1))[:, None]
+            hn = ns * tq + hn * (1 - tq)
+            hn /= np.linalg.norm(hn, axis=1, keepdims=True) + 1e-9
         # base tangente igual a que a placa de video calcula
         tr = gi[tt[ok]]
         e1, e2 = pv[tr[:, 1]] - pv[tr[:, 0]], pv[tr[:, 2]] - pv[tr[:, 0]]
@@ -528,9 +596,8 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
 
 
 corpo = visiveis(corpo)
-C = preparar(corpo, P, (9500, 1800), (1024, 1024), 3500000, True)
+C = preparar(corpo, P, (16000, 1800), (1024, 1024), 3500000, True)
 tras = max([r for r in rodas if r[1][2] < 0], key=lambda r: r[1][0])
-R = preparar(LF == tras[0], P, (2600, 360), (512, 128), 500000, False, tras[1].astype('f4'))
 ped = []
 tam = 0
 
@@ -563,7 +630,7 @@ def trecho(r):
         nor=por(n.tobytes()),
         uv=por(np.round(r['uv'].clip(0, 1) * 65535).astype('<u2').tobytes()),
         idx=por(r['i'].astype('<u2').tobytes()),
-        **(dict(cor=imagem(r['I'], 86), mat=imagem(r['R'], 84), rel=imagem(r['Z'], 82)) if 'I' in r else {}),
+        **(dict(cor=imagem(r['I'], 86), mat=imagem(r['R'], 84), rel=imagem(r['Z'], 92)) if 'I' in r else {}),
     )
 
 

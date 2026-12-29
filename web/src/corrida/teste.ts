@@ -535,6 +535,28 @@ function iniciar() {
   })
   mostrarMotor()
 
+  // Risco do que passa rápido pela tela: há quem prefira a imagem sempre nítida
+  let borrao = true
+  try {
+    borrao = localStorage.getItem('corrida-realista:borrao') !== '0'
+  } catch {
+    // Sem armazenamento: começa com borrão
+  }
+  const mostrarBorrao = () => {
+    el('borrao').textContent = borrao ? 'Borrão: sim' : 'Borrão: não'
+    cena.borrar(borrao)
+  }
+  el('borrao').addEventListener('click', () => {
+    borrao = !borrao
+    mostrarBorrao()
+    try {
+      localStorage.setItem('corrida-realista:borrao', borrao ? '1' : '0')
+    } catch {
+      // Vale só enquanto a página estiver aberta
+    }
+  })
+  mostrarBorrao()
+
   const mostrarImagem = () => {
     el('imagem').textContent = cena.imagemCompleta() ? 'Imagem: completa' : 'Imagem: leve'
   }

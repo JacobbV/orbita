@@ -171,9 +171,12 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         // Dentro da peça de luz vale de -1 a 1 nos dois sentidos; fora passa disso
         vec2 naPeca(vec2 c, vec2 m, float sobe) { float x = abs(vLugar.x) - c.x; return vec2(x, vLugar.y - c.y - x * sobe) / m; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-        // Visto de dentro, some o miolo do carro: sobram capô, portas e espelhos
-        if (oco > 0.5 && vLugar.z < 1.22 && abs(vLugar.x) < 0.87) discard;
-        float pintado = texture2D(roughnessMap, vRoughnessMapUv).r;
+        // Visto de dentro, some o miolo do carro: sobram portas e espelhos
+        if (oco > 0.5 && (abs(vLugar.x) < 0.87 || vLugar.z > 0.95)) discard;
+        // Campo suave cortado no meio: a divisa entre tinta e plástico fica limpa de perto e de longe
+        float campo = texture2D(roughnessMap, vRoughnessMapUv).r;
+        float borda = max(fwidth(campo) * 0.8, 0.12);
+        float pintado = smoothstep(0.5 - borda, 0.5 + borda, campo);
         vec3 original = diffuseColor.rgb;
         float fresta = texture2D(normalMap, vNormalMapUv).b;
         diffuseColor.rgb = mix(original, fresta * fresta * mix(primeira, segunda, ${conta}), pintado);
@@ -194,6 +197,8 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.2, pintado), 0.12, max(lente, atras));\nroughnessFactor = mix(roughnessFactor, 0.05, vidro);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, 0.3, pintado), 0.85, vidro);')
       .replace('#include <normal_fragment_maps>', `vec3 lisa = normal;\n${RELEVO}\nnormal = normalize(mix(normal, lisa, vidro));`)
+      // O verniz acompanha o relevo da lataria
+      .replace('#include <clearcoat_normal_fragment_maps>', '#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(nonPerturbedNormal + normal);\n#endif')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= max(pintado, vidro);\n#endif')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += claro * vec3(1.5, 1.7, 2.0) + freio * vermelho * vec3(2.2, 0.4, 0.35) + re * branco;')
   }

@@ -60,6 +60,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
 
   // Imagem completa: reflexo, clarão e cor de cinema. O celular fica com a leve
   let completa = !toque
+  let comBorrao = true
   const espelho = criarEspelho()
   const cinema = criarCinema(desenhista, cena, camera)
   const chuva = criarChuva(toque ? 700 : 4200)
@@ -155,6 +156,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     discos = lista.map(() => criarDiscos())
     estouros = lista.map(() => criarEstouro())
     seguir(modelos.length - 1)
+    cinema.borrao.esquecer()
     cena.add(...modelos.map((m) => m.carro))
   }
   function seguir(qual: number) {
@@ -527,7 +529,16 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       }
     }
     if (cabine.grupo.visible) cabine.refletir(desenhista, cena, carro, completa)
-    if (bonita) cinema.desenhar(vista === 'foto' && foto.desfoque > 0 ? amostra++ : null)
+    if (bonita) {
+      const passando = participantes.flatMap(({ carro: k }, i) => {
+        const { carro: grupo, raio, rodas } = modelos[i]!
+        const f = rodas[0]!.eixo.position
+        const t = rodas[rodas.length - 1]!.eixo.position
+        return grupo.visible ? [{ carro: grupo, u: k.u, raio, rodas: [Math.min(Math.abs(f.x), Math.abs(t.x)), Math.max(f.z, t.z), Math.min(f.z, t.z)] as [number, number, number] }] : []
+      })
+      const andou = cinema.borrao.preparar(passando, dt)
+      cinema.desenhar(vista === 'foto' && foto.desfoque > 0 ? amostra++ : null, andou && comBorrao && !semTremor && (vista === 'corrida' || vista === 'chegada'))
+    }
     else desenhista.render(cena, camera)
     marcas.enviado()
   }
@@ -549,6 +560,9 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   }
 
   return {
+    borrar(sim: boolean) {
+      comBorrao = sim
+    },
     desenhar,
     seguir,
     foto,

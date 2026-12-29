@@ -1,5 +1,6 @@
 // Acabamento de cinema, só no computador: clarão em volta das luzes fortes e cor própria de cada pista.
 import * as THREE from 'three'
+import { Borrao } from './borrao'
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
@@ -46,10 +47,12 @@ class Media extends Pass {
   }
 }
 
-export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, camera: THREE.Camera) {
+export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const tela = new THREE.Vector2()
   desenhista.getDrawingBufferSize(tela)
-  const fila = new EffectComposer(desenhista, new THREE.WebGLRenderTarget(tela.x, tela.y, { type: THREE.HalfFloatType, samples: 4 }))
+  // A profundidade fica guardada: o borrão precisa saber onde está cada ponto da imagem
+  const depthTexture = new THREE.DepthTexture(tela.x, tela.y, THREE.UnsignedIntType)
+  const fila = new EffectComposer(desenhista, new THREE.WebGLRenderTarget(tela.x, tela.y, { type: THREE.HalfFloatType, samples: 4, depthTexture }))
   const clarao = new UnrealBloomPass(tela.clone().multiplyScalar(0.5), 0.3, 0.5, 1)
   const filme = new ShaderPass({
     uniforms: {
@@ -78,10 +81,13 @@ export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, 
   fila.addPass(new RenderPass(cena, camera))
   const media = new Media()
   fila.addPass(media)
+  const borrao = new Borrao(camera)
+  fila.addPass(borrao)
   fila.addPass(clarao)
   fila.addPass(new OutputPass())
   fila.addPass(filme)
   return {
+    borrao,
     usar(f: Filme) {
       ;[clarao.strength, clarao.radius, clarao.threshold] = f.clarao
       const u = filme.uniforms as Record<string, THREE.IUniform>
@@ -95,7 +101,8 @@ export function criarCinema(desenhista: THREE.WebGLRenderer, cena: THREE.Scene, 
       fila.setSize(l, a)
     },
     /** `amostra`: 0 começa uma foto nova; `null` é o jogo normal, sem somar. */
-    desenhar(amostra: number | null = null) {
+    desenhar(amostra: number | null = null, borrar = false) {
+      borrao.enabled = borrar
       media.enabled = amostra !== null
       if (!amostra) media.quantas = 0
       filme.uniforms['relogio']!.value = (performance.now() / 40) % 997
