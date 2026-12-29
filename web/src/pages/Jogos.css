@@ -549,6 +549,17 @@
   text-align: center;
 }
 
+.mj-titulo .jogos-nivel {
+  margin-left: 0.8em;
+}
+
+@media (max-width: 480px) {
+  .mj-titulo .jogos-nivel {
+    display: block;
+    margin-left: 0;
+  }
+}
+
 .mj-aviso {
   padding: 12px var(--margem) 0;
 }

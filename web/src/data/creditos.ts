@@ -163,6 +163,13 @@ export const ARTE: Credito[] = [
     licenca: 'Arte original do projeto',
     uso: 'Tochas, chefão, monstros, esgoto e escada do Caça-bugs; console e infecção do Impostor; bola e bandeirinha do Futebol; luminária da escola',
   },
+  {
+    nome: 'Corrida Orbital (carros, pistas e cenários)',
+    autor: 'QYUDEV., desenhados por código',
+    link: 'https://jacobbv.github.io',
+    licenca: 'Arte original do projeto',
+    uso: 'Corrida Orbital e seu card na sala de jogos',
+  },
 ]
 
 // Imagens geradas com ferramentas de IA. Não são arte original do projeto:

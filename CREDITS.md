@@ -44,6 +44,7 @@ Hospedadas no próprio site (pacotes Fontsource), sem CDN.
 | Folhas `web/public/sprites/cacabugs/tocha.png` (6 quadros), `chefe.png` (chefão olho roxo, 8 quadros) e `esgoto.png` (2 quadros) | QYUDEV., desenhadas à mão no Pixelwright; brilho das tochas e olhos piscando feitos por código | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Caça-bugs |
 | Monstros de cada cenário do Caça-bugs em `web/src/lib/pixelArt/cenas/monstrosCacaBugs.ts` (golem, medusa, yeti, fantasma e planta carnívora; 24×24, 2 quadros) | QYUDEV., desenhados à mão no Pixelwright; animação e troca por cenário feitas por código | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Caça-bugs |
 | `web/public/sprites/cacabugs/escada.png` e cards `web/public/sprites/jogos/` de Caça-bugs, Caça-palavras, Futebol, Impostor, Memória e Xadrez | QYUDEV., desenhados por código ou capturados das telas desenhadas por código | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Caça-bugs e cards da sala de jogos |
+| Carros, pistas, cenários, planetas, placas e moedas da Corrida Orbital (`web/src/lib/pixelArt/cenas/corrida.ts`) e o card `web/public/sprites/jogos/corrida.webp` | QYUDEV., desenhados por código | Arte original do projeto, todos os direitos reservados (LICENCA-ARTE.md) | Corrida Orbital, em /jogos |
 
 ## Imagens geradas com IA
 
