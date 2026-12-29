@@ -343,9 +343,9 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         #ifdef USE_CLEARCOAT
           if (temEmVolta > 0.5) {
             vec3 paraOnde = inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix);
-            clearcoatRadiance = min(textureLod(emVolta, paraOnde, 0.7).rgb, vec3(12.0)) * forcaEmVolta;
+            clearcoatRadiance = min(textureLod(emVolta, paraOnde, 0.7).rgb, vec3(5.0)) * forcaEmVolta;
             paraOnde = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
-            radiance = min(textureLod(emVolta, paraOnde, 0.7 + 7.0 * sqrt(material.roughness)).rgb, vec3(12.0)) * forcaEmVolta;
+            radiance = min(textureLod(emVolta, paraOnde, 0.7 + 7.0 * sqrt(material.roughness)).rgb, vec3(5.0)) * forcaEmVolta;
           }
         #endif`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += claro * vec3(1.5, 1.7, 2.0) + freio * vermelho * vec3(2.2, 0.4, 0.35) + re * branco;')

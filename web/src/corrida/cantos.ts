@@ -20,7 +20,16 @@ export class Cantos extends Pass {
     fragmentShader: `
       uniform sampler2D fundo; uniform vec2 perto; uniform vec4 abre; varying vec2 vUv;
       ${LONGE}
-      vec3 lugar(vec2 u){ float d = longeDe(texture2D(fundo, u).x); return vec3(((u * 2.0 - 1.0) * abre.xy + abre.zw) * d, -d); }
+      // Sempre no centro de um ponto da imagem cheia: na emenda entre dois, a conta oscila e risca a tela
+      vec3 lugar(vec2 u){
+        vec2 t = vec2(textureSize(fundo, 0));
+        vec2 i = clamp(floor(u * t + 0.01), vec2(0.0), t - 1.0);
+        u = (i + 0.5) / t;
+        float d = longeDe(texelFetch(fundo, ivec2(i), 0).x);
+        return vec3(((u * 2.0 - 1.0) * abre.xy + abre.zw) * d, -d);
+      }
+      // Na beira da tela um dos vizinhos é o próprio ponto: fica o outro
+      vec3 melhor(vec3 a, vec3 b){ return dot(b, b) < 1e-9 || (dot(a, a) > 1e-9 && abs(a.z) < abs(b.z)) ? a : b; }
       void main(){
         vec3 p = lugar(vUv);
         if (-p.z > 90.0) { gl_FragColor = vec4(1.0, -p.z, 0.0, 1.0); return; }
@@ -28,7 +37,7 @@ export class Cantos extends Pass {
         // A normal sai dos vizinhos mais próximos em profundidade, para não errar nas quinas
         vec3 e = p - lugar(vUv - vec2(px.x, 0.0)), d = lugar(vUv + vec2(px.x, 0.0)) - p;
         vec3 b = p - lugar(vUv - vec2(0.0, px.y)), c = lugar(vUv + vec2(0.0, px.y)) - p;
-        vec3 n = normalize(cross(abs(e.z) < abs(d.z) ? e : d, abs(b.z) < abs(c.z) ? b : c));
+        vec3 n = normalize(cross(melhor(e, d), melhor(b, c)));
         float raio = 0.75;
         // Quanto o raio ocupa na tela
         vec2 passo = min(raio / (-p.z * 2.0 * abre.xy), vec2(0.16));
@@ -38,7 +47,10 @@ export class Cantos extends Pass {
         for (int i = 0; i < 12; i++) {
           float f = (float(i) + 0.5) / 12.0;
           float a = float(i) * 2.3999632 + gira;
-          vec3 v = lugar(vUv + vec2(cos(a), sin(a)) * passo * (0.08 + 0.92 * f)) - p;
+          vec2 u = vUv + vec2(cos(a), sin(a)) * passo * (0.08 + 0.92 * f);
+          // Fora da tela não se sabe o que há: não conta
+          if (u != clamp(u, 0.0, 1.0)) continue;
+          vec3 v = lugar(u) - p;
           float l = dot(v, v);
           soma += max(0.0, dot(v, n) - 0.012 - 0.0022 * -p.z) / (l + 0.02) * sqrt(l) * smoothstep(raio * raio, 0.0, l);
         }
