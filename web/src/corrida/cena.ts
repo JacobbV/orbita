@@ -276,20 +276,20 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   }
 
   /** Desenha os carros na ordem das cores; a câmera segue o último, que é o do jogador. */
-  function desenhar(participantes: Participante[], dt: number, vista: Vista, comLinha: boolean) {
+  function desenhar(participantes: Participante[], dt: number, vista: Vista, comLinha: boolean, sozinho = false) {
     participantes.forEach((p, i) => {
       const { carro: c, comandos } = p
       const { carro, carroceria, rodas, raio, lanterna, luzDeRe, farois, detalhar } = modelos[i]!
       posicionarCarro(c, carro)
-      // No menu, os adversários saem da frente da câmera
-      carro.visible = vista !== 'menu'
+      // No menu e na classificação, só aparece o carro do jogador
+      carro.visible = i === participantes.length - 1 || (vista !== 'menu' && !sozinho)
       detalhar(camera.position.distanceTo(carro.position) < (toque ? 12 : 22))
       // A carroceria mergulha na freada, inclina na curva e balança no chão ruim
       const s = suspensoes[i]!
       s.avancar(c, pisoEm(p.lado), p.impacto, dt)
       carroceria.rotation.set(s.bico, 0, s.lado)
       carroceria.position.y = s.altura
-      if (dt > 0 && vista !== 'menu') deixarRastro(p, i, dt)
+      if (dt > 0 && vista !== 'menu' && carro.visible) deixarRastro(p, i, dt)
       for (const r of rodas) {
         r.roda.rotation.x += (c.u * dt) / raio
         if (r.frente) r.eixo.rotation.y = -comandos.volante * anguloMaximo(c.u)

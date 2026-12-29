@@ -16,12 +16,20 @@
 - Freio de mão com velocidade solta a traseira (`solto` em `fisica.ts`): a derrapagem continua sozinha até o carro perder velocidade. Contraesterço segura um puxão curto. A direção sem freio de mão não mudou.
 
 ## Corrida
-- Seis carros, 3 voltas, contagem de 3 segundos. O jogador larga em último.
+- Seis carros, 3 voltas, contagem de 3 segundos. Na corrida rápida, o jogador larga em último.
 - Os adversários usam a mesma física do jogador e disputam o primeiro lugar: escolhem um lado para ultrapassar, fecham a porta na reta e às vezes dão um toque em quem está ao lado, com espera entre um toque e outro.
 - Batida por impulso, com o peso dos carros e a distância até o centro: na lateral traseira o outro perde a traseira e roda; no meio, só empurra. O jogador balança, mas consegue segurar.
 - Cada adversário reage à largada no seu tempo, segue pela sua fila no começo e erra uma ou outra freada.
 - Batida forte tira a aderência dos dois carros por até 0,6 s: dá para jogar o outro para fora, e ser jogado.
 - Níveis Fácil, Médio e Difícil: `NIVEIS` em `corrida.ts`. Cada piloto tem ritmo e agressividade próprios. Valores são palpite, ajustar depois de jogar.
+
+## Corrida de verdade (combo 4)
+- Três provas no menu: Corrida rápida (padrão), Com classificação e Campeonato.
+- Vácuo: a até 32 m de quem vai à frente, na mesma faixa e acima de 80 km/h, o ar segura até metade e o carro embala mais (máxima até 14 km/h maior). Vale para os adversários. O painel avisa e o vento muda de som.
+- Pneu: gasta pouco rodando, mais em curva forte e muito derrapando ou no freio de mão. No fim da vida perde 14% da aderência (`pneuGasto` em `fisica.ts`). Não há troca de pneu. Com pneu novo e sem vácuo, a direção é a aprovada em 28/12.
+- Classificação: uma volta sozinho, com 300 m para embalar. Os adversários fazem a volta deles ao mesmo tempo, sem aparecer, e a ordem dos tempos vira a largada.
+- Campeonato: as cinco pistas na ordem de `circuitos.ts`, com 25, 18, 15, 12, 10 e 8 pontos. Fica guardado no aparelho entre uma etapa e outra (`campeonato.ts`). O nível não muda depois da primeira etapa.
+- Todos os valores são palpite, ajustar depois de jogar.
 
 ## Telas
 - Menu "GP Órbita" (nome ainda é sugestão), pausa (P, Esc ou botão; sozinha ao sair da aba) e chegada com classificação, voltas e dica.
@@ -50,4 +58,4 @@
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente e Roda.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Próximo combo: pistas novas, com texturas de perto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.

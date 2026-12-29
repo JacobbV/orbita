@@ -1,5 +1,5 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
-import { ASFALTO, GRAMA, INERCIA, MASSA, novoCarro, simular, type Carro, type Comandos } from './fisica'
+import { ASFALTO, GRAMA, INERCIA, MASSA, novoCarro, pneuGasto, simular, type Carro, type Comandos } from './fisica'
 import { encostarNaMureta, LARGURA, MURETA, type Pista } from './pista'
 
 export const VOLTAS = 3
@@ -24,6 +24,8 @@ export interface Participante {
   piloto: Piloto | null
   /** Lado em que largou. */
   largou: number
+  /** Classificação: momento em que abriu a volta. */
+  abriu: number | null
 }
 
 interface Piloto {
@@ -78,10 +80,25 @@ export function velocidadeSegura(pista: Pista, s: number, habilidade: number) {
   return limite * (0.93 + 0.07 * habilidade)
 }
 
-export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () => number = Math.random) {
-  const montar = (lugar: number, nome: string, piloto: Piloto | null): Participante => {
-    const lado = lugar % 2 ? 2.8 : -2.8
-    const antes = 5 + lugar * 8
+/** Nomes de todos, na ordem dos participantes. */
+export const NOMES = [...PILOTOS.map((p) => p.nome), 'Você']
+/** Metros antes da linha em que a classificação começa: dá para abrir a volta já embalado. */
+const EMBALO = 300
+
+/**
+ * `grade`: nomes na ordem da largada; sem ela, o jogador larga em último.
+ * Na classificação, cada um dá uma volta sozinho: ninguém vê nem encosta em ninguém.
+ */
+export function criarCorrida(
+  pista: Pista,
+  nivel: Nivel = 'medio',
+  sortear: () => number = Math.random,
+  { grade = NOMES, classificando = false }: { grade?: string[] | undefined; classificando?: boolean } = {},
+) {
+  const montar = (nome: string, piloto: Piloto | null): Participante => {
+    const lugar = grade.indexOf(nome)
+    const lado = classificando ? 0 : lugar % 2 ? 2.8 : -2.8
+    const antes = classificando ? EMBALO : 5 + lugar * 8
     const p = pista.ponto(LARGADA - antes, lado)
     return {
       nome,
@@ -95,12 +112,12 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
       abalo: 0,
       impacto: 0,
       largou: lado,
+      abriu: null,
     }
   }
-  // O jogador larga em último e precisa ultrapassar
   const participantes = [
-    ...PILOTOS.map((p, i) =>
-      montar(i, p.nome, {
+    ...PILOTOS.map((p) =>
+      montar(p.nome, {
         habilidade: NIVEIS[nivel].habilidade + p.ritmo,
         agressividade: Math.min(1, NIVEIS[nivel].agressividade * p.raiva),
         fase: sortear() * 6.28,
@@ -109,12 +126,12 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
         toque: 0,
         folego: 0,
         parado: 0,
-        reacao: 0.05 + 0.4 * sortear(),
+        reacao: classificando ? 0 : 0.05 + 0.4 * sortear(),
         erro: 0,
         naReta: false,
       }),
     ),
-    montar(PILOTOS.length, 'Você', null),
+    montar('Você', null),
   ]
   const jogador = participantes[participantes.length - 1]!
   const estado = { contagem: CONTAGEM, tempo: 0 }
@@ -134,7 +151,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     // Na largada cada um segue pela sua fila e vai buscar a linha boa aos poucos
     const juntou = limitar((estado.tempo - 2) / (3 + 4 * m.reacao), 0, 1)
     let faixa = p.largou + (linhaIdeal(pista, s) + m.faixa * 1.6 - p.largou) * juntou
-    let limite = velocidadeSegura(pista, s, habilidade) * (1 + m.erro)
+    let limite = velocidadeSegura(pista, s, habilidade * Math.sqrt(pneuGasto(c))) * (1 + m.erro)
 
     m.folego = Math.max(0, m.folego - dt)
     m.toque = Math.max(0, m.toque - dt)
@@ -142,7 +159,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     let atras: Participante | null = null
     let aoLado: Participante | null = null
     for (const o of participantes) {
-      if (o === p) continue
+      if (o === p || classificando) continue
       const d = aFrente(p, o)
       if (Math.abs(d) < 4.4) {
         if (Math.abs(o.lado - p.lado) < 4.2) aoLado = o
@@ -192,6 +209,18 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     }
   }
 
+  /** Força do vácuo: na mesma faixa e perto de quem vai à frente, os dois rápidos. */
+  function vacuoDe(p: Participante) {
+    let maior = 0
+    for (const o of participantes) {
+      const d = aFrente(p, o)
+      if (o === p || d < 3 || d > 32 || p.carro.u < 22 || o.carro.u < 22) continue
+      const alinhado = limitar(1 - (Math.abs(o.lado - p.lado) - 0.9) / 1.3, 0, 1)
+      maior = Math.max(maior, alinhado * limitar((32 - d) / 20, 0, 1))
+    }
+    return maior
+  }
+
   function andar(p: Participante, dt: number) {
     const chao = Math.abs(p.lado) > LARGURA / 2 + 0.9 ? GRAMA : ASFALTO
     simular(p.carro, p.comandos, p.abalo > 0 ? Math.min(chao, ABALADO) : chao, dt)
@@ -206,8 +235,9 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     p.andou += ((onde.s - p.s + pista.volta * 1.5) % pista.volta) - pista.volta / 2
     p.s = onde.s
     p.lado = onde.lado
-    if (p.chegada === null && p.andou >= pista.volta * VOLTAS) {
-      p.chegada = estado.tempo
+    if (p.abriu === null && p.andou >= 0) p.abriu = estado.tempo
+    if (p.chegada === null && p.andou >= pista.volta * (classificando ? 1 : VOLTAS)) {
+      p.chegada = classificando ? estado.tempo - p.abriu! : estado.tempo
       // Depois da chegada, o computador leva o carro do jogador com calma
       p.piloto ??= { habilidade: 0.7, agressividade: 0, fase: 0, faixa: 0, lado: 0, toque: 0, folego: 0, parado: 0, reacao: 0, erro: 0, naReta: false }
     }
@@ -216,7 +246,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     p.piloto.parado = Math.abs(p.carro.u) < 2 ? p.piloto.parado + dt : 0
     if (p.piloto.parado > 3) {
       const q = pista.ponto(p.s)
-      p.carro = novoCarro(q.x, q.z, q.direcao)
+      p.carro = { ...novoCarro(q.x, q.z, q.direcao), desgaste: p.carro.desgaste }
       p.lado = 0
       p.piloto.parado = 0
     }
@@ -231,7 +261,9 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     if (!jogador.piloto) jogador.comandos = comandos
     for (const p of participantes) p.impacto = 0
     for (const p of participantes) if (p.piloto) pilotar(p, dt)
+    if (!classificando) for (const p of participantes) p.carro.vacuo += (vacuoDe(p) - p.carro.vacuo) * Math.min(1, dt * 2.5)
     for (const p of participantes) andar(p, dt)
+    if (classificando) return
     for (let i = 0; i < participantes.length; i++)
       for (let j = i + 1; j < participantes.length; j++) {
         const a = participantes[i]!
@@ -254,7 +286,13 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
         : b.andou - a.andou,
     )
 
-  return { participantes, jogador, estado, avancar, classificacao }
+  /** Depois da chegada do jogador, corre de uma vez o que falta para todos terem tempo. */
+  function terminar() {
+    const limite = estado.tempo + 240
+    while (participantes.some((p) => p.chegada === null) && estado.tempo < limite) avancar(SOLTO, 1 / 60)
+  }
+
+  return { participantes, jogador, estado, classificando, avancar, terminar, classificacao }
 }
 
 const ABALADO = 0.95

@@ -21,6 +21,10 @@ export interface Carro {
   derrapando: boolean
   /** Traseira solta (0 a 1): sobe no freio de mão ou numa batida, e o carro só firma quando para de escorregar. */
   solto: number
+  /** Quanto os pneus já gastaram (0 a 1). Escorregar gasta muito mais que rodar. */
+  desgaste: number
+  /** Ar mais fino atrás de outro carro (0 a 1): segura menos e deixa embalar. */
+  vacuo: number
 }
 
 export interface Comandos {
@@ -52,7 +56,7 @@ const RPM_MIN = 900
 const RPM_MAX = 7500
 
 export function novoCarro(x = 0, z = 0, direcao = 0): Carro {
-  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0 }
+  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, vacuo: 0 }
 }
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -74,6 +78,9 @@ export function anguloMaximo(velocidade: number) {
   const u = Math.max(Math.abs(velocidade), 1)
   return Math.min(0.55, (ENTRE_EIXOS * aderenciaNaCurva(ASFALTO, u) * G) / (u * u) + 0.012)
 }
+
+/** Pneu no fim perde até 14% da aderência. O volante alivia junto: o carro vira menos, mas não escapa. */
+export const pneuGasto = (c: Carro) => 1 - 0.14 * c.desgaste
 
 /** Força lateral do pneu (fração da aderência) para um ângulo de escorregamento. */
 const pneu = (angulo: number) => -Math.sin(1.4 * Math.atan(9 * angulo))
@@ -113,16 +120,19 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const transferencia = limitar((freio * 0.12 - motor * 0.03) * peso, -0.1 * peso, 0.15 * peso)
   const cargaFrente = (peso * EIXO_TRAS) / ENTRE_EIXOS + transferencia
   const cargaTras = peso - cargaFrente
-  const maxFrente = aderencia * cargaFrente
-  const maxTras = aderencia * cargaTras
+  const gasto = pneuGasto(c)
+  const maxFrente = aderencia * cargaFrente * gasto
+  const maxTras = aderencia * cargaTras * gasto
 
   const forcaDaMarcha = re ? RE_FORCA : 14_000 - (c.marcha - 1) * 1700
   let tracao = 0
-  if (motor > 0 && c.troca === 0 && Math.abs(c.u) < topo) {
+  if (motor > 0 && c.troca === 0 && Math.abs(c.u) < topo + (c.marcha === MARCHAS.length ? 4 * c.vacuo : 0)) {
     // Controle de tração: o motor não passa do que o pneu consegue empurrar
     tracao = Math.min(forcaDaMarcha, POTENCIA / Math.max(Math.abs(c.u), 8), maxTras * 1.25) * motor
     // Virando rápido, o motor alivia sozinho para o carro não abrir a curva
     tracao *= 1 - 0.75 * Math.abs(limitar(k.volante, -1, 1)) * limitar((Math.abs(c.u) - 14) / 12, 0, 1)
+    // No vácuo sobra motor
+    tracao *= 1 + 0.12 * c.vacuo
     if (re) tracao = -tracao
   }
   const sentido = c.u > 0.05 ? 1 : c.u < -0.05 ? -1 : 0
@@ -132,7 +142,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   if (k.freioDeMao) freioTras = -sentido * maxTras * 0.85
   freioTras = limitar(freioTras, -maxTras, maxTras)
 
-  let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u)
+  let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u) * gasto
   // Contraesterço: escorregando, as rodas podem apontar para onde o carro está indo
   const deriva = Math.atan2(c.v, Math.max(Math.abs(c.u), 3))
   if (delta * deriva > 0) delta += -k.volante * solta * Math.min(0.5, Math.abs(deriva))
@@ -149,7 +159,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
     garra(ARRASTANDO.tras) * pneu(escTras) * maxTras * (k.freioDeMao ? 0.4 : 1.15 * sobra(tracao + freioTras, maxTras))
   c.derrapando = Math.abs(c.u) > 8 && Math.abs(escTras) > 0.14
 
-  const resistencia = -sentido * (ROLAGEM + ARRASTO * c.u * c.u + (aderencia < ASFALTO ? 300 + 35 * Math.abs(c.u) : 0))
+  const resistencia = -sentido * (ROLAGEM + ARRASTO * (1 - 0.5 * c.vacuo) * c.u * c.u + (aderencia < ASFALTO ? 300 + 35 * Math.abs(c.u) : 0))
   const forcaX = tracao + freioFrente + freioTras + resistencia - latFrente * Math.sin(delta)
   const forcaY = latFrente * Math.cos(delta) + latTras
   const torque = EIXO_FRENTE * latFrente * Math.cos(delta) - EIXO_TRAS * latTras
@@ -167,7 +177,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   c.v *= mistura < 1 ? 0.85 + 0.15 * mistura : 1
   // Controle de estabilidade: fora do freio de mão, o carro segue o volante sem rodar
   if (!k.freioDeMao) {
-    const limite = (aderenciaNaCurva(aderencia, c.u) * G) / Math.max(Math.abs(c.u), 1)
+    const limite = (aderenciaNaCurva(aderencia, c.u) * gasto * G) / Math.max(Math.abs(c.u), 1)
     c.giro += (limitar(giroSimples, -limite, limite) - c.giro) * Math.min(1, 6 * dt * (1 - solta))
     c.v *= Math.exp(-4 * dt * (1 - solta))
   }
@@ -175,6 +185,11 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const atravessado = c.solto > 0 && Math.abs(c.v) > 1.5
   if (motor === 0 && !atravessado && uAntes * c.u <= 0) c.u = 0
   if (motor === 0 && !atravessado && Math.abs(c.u) < 0.08) c.u = 0
+
+  // Rodar gasta pouco, curva forte gasta mais e escorregar gasta de verdade
+  const deLado = Math.abs(c.v) > 1.5 && Math.hypot(c.u, c.v) > 5 ? Math.min(1, Math.abs(c.v) / 6) : 0
+  const travado = k.freioDeMao && Math.abs(c.u) > 5 ? 1 : 0
+  c.desgaste = Math.min(1, c.desgaste + (Math.abs(c.u) * (0.000016 + 0.0000028 * Math.abs(c.u * c.giro)) + 0.05 * Math.max(deLado, travado)) * dt)
 
   c.direcao += c.giro * dt
   const sen = Math.sin(c.direcao)

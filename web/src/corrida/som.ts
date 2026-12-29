@@ -31,6 +31,8 @@ export interface Ouvido {
   naGrama: boolean
   chovendo: boolean
   raspando: boolean
+  /** Força do vácuo (0 a 1). */
+  vacuo: number
   /** O adversário mais perto de cada modelo. */
   outros: Outro[]
 }
@@ -258,7 +260,7 @@ export function criarSom(ctx: BaseAudioContext) {
       forcaAntes = k.forca
       trocavaAntes = k.trocando
       vento.filtro.frequency.setTargetAtTime(350 + rapido * 900, t, 0.1)
-      vento.volume.gain.setTargetAtTime(rapido ** 2 * 0.3, t, 0.1)
+      vento.volume.gain.setTargetAtTime(rapido ** 2 * (0.3 + 0.35 * k.vacuo), t, 0.1)
       const canto = k.naGrama ? 0 : k.derrapando ? 1.6 : k.freando && Math.abs(k.u) > 14 ? 0.45 : 0
       pneu.filtro.frequency.setTargetAtTime(820 + rapido * 320, t, 0.08)
       pneu.volume.gain.setTargetAtTime(canto, t, 0.06)

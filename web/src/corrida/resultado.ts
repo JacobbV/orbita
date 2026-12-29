@@ -32,7 +32,8 @@ export function curvaEm(s: number, comecos: number[], volta: number) {
 }
 
 /** `saidas`: em que curvas o carro saiu do asfalto, na ordem. */
-export function dica(saidas: number[], lugar: number, voltas: number[]) {
+export function dica(saidas: number[], lugar: number, voltas: number[], desgaste = 0) {
+  if (desgaste > 0.7) return 'seus pneus acabaram antes da hora. Escorregue menos e use pouco o freio de mão.'
   if (saidas.length > 0) {
     const vezes = new Map<number, number>()
     for (const c of saidas) vezes.set(c, (vezes.get(c) ?? 0) + 1)
@@ -63,6 +64,23 @@ export function lerRecordes(pista: string): Recordes {
   return (memoria[pista] ??= { volta: null, corridas: [] })
 }
 
+/** Melhor volta feita na classificação. Diz se foi recorde. */
+export function guardarVolta(pista: string, volta: number) {
+  const antes = lerRecordes(pista)
+  if (antes.volta !== null && volta >= antes.volta) return false
+  gravar(pista, { ...antes, volta })
+  return true
+}
+
+function gravar(pista: string, r: Recordes) {
+  memoria[pista] = r
+  try {
+    localStorage.setItem(chave(pista), JSON.stringify(r))
+  } catch {
+    // Sem armazenamento: fica na memória
+  }
+}
+
 /** Guarda a corrida entre as cinco melhores e diz se houve recorde. */
 export function guardar(pista: string, corrida: Corrida, melhorVolta: number) {
   const antes = lerRecordes(pista)
@@ -70,14 +88,9 @@ export function guardar(pista: string, corrida: Corrida, melhorVolta: number) {
     volta: antes.volta === null || melhorVolta < antes.volta,
     pontos: corrida.pontos > (antes.corridas[0]?.pontos ?? 0),
   }
-  memoria[pista] = {
+  gravar(pista, {
     volta: recorde.volta ? melhorVolta : antes.volta,
     corridas: [...antes.corridas, corrida].sort((a, b) => b.pontos - a.pontos || a.tempo - b.tempo).slice(0, 5),
-  }
-  try {
-    localStorage.setItem(chave(pista), JSON.stringify(memoria[pista]))
-  } catch {
-    // Sem armazenamento: fica na memória
-  }
+  })
   return recorde
 }

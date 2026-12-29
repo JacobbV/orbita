@@ -1,13 +1,14 @@
 // Página de teste da corrida: controles, painel e laço do jogo.
+import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabela } from './campeonato'
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { CAMERAS, criarCena } from './cena'
 import { comecosDeCurva } from './cenario'
 import { CIRCUITOS } from './circuitos'
-import { criarCorrida, LARGADA, NIVEIS, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
+import { criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import type { Comandos } from './fisica'
 import { LARGURA, MURETA } from './pista'
-import { AJUDAS, curvaEm, dica, guardar, lerRecordes, pontuar, type Ajuda } from './resultado'
+import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
 import { criarSom, type Outro, type Som } from './som'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -35,12 +36,19 @@ const DELES: { estilo: NomeDoEstilo; pintura: Pintura }[] = [
   { estilo: 'hatch', pintura: { cor: 0xd9dbe0, cor2: 0xb5160f, desenho: 0 } },
   { estilo: 'gt', pintura: { cor: 0x9c0f16, cor2: 0xe8e8e8, desenho: 0 } },
 ]
+const MODOS = [
+  { nome: 'Corrida rápida', texto: 'Três voltas, largando em último.' },
+  { nome: 'Com classificação', texto: 'Uma volta sozinho na pista. O seu tempo define a largada.' },
+  { nome: 'Campeonato', texto: 'Uma corrida em cada pista, com classificação. Ganha quem somar mais pontos.' },
+] as const
+const CAMPEONATO = 2
+
 const hexa = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
-  const escolha = { pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0 }
+  const escolha = { modo: 0, pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0 }
   const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
@@ -50,6 +58,10 @@ function iniciar() {
   let circuito = CIRCUITOS[0]!
   let curvas: number[] = []
   let corrida = criarCorrida(circuito.pista)
+  /** Ordem da largada que saiu da classificação. */
+  let grade: string[] | undefined
+  /** O que a tela de chegada mostra. */
+  let parte: 'grade' | 'corrida' | 'campeonato' = 'corrida'
   const cena = criarCena(el<HTMLCanvasElement>('pista'), toque)
   window.addEventListener('resize', cena.redimensionar)
 
@@ -70,7 +82,7 @@ function iniciar() {
 
   function recomecar() {
     diario = novoDiario()
-    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!)
+    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: escolha.modo > 0 && !grade && tela !== 'menu' })
     volante = 0
     voltas.recomecar()
     cena.recomecar()
@@ -107,43 +119,126 @@ function iniciar() {
       }),
     )
   }
+  /** Entra na pista: na classificação, se a prova tiver, ou direto na corrida. */
   function correr() {
-    recomecar()
     abrir('corrida')
+    recomecar()
+  }
+  function comecar() {
+    grade = undefined
+    if (escolha.modo === CAMPEONATO && !emAndamento()) guardarCampeonato(novoCampeonato(niveis[escolha.nivel]!))
+    correr()
   }
   function irParaMenu() {
-    recomecar()
-    mostrarRecordes()
     abrir('menu')
+    grade = undefined
+    mostrarModo()
+  }
+
+  /** Campeonato que ainda tem etapa para correr. */
+  function emAndamento() {
+    const c = lerCampeonato()
+    return c && c.etapas.length < CIRCUITOS.length ? c : null
+  }
+  /** Ajusta o menu à prova escolhida: no campeonato, a pista e o nível já estão definidos. */
+  function mostrarModo() {
+    const noCampeonato = escolha.modo === CAMPEONATO
+    const c = noCampeonato ? emAndamento() : null
+    const feitas = c?.etapas.length ?? 0
+    if (noCampeonato) escolha.pista = feitas
+    if (c && feitas > 0) escolha.nivel = niveis.indexOf(c.nivel)
+    for (const id of ['pistaAntes', 'pistaDepois']) el<HTMLButtonElement>(id).disabled = noCampeonato
+    for (const id of ['nivelAntes', 'nivelDepois']) el<HTMLButtonElement>(id).disabled = feitas > 0
+    el('nivel').textContent = NIVEIS[niveis[escolha.nivel]!].nome
+    el('modo').textContent = MODOS[escolha.modo]!.nome
+    const eu = c && tabela(c, NOMES).findIndex((l) => l.nome === 'Você')
+    el('sobreModo').textContent = c && feitas > 0
+      ? `Etapa ${feitas + 1} de ${CIRCUITOS.length}. Você está em ${eu! + 1}º, com ${tabela(c, NOMES)[eu!]!.pontos} pontos.`
+      : MODOS[escolha.modo]!.texto
+    el('largar').textContent = !noCampeonato ? 'Correr' : feitas > 0 ? `Correr a etapa ${feitas + 1}` : 'Começar o campeonato'
+    el('zerar').hidden = feitas === 0
+    el('zerar').textContent = 'Começar outro campeonato'
+    if (circuito === CIRCUITOS[escolha.pista]) {
+      recomecar()
+      mostrarRecordes()
+    } else escolherPista()
+  }
+  /** Botão principal da tela de chegada: o próximo passo da prova. */
+  function seguir() {
+    if (parte === 'corrida' && escolha.modo === CAMPEONATO) mostrarCampeonato()
+    else if (parte === 'grade') correr()
+    else if (parte === 'campeonato') {
+      if (!emAndamento()) return irParaMenu()
+      // A tela sai da chegada antes, para a pista nova já montar a classificação
+      abrir('menu')
+      mostrarModo()
+      comecar()
+    } else comecar()
   }
   function pausar() {
     if (tela === 'corrida') abrir('pausa')
     else if (tela === 'pausa') abrir('corrida')
   }
 
-  /** Tabela da chegada: quem ainda está correndo aparece sem tempo. */
-  function mostrarClassificacao() {
+  function preencher(linhas: { nome: string; valor: string }[]) {
     el('classificacao').replaceChildren(
-      ...corrida.classificacao().map((p, i) => {
+      ...linhas.map((l, i) => {
         const tr = document.createElement('tr')
-        if (p === corrida.jogador) tr.className = 'eu'
-        for (const t of [`${i + 1}º`, p.nome, p.chegada === null ? 'correndo…' : tempo(p.chegada)]) tr.insertCell().textContent = t
+        if (l.nome === 'Você') tr.className = 'eu'
+        for (const t of [`${i + 1}º`, l.nome, l.valor]) tr.insertCell().textContent = t
         return tr
       }),
     )
   }
+  /** Tabela da chegada: quem ainda está correndo aparece sem tempo. */
+  const mostrarClassificacao = () =>
+    preencher(corrida.classificacao().map((p) => ({ nome: p.nome, valor: p.chegada === null ? 'correndo…' : tempo(p.chegada) })))
+
+  function mostrarFim(qual: typeof parte, titulo: string, botao: string) {
+    parte = qual
+    document.body.dataset['parte'] = qual
+    el('resultado').textContent = titulo
+    el('denovo').textContent = botao
+    if (tela !== 'fim') abrir('fim')
+    el('fim').scrollTop = 0
+  }
+
+  function fecharClassificacao(volta: number) {
+    corrida.terminar()
+    grade = corrida.classificacao().map((p) => p.nome)
+    el('nomeDoTempo').textContent = 'Sua volta'
+    el('seuTempo').textContent = tempo(volta)
+    el('recorde').textContent = guardarVolta(circuito.id, volta) ? 'Volta mais rápida até hoje!' : ''
+    mostrarClassificacao()
+    mostrarFim('grade', `Larga em ${grade.indexOf('Você') + 1}º`, 'Ir para a corrida')
+  }
+
+  function mostrarCampeonato() {
+    const c = lerCampeonato()!
+    const linhas = tabela(c, NOMES)
+    const eu = linhas.findIndex((l) => l.nome === 'Você') + 1
+    preencher(linhas.map((l) => ({ nome: l.nome, valor: `${l.pontos} pontos` })))
+    const proxima = CIRCUITOS[c.etapas.length]
+    if (proxima) mostrarFim('campeonato', `Etapa ${c.etapas.length} de ${CIRCUITOS.length}`, `Próxima: ${proxima.nome}`)
+    else mostrarFim('campeonato', eu === 1 ? 'Você é campeão!' : `${eu}º no campeonato`, 'Fechar o campeonato')
+  }
 
   function chegar(total: number) {
+    const campeonato = escolha.modo === CAMPEONATO ? emAndamento() : null
+    // Os pontos do campeonato dependem de todos chegarem
+    if (campeonato) corrida.terminar()
     const lugar = corrida.classificacao().indexOf(corrida.jogador) + 1
+    const { desgaste } = corrida.jogador.carro
     diario.voltas.push(total - diario.voltas.reduce((a, b) => a + b, 0))
     if (!diario.sujou) diario.limpas++
     const melhor = Math.min(...diario.voltas)
     const nivel = niveis[escolha.nivel]!
     const pontos = pontuar(lugar, nivel, diario.limpas, ajudas[escolha.ajuda]!)
     const recorde = guardar(circuito.id, { pontos, tempo: total, lugar, nivel }, melhor)
-    el('resultado').textContent = `${lugar}º lugar`
+    if (campeonato) guardarCampeonato({ ...campeonato, etapas: [...campeonato.etapas, corrida.classificacao().map((p) => p.nome)] })
+    el('nomeDoTempo').textContent = 'Seu tempo'
     el('seuTempo').textContent = tempo(total)
-    el('pontos').textContent = `${pontos} pontos`
+    el('pontos').textContent = campeonato ? `+${PONTOS_DA_ETAPA[lugar - 1]} no campeonato` : `${pontos} pontos`
     el('recorde').textContent = [recorde.pontos && 'Recorde de pontos!', recorde.volta && 'Volta mais rápida até hoje!'].filter(Boolean).join(' ')
     el('suasVoltas').replaceChildren(
       ...diario.voltas.map((v, i) => {
@@ -153,9 +248,9 @@ function iniciar() {
         return d
       }),
     )
-    el('dica').textContent = dica(diario.saidas, lugar, diario.voltas)
+    el('dica').textContent = dica(diario.saidas, lugar, diario.voltas, desgaste)
     mostrarClassificacao()
-    abrir('fim')
+    mostrarFim('corrida', `${lugar}º lugar`, campeonato ? 'Ver o campeonato' : 'Correr de novo')
   }
   // Mapa: o desenho da pista vista de cima, com os carros
   const mapa = el('mapa')
@@ -187,6 +282,7 @@ function iniciar() {
   }
 
   for (const [id, qual, total, passo] of [
+    ['modoAntes', 'modo', MODOS.length, -1], ['modoDepois', 'modo', MODOS.length, 1],
     ['pistaAntes', 'pista', CIRCUITOS.length, -1], ['pistaDepois', 'pista', CIRCUITOS.length, 1],
     ['estiloAntes', 'estilo', estilos.length, -1], ['estiloDepois', 'estilo', estilos.length, 1],
     ['corAntes', 'cor', CORES.length + 1, -1], ['corDepois', 'cor', CORES.length + 1, 1],
@@ -198,15 +294,28 @@ function iniciar() {
     el(id).addEventListener('click', () => {
       escolha[qual] = (escolha[qual] + passo + total) % total
       if (qual === 'pista') escolherPista()
+      else if (qual === 'modo') mostrarModo()
       else if (qual === 'camera') usarCamera(escolha.camera)
       else mostrarEscolha()
     })
   }
-  for (const id of ['largar', 'denovo', 'recomecar']) el(id).addEventListener('click', correr)
+  el('largar').addEventListener('click', comecar)
+  el('denovo').addEventListener('click', seguir)
+  el('recomecar').addEventListener('click', correr)
+  el('zerar').addEventListener('click', () => {
+    // Pede um segundo toque, para ninguém perder o campeonato sem querer
+    if (el('zerar').textContent !== 'Toque de novo para apagar este') {
+      el('zerar').textContent = 'Toque de novo para apagar este'
+      return
+    }
+    guardarCampeonato(null)
+    mostrarModo()
+  })
   for (const id of ['trocar', 'sair']) el(id).addEventListener('click', irParaMenu)
   for (const id of ['pausar', 'continuar']) el(id).addEventListener('click', pausar)
-  escolherPista()
   mostrarEscolha()
+  escolherPista()
+  mostrarModo()
   usarCamera(0)
 
   // Som: o navegador só deixa começar depois de um toque ou de uma tecla
@@ -275,7 +384,7 @@ function iniciar() {
     som.volume(mudo || tela === 'menu' || tela === 'pausa' ? 0 : tela === 'fim' ? 0.35 : 0.8)
     const outros = new Map<NomeDoEstilo, Outro>()
     for (const [i, p] of participantes.entries()) {
-      if (p === jogador) continue
+      if (p === jogador || corrida.classificando) continue
       const dx = p.carro.x - c.x
       const dz = p.carro.z - c.z
       const distancia = Math.hypot(dx, dz)
@@ -307,6 +416,7 @@ function iniciar() {
       raspando: Math.abs(jogador.lado) > MURETA - 0.1,
       estilo: estilos[escolha.estilo]!,
       trocando: c.troca > 0,
+      vacuo: c.vacuo,
       outros: [...outros.values()],
     })
     if (tela !== 'corrida') return
@@ -342,7 +452,8 @@ function iniciar() {
     if (tela !== 'corrida') {
       if (tecla === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         if (tela === 'pausa') pausar()
-        else correr()
+        else if (tela === 'fim') seguir()
+        else comecar()
       } else if (tela === 'pausa' && !e.repeat && (tecla === 'Escape' || tecla === 'KeyP')) pausar()
       return
     }
@@ -411,6 +522,8 @@ function iniciar() {
   })
   document.addEventListener('contextmenu', (e) => e.preventDefault())
 
+  const barra = el('pneus').querySelector('u')!
+  let noVacuo = false
   let lento = 0
   let antes = performance.now()
   let quadros = 0
@@ -447,7 +560,7 @@ function iniciar() {
     const naGrama = Math.abs(jogador.lado) > LARGURA / 2 + 0.9
     if (tela === 'corrida') {
       const eraVolta = voltas.estado.volta
-      if (jogador.chegada === null && estado.tempo > 0) voltas.avancar(jogador.s, true, dt)
+      if (jogador.chegada === null && estado.tempo > 0 && !corrida.classificando) voltas.avancar(jogador.s, true, dt)
       // Só conta como saída quem fica fora do asfalto por um instante
       const antesFora = diario.fora
       diario.fora = naGrama ? diario.fora + dt : 0
@@ -455,13 +568,13 @@ function iniciar() {
         diario.sujou = true
         diario.saidas.push(curvaEm(jogador.s, curvas, circuito.pista.volta))
       }
-      if (jogador.chegada !== null) chegar(jogador.chegada)
+      if (jogador.chegada !== null) (corrida.classificando ? fecharClassificacao : chegar)(jogador.chegada)
       else if (voltas.estado.volta > eraVolta) {
         diario.voltas.push(voltas.estado.ultima!)
         if (!diario.sujou) diario.limpas++
         diario.sujou = false
       }
-    } else if (tela === 'fim' && corrida.participantes.filter((p) => p.chegada !== null).length > chegadas) mostrarClassificacao()
+    } else if (tela === 'fim' && parte === 'corrida' && corrida.participantes.filter((p) => p.chegada !== null).length > chegadas) mostrarClassificacao()
     const v = voltas.estado
     tocar(naGrama)
 
@@ -471,21 +584,30 @@ function iniciar() {
       mostrarImagem()
       lento = 0
     }
-    cena.desenhar(corrida.participantes, tela === 'pausa' ? 0 : dt, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : 'corrida', ajuda.linha)
+    cena.desenhar(corrida.participantes, tela === 'pausa' ? 0 : dt, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : 'corrida', ajuda.linha, corrida.classificando)
 
     el('velocidade').textContent = String(Math.round(Math.abs(carro.u) * 3.6))
     el('marcha').textContent = carro.marcha < 0 ? 'Ré' : `${carro.marcha}ª`
-    el('tempo').textContent = tempo(v.tempo)
-    el('numero').textContent = `Volta ${Math.min(v.volta, VOLTAS)} de ${VOLTAS}`
+    const sozinho = corrida.classificando
+    el('tempo').textContent = tempo(sozinho ? (jogador.abriu === null ? 0 : estado.tempo - jogador.abriu) : v.tempo)
+    el('numero').textContent = !sozinho ? `Volta ${Math.min(v.volta, VOLTAS)} de ${VOLTAS}` : jogador.abriu === null ? 'Embale até a linha' : 'Volta valendo'
+    el('lugar').hidden = sozinho
+    const pneus = 1 - carro.desgaste
+    barra.style.width = `${pneus * 100}%`
+    barra.style.background = pneus > 0.6 ? '#4ade80' : pneus > 0.3 ? '#fbbf24' : '#f87171'
     const lugar = corrida.classificacao().indexOf(jogador) + 1
     el('lugar').textContent = `${lugar}º`
     corrida.participantes.forEach((p, i) => {
+      pontos[i]!.style.display = sozinho && p !== jogador ? 'none' : ''
       pontos[i]!.setAttribute('cx', String(-p.carro.x))
       pontos[i]!.setAttribute('cy', String(-p.carro.z))
     })
     el('voltas').textContent = v.ultima === null ? '' : `Última ${tempo(v.ultima)} · Melhor ${tempo(v.melhor!)}`
     el('contagem').textContent = tela !== 'corrida' ? '' : estado.contagem > 0 ? String(Math.ceil(estado.contagem)) : estado.tempo < 1 ? 'Já!' : ''
-    el('aviso').textContent = naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : ''
+    // Aparece com folga e some com folga, para o aviso não piscar
+    noVacuo = carro.vacuo > (noVacuo ? 0.2 : 0.45)
+    el('aviso').textContent = naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : noVacuo ? 'No vácuo' : ''
+    el('aviso').classList.toggle('vacuo', !naGrama && !carro.derrapando)
     roda.style.rotate = `${volante * 100}deg`
 
     quadros++

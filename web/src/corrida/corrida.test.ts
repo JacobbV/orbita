@@ -70,6 +70,55 @@ describe('corrida', () => {
   })
 })
 
+describe('vácuo, pneu e classificação', () => {
+  /** Velocidade do jogador depois de seis segundos de reta, com ou sem um rival na frente. */
+  function embalar(comRival: boolean) {
+    const c = criarCorrida(SERRA, 'medio', sorteio(7))
+    c.estado.contagem = 0
+    c.participantes.forEach((p, i) => {
+      const s = p === c.jogador ? 30 : comRival && i === 0 ? 48 : 1400 + i * 20
+      const q = SERRA.ponto(s)
+      p.carro = { ...novoCarro(q.x, q.z, q.direcao), u: 45, marcha: 5 }
+      p.s = s
+      p.lado = p.largou = 0
+    })
+    let maior = 0
+    for (let i = 0; i < 90; i++) {
+      c.avancar({ ...PARADO, acelerador: 1 }, 1 / 60)
+      maior = Math.max(maior, c.jogador.carro.vacuo)
+    }
+    return { u: c.jogador.carro.u, vacuo: maior }
+  }
+  it('atrás de um rival rápido o carro embala mais', () => {
+    const [com, sem] = [embalar(true), embalar(false)]
+    expect(sem.vacuo).toBe(0)
+    expect(com.vacuo).toBeGreaterThan(0.4)
+    expect(com.u).toBeGreaterThan(sem.u + 0.3)
+  })
+
+  it('o freio de mão gasta muito mais pneu que andar limpo', () => {
+    const gastar = (freioDeMao: boolean) => {
+      const c = { ...novoCarro(), u: 40, marcha: 5 }
+      for (let i = 0; i < 120; i++) simular(c, { ...PARADO, acelerador: 0.6, freioDeMao }, 1.15, 1 / 60)
+      return c.desgaste
+    }
+    expect(gastar(true)).toBeGreaterThan(gastar(false) * 10)
+  })
+
+  it('na classificação cada um corre sozinho, e a ordem dos tempos vira a grade', () => {
+    const q = criarCorrida(SERRA, 'medio', sorteio(7), { classificando: true })
+    q.jogador.chegada = 70
+    q.terminar()
+    const ordem = q.classificacao()
+    expect(ordem.every((p) => p.chegada! > 60 && p.chegada! < 90)).toBe(true)
+    const grade = ordem.map((p) => p.nome)
+    expect(grade[0]).toBe('Você')
+    const c = criarCorrida(SERRA, 'medio', sorteio(7), { grade })
+    expect(c.classificacao().map((p) => p.nome)).toEqual(grade)
+    expect(c.participantes.at(-1)).toBe(c.jogador)
+  })
+})
+
 describe('batida', () => {
   it('por trás, empurra o da frente e segura o de trás', () => {
     const a = novoCarro(0, 0)
