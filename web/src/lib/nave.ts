@@ -212,7 +212,7 @@ export function criarChefe(e: Estado) {
     { dx: 52, dy: 2, vida: v(14), nucleo: false },
     { dx: 0, dy: 2, vida: v(30), nucleo: true },
   ]
-  e.chefe = { z: 6, fx: 240, fy: 92, ataque: 0, recarga: 3, partes, total: partes.reduce((t, p) => t + p.vida, 0), pisca: 0 }
+  e.chefe = { z: 6, fx: 240, fy: 116, ataque: 0, recarga: 3, partes, total: partes.reduce((t, p) => t + p.vida, 0), pisca: 0 }
   avisar(e, 'NAVE LOOP', 3)
 }
 
@@ -495,7 +495,7 @@ function chefe(e: Estado, dt: number, s: Sorteio) {
   c.pisca -= dt
   c.z = Math.max(1.6, c.z - dt * 1.6)
   c.fx = 240 + Math.sin(e.t * 0.6) * 130
-  c.fy = 92 + Math.sin(e.t * 0.9) * 30
+  c.fy = 116 + Math.sin(e.t * 0.9) * 22
   c.recarga -= dt
   if (c.z >= 2.2 || c.recarga > 0) return
   const { x, y } = e.nave
