@@ -7,7 +7,7 @@ import { MEIA, trechosDeCurva } from './curvas'
 import { MURETA, type Pista } from './pista'
 import { sorteio, type Relevo } from './relevo'
 import { brita, paineis, publico, PESSOAS, relevoDe, TOTAL_DE_PAINEIS } from './texturas'
-import { SO_NA_TELA } from './sombra'
+import { SO_NA_TELA, SO_NO_REFLEXO } from './sombra'
 
 /** Junta muitas caixas coloridas em uma forma só. */
 function criarBlocos() {
@@ -296,7 +296,7 @@ export function criarAutodromo(cena: THREE.Object3D, { pista, tema }: Circuito, 
   // Brita por fora das curvas fechadas e a barreira de pneus atrás dela
   const pedrinhas = brita()
   const pedra = new THREE.MeshLambertMaterial({ map: pedrinhas, ...(rico ? { normalMap: relevoDe(pedrinhas, 3) } : {}), vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, color: noite ? 0x8a8a92 : 0xffffff })
-  const pneus: THREE.Matrix4[] = []
+  const pneus: { s: number; lado: number; matriz: THREE.Matrix4 }[] = []
   for (const c of curvas) {
     if (1 / c.pico > 95) continue
     const [de, ate] = [c.de + 8, Math.min(c.ate, c.de + 130)]
@@ -304,19 +304,40 @@ export function criarAutodromo(cena: THREE.Object3D, { pista, tema }: Circuito, 
     t.receiveShadow = true
     t.renderOrder = 1
     cena.add(t)
-    for (let s = de + 14; s < ate; s += 0.68) pneus.push(lugarEm(s, c.sentido * (MURETA + 0.55)))
+    for (let s = de + 14; s < ate; s += 0.68) pneus.push({ s, lado: c.sentido * (MURETA + 0.55), matriz: lugarEm(s, c.sentido * (MURETA + 0.55)) })
   }
-  const pilha = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.33, 0.33, 1.05, 9).translate(0, 0.5, 0), new THREE.MeshLambertMaterial(), pneus.length)
-  pneus.forEach((m, i) => {
-    pilha.setMatrixAt(i, m)
-    pilha.setColorAt(i, tom.set(Math.floor(i / 5) % 3 ? 0x1b1c1f : Math.floor(i / 15) % 2 ? 0xb3221c : 0xdedbd3))
-  })
-  pilha.castShadow = true
-  pilha.computeBoundingSphere()
-  cena.add(pilha)
+  const cores = pneus.map((_, i) => (Math.floor(i / 5) % 3 ? 0x1b1c1f : Math.floor(i / 15) % 2 ? 0xb3221c : 0xdedbd3))
+  function pilhas(forma: THREE.BufferGeometry) {
+    const m = new THREE.InstancedMesh(forma, borracha, pneus.length)
+    pneus.forEach(({ matriz }, i) => {
+      m.setMatrixAt(i, matriz)
+      m.setColorAt(i, tom.set(cores[i]!))
+    })
+    m.computeBoundingSphere()
+    cena.add(m)
+    return m
+  }
+  const borracha = new THREE.MeshLambertMaterial()
+  const simples = new THREE.CylinderGeometry(0.33, 0.33, 1.05, 9).translate(0, 0.5, 0)
+  const longe = pilhas(simples)
+  let sombra: THREE.InstancedMesh | null = null
+  let detalhe: THREE.InstancedMesh | null = null
+  if (rico) {
+    // Perto da câmera, três pneus empilhados, com os vãos entre eles e o buraco de cima
+    const contorno = [[0.33, 0], [0.33, 0.31], [0.26, 0.35], [0.33, 0.39], [0.33, 0.66], [0.26, 0.7], [0.33, 0.74], [0.33, 1.02], [0.28, 1.05], [0.16, 1.03], [0.16, 0.8]] as const
+    detalhe = pilhas(new THREE.LatheGeometry(contorno.map(([raio, y]) => new THREE.Vector2(raio, y)), 14))
+    detalhe.frustumCulled = false
+    detalhe.count = 0
+    sombra = pilhas(simples)
+    sombra.layers.set(SO_NO_REFLEXO)
+    for (const m of [longe, detalhe]) m.layers.set(SO_NA_TELA)
+  }
+  ;(sombra ?? longe).castShadow = true
 
   if (!noite && tema.neblina.longe > 600) cena.add(criarBaloes(pista, relevo, r))
   return {
+    /** Barreira de pneus, que se desmonta nas batidas. */
+    pilhas: { longe, sombra, detalhe, cores, lugares: pneus },
     /** Há alguma construção perto de (x, z)? */
     ocupado: (x: number, z: number, raio = 3) => ocupados.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.raio + raio) ** 2),
     /** Chão sem capim: brita e boxes. */

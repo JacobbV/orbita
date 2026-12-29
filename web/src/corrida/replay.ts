@@ -1,11 +1,12 @@
 // Grava a corrida enquanto ela acontece e mostra de novo, em qualquer ponto.
 import type { Participante } from './corrida'
+import { novoEstrago, refazer } from './estrago'
 import { novoCarro } from './fisica'
 
 /** Fotografias por segundo; entre duas, o replay calcula o meio do caminho. */
 const POR_SEGUNDO = 30
 /** Números guardados por carro em cada fotografia. */
-const CAMPOS = 20
+const CAMPOS = 21
 /** Depois disso para de gravar, para não encher a memória. */
 const LIMITE = 15 * 60
 
@@ -21,6 +22,8 @@ export function criarGravacao(quantos: number) {
   let dados = new Float32Array(porFoto * POR_SEGUNDO * 60)
   const tempos: number[] = []
   const lances: Lance[] = []
+  /** Batidas de cada carro, na ordem em que aconteceram. */
+  let diarios: Participante['estrago']['diario'][] = []
   const pancadas = new Float32Array(quantos)
   let lugar = 0
   let ultimaBatida = -Infinity
@@ -46,10 +49,11 @@ export function criarGravacao(quantos: number) {
       dados = maior
     }
     tempos.push(t)
+    diarios = participantes.map((p) => p.estrago.diario)
     participantes.forEach((p, i) => {
       const { carro: c, comandos: k } = p
       dados.set(
-        [c.x, c.z, c.direcao, c.u, c.v, c.giro, c.rpm, k.volante, k.acelerador, k.freio, p.lado, p.s, c.desgaste, c.vacuo, c.marcha, c.troca, (c.derrapando ? 1 : 0) + (k.freioDeMao ? 2 : 0), pancadas[i]!, p.trocando, p.pronto ? 1 : 0],
+        [c.x, c.z, c.direcao, c.u, c.v, c.giro, c.rpm, k.volante, k.acelerador, k.freio, p.lado, p.s, c.desgaste, c.vacuo, c.marcha, c.troca, (c.derrapando ? 1 : 0) + (k.freioDeMao ? 2 : 0), pancadas[i]!, p.trocando, p.pronto ? 1 : 0, p.estrago.diario.length],
         n * porFoto + i * CAMPOS,
       )
     })
@@ -58,7 +62,7 @@ export function criarGravacao(quantos: number) {
 
   /** Bonecos com a mesma forma dos participantes, para a cena desenhar sem saber que é replay. */
   function bonecos(participantes: readonly Participante[]): Participante[] {
-    return participantes.map((p) => ({ ...p, carro: novoCarro(), comandos: { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }, impacto: 0, piloto: null }))
+    return participantes.map((p) => ({ ...p, carro: novoCarro(), comandos: { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }, impacto: 0, estrago: novoEstrago(), piloto: null }))
   }
 
   function foto(t: number) {
@@ -105,6 +109,10 @@ export function criarGravacao(quantos: number) {
       p.comandos.freioDeMao = chaves >= 2
       p.trocando = dados[a + 18]!
       p.pronto = dados[a + 19]! > 0
+      // Voltou no tempo: começa do carro inteiro
+      const batidas = dados[a + 20]!
+      if (batidas < p.estrago.diario.length) p.estrago = novoEstrago()
+      refazer(p.estrago, diarios[i] ?? [], batidas)
       p.impacto = n !== fotoAntes ? dados[a + 17]! : 0
     })
     fotoAntes = n

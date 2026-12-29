@@ -6,6 +6,7 @@ import { criarAutodromo, tapete } from './autodromo'
 import { beiraDosBoxes, BOXES, vagaDe } from './boxes'
 import { LARGADA, NOMES } from './corrida'
 import { comecosDeCurva, MEIA } from './curvas'
+import type { Quebravel } from './estragoDaPista'
 import { LARGURA, MURETA, type Pista } from './pista'
 import { AGUA, sorteio, type Relevo } from './relevo'
 import { materialDoFeixe, molhar, type Espelho } from './chuva'
@@ -551,6 +552,7 @@ export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: R
   // Muretas de metal, com ondulação, e os postes
   const aco = new THREE.MeshStandardMaterial({ color: 0xb4b8be, metalness: 0.75, roughness: 0.42, side: THREE.DoubleSide })
   const posicoes: { s: number; lado: number }[] = []
+  const barras: Quebravel['barras'] = []
   for (const lado of [-1, 1]) {
     const m = lado * (MURETA + 1.1)
     const o = -lado * 0.09
@@ -558,6 +560,7 @@ export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: R
     const forma = perfilNaPista(pista, relevo, onda, () => branco, 4, (s) => lado < 0 || !naGaragem(s))
     const barra = new THREE.Mesh(forma, aco)
     cena.add(barra)
+    barras.push({ malha: barra, lado, onda })
     for (let s = 0; s < pista.volta; s += 4) if (lado < 0 || !naGaragem(s)) posicoes.push({ s, lado: m - o * 1.2 })
   }
   const postes = new THREE.InstancedMesh(
@@ -668,4 +671,5 @@ export function criarCenario(cena: THREE.Object3D, circuito: Circuito, relevo: R
     o.castShadow = true
   })
   colocar(portico, 20, 0, 0)
+  return { barras, postes: { malha: postes, lugares: posicoes }, pilhas: obra.pilhas } satisfies Quebravel
 }

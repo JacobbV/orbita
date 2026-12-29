@@ -4,9 +4,11 @@ import * as THREE from 'three'
 import dadosEsportivo from './carros/esportivo.bin?url&inline'
 import dadosGt from './carros/gt.bin?url&inline'
 import dadosHatch from './carros/hatch.bin?url&inline'
+import { MAXIMO, PECAS, type Estrago, type Peca } from './estrago'
 import { criarFarois, profundidade } from './farois'
 import { criarFogo } from './fogo'
 import { criarAdesivos, FUNCOES, type Alturas } from './identidade'
+import type { Solta } from './pecas'
 import { EM_VOLTA } from './reflexo'
 import { criarRoda, type EstiloDaRoda } from './roda3d'
 import { SO_NA_TELA, SO_NO_REFLEXO } from './sombra'
@@ -35,6 +37,8 @@ export interface Estilo {
   /** Saídas do escapamento: distância do meio e altura. */
   escape: [number, number]
   roda: EstiloDaRoda
+  /** Peças que caem: para-choques (de que distância do meio em diante e até que altura) e espelho (distância do meio, altura, começo e fim no comprimento). */
+  pecas: { frente: [number, number]; tras: [number, number]; espelho: [number, number, number, number] }
   dados: string
 }
 
@@ -44,6 +48,7 @@ export const ESTILOS = {
     alturas: { frente: 0.64, tras: 0.89, placa: 0.58, placaFrente: 0.45, nome: 0.73 },
     luzes: { farol: [0.655, 0.6, 0.18, 0.032, 0.22], freio: [0.6, 0.79, 0.19, 0.02, 0] },
     escape: [0.55, 0.31],
+    pecas: { frente: [1.68, 0.52], tras: [1.76, 0.68], espelho: [0.86, 0.835, 0.18, 0.46] },
     roda: { raios: 5, desenho: [[-0.14, -0.2, 0.026, 0.026], [0.14, 0.2, 0.026, 0.026]], cor: 0xc9ccd1, aspereza: 0.3, metal: 0.9, pinca: 0xc4161c },
   },
   gt: {
@@ -51,6 +56,7 @@ export const ESTILOS = {
     alturas: { frente: 0.8, tras: 0.85, placa: 0.62, placaFrente: 0.4, nome: 0.64 },
     luzes: { farol: [0.73, 0.678, 0.2, 0.03, 0.1], freio: [0.7, 0.885, 0.16, 0.022, 0] },
     escape: [0.55, 0.32],
+    pecas: { frente: [1.87, 0.58], tras: [1.78, 0.74], espelho: [0.925, 0.955, 0.12, 0.42] },
     roda: { raios: 5, desenho: [[-0.1, -0.28, 0.02, 0.013], [0.1, 0.28, 0.02, 0.013]], cor: 0x4a4c52, aspereza: 0.3, metal: 0.9, pinca: 0xe0a010 },
   },
   hatch: {
@@ -58,6 +64,7 @@ export const ESTILOS = {
     alturas: { frente: 0.68, tras: 0.96, placa: 0.79, placaFrente: 0.48, nome: 0.68 },
     luzes: { farol: [0.65, 0.69, 0.13, 0.034, 0.1], freio: [0.62, 0.87, 0.2, 0.045, 0] },
     escape: [0.52, 0.3],
+    pecas: { frente: [1.69, 0.58], tras: [1.77, 0.72], espelho: [0.84, 0.93, 0.34, 0.6] },
     roda: { raios: 5, desenho: [[0, 0, 0.05, 0.042]], cor: 0xe9e9e6, aspereza: 0.28, metal: 0.15, pinca: 0x1b1c20 },
   },
 } satisfies Record<string, Estilo>
@@ -147,7 +154,89 @@ const alturaDoVidro: Record<NomeDoEstilo, number> = { esportivo: 0.9, gt: 1, hat
 
 const peca = ([x, y, l, a, sobe]: Luz) => `naPeca(vec2(${x.toFixed(3)}, ${y.toFixed(3)}), vec2(${l.toFixed(3)}, ${a.toFixed(3)}), ${sobe.toFixed(3)})`
 
-function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenho }: Pintura, freio: THREE.Color, re: THREE.Color, perto: boolean, oco: THREE.IUniform<number>) {
+/** O estrago de um carro, do jeito que o desenho lê. */
+const novasMarcas = () => ({
+  quantos: { value: 0 },
+  // Lugar (x, z), tamanho e pintura raspada
+  onde: { value: Array.from({ length: MAXIMO }, () => new THREE.Vector4()) },
+  // Para onde empurra (x, z) e quanto
+  empurra: { value: Array.from({ length: MAXIMO }, () => new THREE.Vector3()) },
+  faltam: { value: new Float32Array(PECAS.length) },
+})
+type Marcas = ReturnType<typeof novasMarcas>
+
+/** Altura da pancada: a do para-choque dos outros carros e da mureta. */
+const ALTURA_DA_PANCADA = 0.58
+const f3 = (n: number) => n.toFixed(3)
+/** Número da peça em um ponto do carro (na ordem de PECAS, a partir de 1), ou 0. */
+const QUAL_PECA = ({ frente, tras, espelho }: Estilo['pecas']) => `
+  float qualPeca(vec3 p) {
+    float x = abs(p.x);
+    if (p.z > ${f3(frente[0])} && p.y < ${f3(frente[1])}) return 1.0;
+    if (p.z < -${f3(tras[0])} && p.y < ${f3(tras[1])}) return 2.0;
+    if (x > ${f3(espelho[0])} && p.y > ${f3(espelho[1])} && p.z > ${f3(espelho[2])} && p.z < ${f3(espelho[3])}) return p.x > 0.0 ? 3.0 : 4.0;
+    if (x > 0.7 && p.y < 0.3 && abs(p.z) < 0.8) return p.x > 0.0 ? 5.0 : 6.0;
+    return 0.0;
+  }`
+function pecaEm({ frente, tras, espelho }: Estilo['pecas'], x: number, y: number, z: number): Peca | null {
+  if (z > frente[0] && y < frente[1]) return 'frente'
+  if (z < -tras[0] && y < tras[1]) return 'tras'
+  if (Math.abs(x) > espelho[0] && y > espelho[1] && z > espelho[2] && z < espelho[3]) return x > 0 ? 'espelhoE' : 'espelhoD'
+  if (Math.abs(x) > 0.7 && y < 0.3 && Math.abs(z) < 0.8) return x > 0 ? 'saiaE' : 'saiaD'
+  return null
+}
+
+const AMASSAR = `
+  uniform int quantos; uniform vec4 onde[${MAXIMO}]; uniform vec3 empurra[${MAXIMO}]; uniform float faltam[${PECAS.length}];
+  varying vec3 vPancada;
+  // Devolve o quanto o ponto anda; vPancada guarda tinta raspada, fundura e trinca de vidro
+  vec3 amassar(vec3 p, out float dobra) {
+    vec3 anda = vec3(0.0); dobra = 0.0; vPancada = vec3(0.0);
+    float ruga = sin(p.y * 31.0 + p.x * 13.0) * 0.5 + sin(p.z * 23.0 - p.y * 17.0 + p.x * 29.0) * 0.5;
+    for (int i = 0; i < ${MAXIMO}; i++) {
+      if (i >= quantos) break;
+      vec3 rumo = vec3(empurra[i].x, 0.0, empurra[i].y);
+      vec3 d = p - vec3(onde[i].x, ${f3(ALTURA_DA_PANCADA)}, onde[i].y);
+      d -= rumo * dot(d, rumo) * 0.55; d.y *= 0.8;
+      float l = length(d) / onde[i].z;
+      float w = smoothstep(1.0, 0.15, l);
+      anda += rumo * empurra[i].z * w * (0.85 + 0.2 * ruga);
+      dobra += w * empurra[i].z * 5.0;
+      vPancada = max(vPancada, vec3(onde[i].w * smoothstep(0.85, 0.1, l), empurra[i].z * w * 4.0, empurra[i].z * smoothstep(2.4, 0.6, l) * 5.0));
+    }
+    return anda;
+  }`
+
+/** Cópia de um pedaço da carroceria, com os dois lados, para cair do carro. */
+function recortar(forma: THREE.BufferGeometry, pecas: Estilo['pecas'], qual: Peca) {
+  const [p, n, t] = [forma.getAttribute('position'), forma.getAttribute('normal'), forma.getAttribute('uv')]
+  const idx = forma.index!
+  const pos: number[] = []
+  const nor: number[] = []
+  const uv: number[] = []
+  for (let i = 0; i < idx.count; i += 3) {
+    const v = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)]
+    if (!v.every((k) => pecaEm(pecas, p.getX(k), p.getY(k), p.getZ(k)) === qual)) continue
+    for (const [ordem, sinal] of [[v, 1], [[v[0]!, v[2]!, v[1]!], -1]] as const)
+      for (const k of ordem) {
+        // O avesso fica um milímetro para dentro
+        const folga = sinal < 0 ? -0.004 : 0
+        pos.push(p.getX(k) + n.getX(k) * folga, p.getY(k) + n.getY(k) * folga, p.getZ(k) + n.getZ(k) * folga)
+        nor.push(n.getX(k) * sinal, n.getY(k) * sinal, n.getZ(k) * sinal)
+        uv.push(t.getX(k), t.getY(k))
+      }
+  }
+  if (!pos.length) return null
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.computeBoundingBox()
+  return g
+}
+const recortes = new Map<string, THREE.BufferGeometry | null>()
+
+function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenho }: Pintura, freio: THREE.Color, re: THREE.Color, perto: boolean, oco: THREE.IUniform<number>, marcas: Marcas) {
   // De perto, uma camada de verniz lisa por cima da cor, como na pintura de verdade
   const base = { ...comum(nivel), shadowSide: THREE.DoubleSide }
   const m = perto ? new THREE.MeshPhysicalMaterial({ ...base, clearcoat: 1, clearcoatRoughness: 0.06 }) : new THREE.MeshStandardMaterial(base)
@@ -157,16 +246,37 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
     'step(vLugar.y, 0.55 + 0.06 * vLugar.z)',
     'step(1.05, vLugar.z - 0.5 * abs(vLugar.x))',
   ][desenho]!
-  const { luzes }: Estilo = ESTILOS[estilo]
+  const { luzes, pecas }: Estilo = ESTILOS[estilo]
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re }, oco }, perto ? EM_VOLTA : {})
+    Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re }, oco }, marcas, perto ? EM_VOLTA : {})
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLugar = position;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vLugar;\n${QUAL_PECA(pecas)}\n${AMASSAR}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        float dobra; vec3 anda = amassar(position, dobra);
+        // Lata amassada perde o brilho reto: a luz quebra nas dobras
+        objectNormal = normalize(objectNormal + min(dobra, 1.0) * 0.55 * sin(position.yzx * vec3(27.0, 21.0, 24.0) + position.zxy * 17.0));`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vLugar = position;
+        transformed += anda;
+        // Sem a peça, aparece a estrutura, que fica mais para dentro
+        int falta = int(qualPeca(position) + 0.5);
+        if (falta > 0 && faltam[falta - 1] > 0.5) transformed -= falta < 3 ? vec3(0.0, 0.0, sign(position.z) * 0.09) : falta > 4 ? vec3(sign(position.x) * 0.06, 0.0, 0.0) : vec3(0.0);`)
     // O vermelho da textura de material marca onde há pintura, e o azul da de relevo escurece as frestas
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vLugar;
+        varying vec3 vLugar, vPancada;
+        uniform float faltam[${PECAS.length}];
+        ${QUAL_PECA(pecas)}
+        float sorteDe(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        // Teia de trincas: distância até a divisa entre pedaços
+        float trinca(vec2 p) {
+          vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0;
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec2 o = vec2(float(x), float(y)); float d = length(o + vec2(sorteDe(c + o), sorteDe(c + o + 7.3)) - f);
+            if (d < a) { b = a; a = d; } else b = min(b, d);
+          }
+          return b - a;
+        }
         uniform vec3 primeira, segunda, freio, re;
         uniform float oco;
         ${perto ? 'uniform samplerCube emVolta; uniform float forcaEmVolta, temEmVolta;' : ''}
@@ -176,6 +286,9 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
       .replace('#include <map_fragment>', `#include <map_fragment>
         // Visto de dentro, some o miolo do carro: sobram portas e espelhos
         if (oco > 0.5 && (abs(vLugar.x) < 0.87 || vLugar.z > 0.95)) discard;
+        int aqui = int(qualPeca(vLugar) + 0.5);
+        float sem = aqui > 0 ? faltam[aqui - 1] : 0.0;
+        if (sem > 0.5 && (aqui == 3 || aqui == 4)) discard;
         // Campo suave cortado no meio: a divisa entre tinta e plástico fica limpa de perto e de longe
         float campo = texture2D(roughnessMap, vRoughnessMapUv).r;
         float borda = max(fwidth(campo) * 0.8, 0.12);
@@ -196,13 +309,35 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
           * smoothstep(0.2, 0.06, max(original.r, max(original.g, original.b)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.145, 0.165), vidro);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), lente);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.004, 0.004), atras);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.2, pintado), 0.12, max(lente, atras));\nroughnessFactor = mix(roughnessFactor, 0.05, vidro);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, 0.3, pintado), 0.85, vidro);')
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.004, 0.004), atras);
+        float raspado = 0.0, partido = 0.0;
+        if (vPancada.x + vPancada.z > 0.01) {
+          // Tinta raspada em riscos deitados, até o fundo cinza
+          float faixa = vLugar.y * 210.0 + sin((vLugar.x + vLugar.z) * 5.0) * 2.0;
+          float grao = sorteDe(vec2(floor((vLugar.x + vLugar.z) * 3.0 + sorteDe(vec2(floor(faixa), 3.0)) * 9.0), floor(faixa))) * 0.6
+            + sorteDe(vec2(floor((vLugar.x + vLugar.z) * 14.0), floor(faixa * 0.23))) * 0.4;
+          raspado = pintado * smoothstep(0.0, 0.08, vPancada.x * 0.68 - grao);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.33, 0.33, 0.34), vec3(0.05), step(0.72, grao)), raspado * 0.9);
+          diffuseColor.rgb *= 1.0 - 0.35 * min(1.0, vPancada.y) * pintado;
+          // Farol e lanterna quebrados se apagam
+          partido = smoothstep(0.25, 0.4, vPancada.y);
+          claro *= 1.0 - partido; vermelho *= 1.0 - partido; branco *= 1.0 - partido;
+          float linha = 1.0 - smoothstep(0.0, 0.09, trinca(vec2(vLugar.x + vLugar.z * 0.8, vLugar.y * 1.3 + vLugar.z * 0.3) * 9.0));
+          float quebra = max(vidro * smoothstep(0.25, 0.5, vPancada.z), max(lente, atras) * partido);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.68), linha * quebra * 0.75);
+        }
+        if (sem > 0.5) {
+          // Atrás da peça que caiu: miolo escuro com a barra de aço
+          float barra = aqui < 3 ? smoothstep(0.07, 0.06, abs(vLugar.y - 0.4)) * step(abs(vLugar.x), 0.72) : 0.0;
+          diffuseColor.rgb = mix(vec3(0.012), vec3(0.1, 0.103, 0.11), barra);
+          pintado = 0.0; vidro = 0.0; claro = 0.0; raspado = 1.0;
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.2, pintado), 0.12, max(lente, atras));\nroughnessFactor = mix(roughnessFactor, 0.05, vidro);\nroughnessFactor = mix(roughnessFactor, 0.62, raspado);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, 0.3, pintado), 0.85, vidro);\nmetalnessFactor = mix(metalnessFactor, 0.35, raspado);')
       .replace('#include <normal_fragment_maps>', `vec3 lisa = normal;\n${RELEVO}\nnormal = normalize(mix(normal, lisa, vidro));`)
       // O verniz acompanha o relevo da lataria
       .replace('#include <clearcoat_normal_fragment_maps>', '#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(nonPerturbedNormal + normal);\n#endif')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= max(pintado, vidro);\n#endif')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= max(pintado, vidro) * (1.0 - raspado);\n#endif')
       // Perto, o que está em volta aparece refletido: na pintura pelo verniz, e no vidro direto
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #ifdef USE_CLEARCOAT
@@ -232,6 +367,7 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
   const lanterna = new THREE.Color(0x4a0a0a)
   const luzDeRe = new THREE.Color(0x8a9099)
   const oco = { value: 0 }
+  const marcas = novasMarcas()
   const carro = new THREE.Group()
   const carroceria = new THREE.Group()
   const trocas: { malha: THREE.Mesh; niveis: { forma: THREE.BufferGeometry; material: THREE.Material }[] }[] = []
@@ -242,8 +378,10 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     malha.layers.set(SO_NA_TELA)
     trocas.push({ malha, niveis: prontas })
   }
-  peca(carroceria, feito.corpo, (n, perto) => materialDoCorpo(estilo, n, pintura, lanterna, luzDeRe, perto, oco))
-  carroceria.add(criarAdesivos(ESTILOS[estilo].nome, feito.corpo[0]!.forma, ESTILOS[estilo].alturas))
+  peca(carroceria, feito.corpo, (n, perto) => materialDoCorpo(estilo, n, pintura, lanterna, luzDeRe, perto, oco, marcas))
+  const adesivos = criarAdesivos(ESTILOS[estilo].nome, feito.corpo[0]!.forma, ESTILOS[estilo].alturas)
+  const colados = adesivos.children.map((a) => ({ a, era: a.position.clone(), peca: pecaEm(ESTILOS[estilo].pecas, a.position.x, a.position.y, a.position.z) }))
+  carroceria.add(adesivos)
   carro.add(carroceria)
 
   // Só aparecem à noite
@@ -301,8 +439,56 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
   sombra.position.y = 0.05
   carro.add(sombra)
 
+  let doRecorte: THREE.Material | null = null
+  /** A peça, pronta para cair, no lugar em que está no mundo agora. */
+  function desprender(qual: Peca): Solta | null {
+    const chave = `${estilo} ${qual}`
+    if (!recortes.has(chave)) recortes.set(chave, recortar(feito.corpo[0]!.forma, ESTILOS[estilo].pecas, qual))
+    const forma = recortes.get(chave)
+    if (!forma) return null
+    // Mesma pintura, com luzes apagadas e sem estrago próprio
+    doRecorte ??= materialDoCorpo(estilo, feito.corpo[0]!, pintura, new THREE.Color(0), new THREE.Color(0), true, { value: 0 }, novasMarcas())
+    const malha = new THREE.Mesh(forma, doRecorte)
+    malha.castShadow = true
+    const caixa = forma.boundingBox!
+    const meio = caixa.getCenter(new THREE.Vector3())
+    malha.position.copy(meio).negate()
+    const objeto = new THREE.Group()
+    objeto.add(malha)
+    carroceria.updateWorldMatrix(true, false)
+    objeto.position.copy(meio).applyMatrix4(carroceria.matrixWorld)
+    carroceria.getWorldQuaternion(objeto.quaternion)
+    return { objeto, meia: caixa.getSize(new THREE.Vector3()).multiplyScalar(0.5) }
+  }
+  /** Mostra os amassados e as faltas de peça. */
+  function estragar({ amassados, soltas }: Estrago) {
+    marcas.quantos.value = amassados.length
+    amassados.forEach((m, i) => {
+      marcas.onde.value[i]!.set(m.x, m.z, m.raio, m.risco)
+      marcas.empurra.value[i]!.set(m.dx, m.dz, m.fundo)
+    })
+    PECAS.forEach((p, i) => (marcas.faltam.value[i] = soltas.has(p) ? 1 : 0))
+    // Placa e emblema acompanham a lataria; com a peça fora, vão junto
+    for (const { a, era, peca: dela } of colados) {
+      a.visible = !dela || !soltas.has(dela)
+      a.position.copy(era)
+      for (const m of amassados) {
+        const [dx, dz] = [era.x - m.x, era.z - m.z]
+        const junto = (dx * m.dx + dz * m.dz) * 0.55
+        const l = Math.hypot(dx - m.dx * junto, (era.y - ALTURA_DA_PANCADA) * 0.8, dz - m.dz * junto) / m.raio
+        const t = THREE.MathUtils.clamp((1 - l) / 0.85, 0, 1)
+        const w = t * t * (3 - 2 * t) * m.fundo * 0.8
+        a.position.x += m.dx * w
+        a.position.z += m.dz * w
+      }
+    }
+  }
+
   let nivel: 0 | 1 = 1
   return {
+    estragar,
+    desprender,
+    cores: [new THREE.Color(pintura.cor), new THREE.Color(0x17181b), new THREE.Color(0xb8c4c8)],
     carro,
     carroceria,
     rodas,

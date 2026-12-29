@@ -3,8 +3,8 @@
 import * as THREE from 'three'
 import type { Tema } from './circuitos'
 
-/** Marcas no chão, em um rolo: as mais novas apagam as mais velhas. */
-export function criarMarcas(quantas: number) {
+/** Marcas no chão, em um rolo: as mais novas apagam as mais velhas. Sem `terra`, é a borracha da derrapagem. */
+export function criarMarcas(quantas: number, terra?: { cor: THREE.Color; forca: number; meia: number; passo: number }) {
   const pos = new Float32Array(quantas * 12)
   const forcas = new Float32Array(quantas * 4)
   const lados = new Float32Array(quantas * 4)
@@ -30,11 +30,25 @@ export function criarMarcas(quantas: number) {
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
+      uniforms: { cor: { value: terra?.cor ?? new THREE.Color() } },
       vertexShader: `
-        attribute float forca, lado; varying float vForca, vLado; varying float longe;
-        void main(){ vForca = forca; vLado = lado; vec4 p = modelViewMatrix * vec4(position, 1.0); longe = -p.z; gl_Position = projectionMatrix * p; }`,
+        attribute float forca, lado; varying float vForca, vLado; varying float longe; varying vec2 vLugar;
+        void main(){ vLugar = position.xz; vForca = forca; vLado = lado; vec4 p = modelViewMatrix * vec4(position, 1.0); longe = -p.z; gl_Position = projectionMatrix * p; }`,
       // Bordas mais escuras que o meio, como a banda de um pneu
-      fragmentShader: `
+      fragmentShader: terra ? `
+        varying float vForca, vLado; varying float longe; varying vec2 vLugar; uniform vec3 cor;
+        float sorte(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        float manchas(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(sorte(i), sorte(i+vec2(1,0)), f.x), mix(sorte(i+vec2(0,1)), sorte(i+vec2(1,1)), f.x), f.y); }
+        // Terra falhada: quanto mais limpo o pneu, menos pedaços ficam
+        void main(){
+          vec2 p = mod(vLugar, 200.0);
+          float n = manchas(p * 7.0) * 0.55 + manchas(p * 23.0) * 0.45;
+          float a = smoothstep(1.0 - vForca, 1.35 - vForca, n + 0.22) * smoothstep(1.0, 0.55, abs(vLado)) * smoothstep(260.0, 120.0, longe) * step(0.001, vForca);
+          gl_FragColor = vec4(cor * (0.75 + 0.5 * n), a * ${terra.forca.toFixed(2)});
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` : `
         varying float vForca, vLado; varying float longe;
         void main(){
           float l = abs(vLado);
@@ -46,6 +60,9 @@ export function criarMarcas(quantas: number) {
   malha.frustumCulled = false
   malha.renderOrder = 1
   let proxima = 0
+  /** Quantas já foram usadas: o resto nem vai para a placa de vídeo. */
+  let usadas = 0
+  g.setDrawRange(0, 0)
   /** Última ponta de cada pneu: [esquerda, direita, força]. */
   const pontas = new Map<number, { x: number; z: number; e: number[]; d: number[]; forca: number }>()
   return {
@@ -55,6 +72,20 @@ export function criarMarcas(quantas: number) {
       aForca.clearUpdateRanges()
       aForca.needsUpdate = true
       pontas.clear()
+      proxima = usadas = 0
+      g.setDrawRange(0, 0)
+    },
+    /** Cópia de tudo o que está no chão, para pôr de volta depois do replay. */
+    guardar: () => ({ pos: pos.slice(0, usadas * 12), forcas: forcas.slice(0, usadas * 4), proxima, usadas }),
+    devolver(g0: { pos: Float32Array; forcas: Float32Array; proxima: number; usadas: number }) {
+      pos.set(g0.pos)
+      forcas.set(g0.forcas)
+      ;({ proxima, usadas } = g0)
+      pontas.clear()
+      g.setDrawRange(0, usadas * 6)
+      aPos.clearUpdateRanges()
+      aForca.clearUpdateRanges()
+      aPos.needsUpdate = aForca.needsUpdate = true
     },
     /** Continua (ou interrompe, com força 0) a marca de um pneu. */
     riscar(pneu: number, x: number, z: number, altura: (x: number, z: number) => number, forca: number) {
@@ -65,8 +96,8 @@ export function criarMarcas(quantas: number) {
       }
       const [dx, dz] = antes ? [x - antes.x, z - antes.z] : [0, 1]
       const d = Math.hypot(dx, dz)
-      if (antes && d < 0.35) return
-      const meia = 0.115
+      if (antes && d < (terra?.passo ?? 0.35)) return
+      const meia = terra?.meia ?? 0.115
       const [lx, lz] = [(dz / d) * meia, (-dx / d) * meia]
       const ponta = (s: number) => [x + lx * s, altura(x + lx * s, z + lz * s) + 0.075, z + lz * s]
       const nova = { x, z, e: ponta(1), d: ponta(-1), forca: antes ? forca : 0 }
@@ -74,6 +105,7 @@ export function criarMarcas(quantas: number) {
       if (!antes || d > 6) return
       const i = proxima
       proxima = (proxima + 1) % quantas
+      if (usadas < quantas) g.setDrawRange(0, ++usadas * 6)
       // Primeiro trecho: ainda não se sabia a direção
       if (antes.forca === 0) {
         antes.e = [antes.x + lx, antes.e[1]!, antes.z + lz]

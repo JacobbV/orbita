@@ -7,6 +7,7 @@ import { criarCarro, type NomeDoEstilo, type Pintura } from './carro3d'
 import { criarCenario } from './cenario'
 import { criarChuva, criarEspelho } from './chuva'
 import { criarCinema } from './cinema'
+import { criarEstragoDaPista } from './estragoDaPista'
 import type { Participante } from './corrida'
 import { anguloMaximo, type Carro } from './fisica'
 import { criarNitidez } from './nitidez'
@@ -14,6 +15,7 @@ import { criarLinha } from './linha'
 import type { Circuito } from './circuitos'
 import { criarEstouro, criarFaiscas } from './fogo'
 import { MURETA } from './pista'
+import { criarPecas } from './pecas'
 import { criarMarcas, criarNuvens } from './rastros'
 import { criarReflexo } from './reflexo'
 import { criarRelevo } from './relevo'
@@ -70,6 +72,9 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   const nuvens = criarNuvens(toque ? 110 : 420)
   const faiscas = criarFaiscas(toque ? 60 : 260)
   cena.add(marcas.malha, nuvens.malha, faiscas.malha)
+  const pecas = criarPecas(cena, toque ? 8 : 26, toque ? 40 : 220)
+  /** O que já foi mostrado do estrago de cada carro. */
+  let mostrado: { de: Participante['estrago'] | null; lances: number; quedas: number }[] = []
   const cabine = criarCabine(!toque)
   cabine.grupo.visible = false
   const tremor = criarTremor()
@@ -81,6 +86,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   let postos: Posto[] = []
   let noPosto = -1
   let aPista!: Circuito['pista']
+  let estragoDaPista!: ReturnType<typeof criarEstragoDaPista>
   let mundo = new THREE.Group()
   let relevo!: ReturnType<typeof criarRelevo>
   const equipe = criarMecanicos(cena)
@@ -126,7 +132,8 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     farol.visible = tema.noite
 
     relevo = criarRelevo(pista, tema.relevo)
-    criarCenario(mundo, circuito, relevo, espelho, !toque)
+    const quebravel = criarCenario(mundo, circuito, relevo, espelho, !toque)
+    estragoDaPista = criarEstragoDaPista(mundo, pista, relevo, tema, quebravel, toque)
     chuva.malha.visible = tema.chuva
     cinema.usar(tema.filme)
     molhada = tema.chuva
@@ -156,6 +163,8 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     estouros = lista.map(() => criarEstouro())
     seguir(modelos.length - 1)
     cinema.borrao.esquecer()
+    pecas.limpar()
+    mostrado = lista.map(() => ({ de: null, lances: -1, quedas: 0 }))
     cena.add(...modelos.map((m) => m.carro))
   }
   function seguir(qual: number) {
@@ -240,6 +249,39 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       else if (molhada) solta('agua', r.frente || rapido < 9 ? 0 : 34, rapido / 55 + forca * 0.4, 0.55)
       else if (forca > 0.35) solta('fumaca', 42 * forca, forca, 0.22)
     })
+  }
+
+  /** Amassa o carro e solta as peças e os cacos das batidas novas. */
+  function mostrarEstrago({ estrago: e, carro: c }: Participante, i: number) {
+    const m = mostrado[i]!
+    if (m.de === e && m.lances === e.diario.length) return
+    const { carro, estragar, desprender, cores } = modelos[i]!
+    // Corrida nova ou volta no tempo: nada voa, as peças já aparecem no chão
+    const novo = m.de !== e
+    if (novo) m.quedas = 0
+    estragar(e)
+    const chao = relevo.alturaDaPista
+    for (const q of e.quedas.slice(m.quedas)) {
+      const solta = desprender(q.peca)
+      if (!solta) continue
+      const jaCaida = novo || Math.hypot(q.x - c.x, q.z - c.z) > 12
+      if (jaCaida) solta.objeto.position.set(q.x, 0, q.z)
+      const [sen, cos] = [Math.sin(q.direcao), Math.cos(q.direcao)]
+      const fora = jaCaida ? 0 : 2.2
+      local.copy(solta.objeto.position).sub(carro.position).setY(0).normalize().multiplyScalar(fora)
+      local.x += (q.u * sen + q.v * cos) * 0.7
+      local.y += jaCaida ? 0 : 1.6 + Math.random() * 1.5
+      local.z += (q.u * cos - q.v * sen) * 0.7
+      pecas.soltar(solta, local, jaCaida, chao)
+    }
+    const ultimo = e.diario[e.diario.length - 1]
+    if (!novo && e.diario.length > m.lances && ultimo && ultimo.golpe.forca > 3.5) {
+      const { golpe: g, lugar: l } = ultimo
+      const [sen, cos] = [Math.sin(c.direcao), Math.cos(c.direcao)]
+      local.set(g.x, 0.55, g.z).applyQuaternion(carro.quaternion).add(carro.position)
+      pecas.lascar(Math.min(26, Math.round(g.forca * 1.8)), local, l.u * sen + l.v * cos, l.u * cos - l.v * sen, cores)
+    }
+    Object.assign(m, { de: e, lances: e.diario.length, quedas: e.quedas.length })
   }
 
   /** Metal raspando na mureta ou em outro carro. */
@@ -444,6 +486,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
         deixarRastro(p, i, dt)
         soltarFaiscas(p, participantes, carro, dt)
       }
+      mostrarEstrago(p, i)
       const d = discos[i]!
       d.avancar(c, comandos, dt)
       calor[0]!.value = d.frente
@@ -471,6 +514,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       luzDeRe.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
     })
     equipe(vista === 'menu' ? [] : participantes, aPista, relevo)
+    estragoDaPista.avancar(participantes, (i) => i === foco || (vista !== 'menu' && !sozinho), (i) => modelos[i]!.rodas.map((r) => r.eixo.position), camera.position, vista === 'menu' ? 0 : dt)
     const eu = participantes[foco]!
     const c = eu.carro
     const { carro } = modelos[foco]!
@@ -488,6 +532,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     if (cabine.grupo.visible) cabine.atualizar(c, volante)
     nuvens.atualizar(dt)
     faiscas.atualizar(dt)
+    if (vista !== 'menu') pecas.atualizar(dt, relevo.alturaDaPista, sozinho ? [participantes[foco]!.carro] : participantes.map((p) => p.carro))
     if (farol.visible)
       participantes.forEach(({ carro: k, comandos }, i) => modelos[i]!.farois.atualizar(camera, k.marcha > 0 ? comandos.freio > 0 : comandos.acelerador > 0))
     linha.malha.visible = comLinha && vista === 'corrida'
@@ -533,6 +578,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     }
     else desenhista.render(cena, camera)
     marcas.enviado()
+    estragoDaPista.enviado()
   }
 
   /** Tira a foto em tamanho grande, com todas as amostras de uma vez. */
@@ -595,9 +641,12 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     recomecar: () => {
       rumo = null
       noPosto = -1
+      estragoDaPista.recomecar()
       marcas.limpar()
       nuvens.limpar()
       faiscas.limpar()
+      pecas.limpar()
+      for (const m of mostrado) m.de = null
     },
     /** Escolhe a câmera pela posição em `CAMERAS`. */
     usarCamera(qual: number) {

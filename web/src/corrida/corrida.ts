@@ -1,6 +1,7 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
 import { ASFALTO, GRAMA, INERCIA, JEITOS, MOLHADO, novoCarro, pneuGasto, simular, type Carro, type Comandos, type Jeito } from './fisica'
 import { BOXES, caminhoDosBoxes, foraDoAsfalto, LIMITE_DOS_BOXES, naFaixa, perto, TROCA, vagaDe } from './boxes'
+import { bateu, consertar, golpear, novoEstrago, type Estrago } from './estrago'
 import { encostarNaMureta, MURETA, type Pista } from './pista'
 
 export const VOLTAS = 3
@@ -26,6 +27,8 @@ export interface Participante {
   abalo: number
   /** Batida mais forte deste quadro, em m/s (para o som). */
   impacto: number
+  /** Amassados e peças perdidas. Só aparência. */
+  estrago: Estrago
   /** Cabeça do piloto do computador; `null` é o jogador, até ele chegar. */
   piloto: Piloto | null
   /** Lado em que largou. */
@@ -128,6 +131,7 @@ export function criarCorrida(
       chegada: null,
       abalo: 0,
       impacto: 0,
+      estrago: novoEstrago(),
       largou: lado,
       abriu: null,
       trocando: 0,
@@ -260,6 +264,7 @@ export function criarCorrida(
       p.trocando = Math.max(0, p.trocando - dt)
       if (p.trocando === 0) {
         c.desgaste = 0
+        consertar(p.estrago)
         p.paradas++
         p.pronto = true
       }
@@ -295,6 +300,12 @@ export function criarCorrida(
     if (Math.abs(onde.lado) > MURETA && Math.abs(antes) < MURETA - 0.05) {
       const d = direcao - pista.ponto(onde.s).direcao
       p.impacto = Math.abs(u * Math.sin(d) + v * Math.cos(d))
+      // Quanto mais de frente para a mureta, mais perto da ponta do carro
+      const fora = pista.ponto(onde.s).direcao
+      const sinal = Math.sign(onde.lado)
+      const [nx, nz] = NORMAL(fora, sinal)
+      const deFrente = nx * Math.sin(direcao) + nz * Math.cos(direcao)
+      bateu(p.estrago, golpear(direcao, nx, nz, limitar(deFrente * 6, -1.6, 1.6), p.impacto), { ...lugarDe(p.carro), u, v })
     }
     p.andou += ((onde.s - p.s + pista.volta * 1.5) % pista.volta) - pista.volta / 2
     p.s = onde.s
@@ -335,9 +346,15 @@ export function criarCorrida(
         const b = participantes[j]!
         // Batida forte: os dois perdem aderência por um instante e podem sair da pista
         const solto = jogador.carro.solto
-        const forca = bater(a.carro, b.carro)
+        const contato: Contato = { nx: 0, nz: 0, ka: 0, kb: 0 }
+        const forca = bater(a.carro, b.carro, contato)
         // O jogador balança, mas consegue segurar o carro: rodar a toda hora seria só chato
         if (forca > 0 && !jogador.piloto) jogador.carro.solto = Math.max(solto, Math.min(jogador.carro.solto, 0.35))
+        if (forca > 0) {
+          // Batida entre carros divide o tranco: cada um sente parte dela
+          bateu(a.estrago, golpear(a.carro.direcao, contato.nx, contato.nz, contato.ka, forca * 0.8), lugarDe(a.carro))
+          bateu(b.estrago, golpear(b.carro.direcao, -contato.nx, -contato.nz, contato.kb, forca * 0.8), lugarDe(b.carro))
+        }
         if (forca > 0) for (const p of [a, b]) p.impacto = Math.max(p.impacto, forca)
         if (forca > 1.5) a.abalo = b.abalo = Math.max(a.abalo, b.abalo, Math.min(0.6, forca * 0.1))
       }
@@ -370,8 +387,14 @@ const CIRCULOS = [-1.3, 0, 1.3]
 /** Do centro do carro até onde a pancada pega, para cada metro entre os círculos. */
 const ALAVANCA = 1.45
 
+/** Onde dois carros se tocaram: rumo de `a` para `b` e a altura no comprimento de cada um. */
+interface Contato { nx: number; nz: number; ka: number; kb: number }
+const lugarDe = ({ x, z, direcao, u, v }: Carro) => ({ x, z, direcao, u, v })
+/** Para fora da pista, do lado direito (1) ou esquerdo (-1). */
+const NORMAL = (direcao: number, lado: number): [number, number] => [-Math.cos(direcao) * lado, Math.sin(direcao) * lado]
+
 /** Batida entre dois carros: separa os dois e troca parte da velocidade. Devolve a força, em m/s, ou -1 se não encostaram. */
-export function bater(a: Carro, b: Carro) {
+export function bater(a: Carro, b: Carro, contato?: Contato) {
   if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > 25) return -1
   // Junta todos os pontos encostados em um só, para uma lateral inteira não girar ninguém
   let [nx, nz, ka, kb, fundo] = [0, 0, 0, 0, 0]
@@ -394,6 +417,7 @@ export function bater(a: Carro, b: Carro) {
   const n = Math.hypot(nx, nz) || 1
   nx /= n
   nz /= n
+  if (contato) Object.assign(contato, { nx, nz, ka: ka / total, kb: kb / total })
   ka = (ka / total) * ALAVANCA
   kb = (kb / total) * ALAVANCA
   a.x -= (nx * fundo) / 2
