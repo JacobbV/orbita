@@ -227,6 +227,11 @@ export function criarSom(ctx: BaseAudioContext) {
     pistola() {
       for (let i = 0; i < 9; i++) sopro('bandpass', 1900 + (i % 2) * 500, 3, 0.4, 0.05, ctx.currentTime + i * 0.045, 1500)
     },
+    /** Engate seco e metálico de uma troca na hora certa. */
+    engate() {
+      sopro('bandpass', 1500, 2, 0.5, 0.05, ctx.currentTime, 600)
+      sopro('bandpass', 3400, 5, 0.3, 0.07, ctx.currentTime + 0.03, 2600)
+    },
     /** Termina quando as gravações abriram. */
     abertas,
     /** Motor gravado de carro de verdade ou motor criado por código. */

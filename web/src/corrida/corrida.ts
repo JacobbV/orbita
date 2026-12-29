@@ -303,6 +303,7 @@ export function criarCorrida(
     if (p.chegada === null && p.andou >= pista.volta * total) {
       p.chegada = classificando ? estado.tempo - p.abriu! : estado.tempo + (longa && p.paradas === 0 ? CASTIGO : 0)
       // Depois da chegada, o computador leva o carro do jogador com calma
+      p.carro.manual = false
       p.piloto ??= { habilidade: 0.7, agressividade: 0, fase: 0, faixa: 0, lado: 0, toque: 0, folego: 0, parado: 0, reacao: 0, erro: 0, naReta: false }
     }
     if (!p.piloto) return

@@ -42,6 +42,10 @@ export interface Carro {
   desgaste: number
   /** Ar mais fino atrás de outro carro (0 a 1): segura menos e deixa embalar. */
   vacuo: number
+  /** Marcha na mão: o carro só troca quando mandam. */
+  manual: boolean
+  /** Empurrão que sobra de uma troca na hora certa (s). */
+  embalo: number
   jeito: Jeito
 }
 
@@ -78,11 +82,11 @@ export const JEITOS = {
 } satisfies Record<string, Jeito>
 /** Pneu arrastando de lado segura bem menos que pneu rodando. */
 const ARRASTANDO = { frente: 0.95, tras: 0.75 }
-const RPM_MIN = 900
-const RPM_MAX = 7500
+export const RPM_MIN = 900
+export const RPM_MAX = 7500
 
 export function novoCarro(x = 0, z = 0, direcao = 0, jeito: Jeito = JEITOS.esportivo): Carro {
-  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, vacuo: 0, jeito }
+  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, vacuo: 0, manual: false, embalo: 0, jeito }
 }
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -103,6 +107,35 @@ export function aderenciaNaCurva(aderencia: number, velocidade: number) {
 export function anguloMaximo(velocidade: number) {
   const u = Math.max(Math.abs(velocidade), 1)
   return Math.min(0.55, (ENTRE_EIXOS * aderenciaNaCurva(ASFALTO, u) * G) / (u * u) + 0.012)
+}
+
+/** Faixa do giro (0 a 1) em que passar a marcha é perfeito. Marcha curta sobe rápido, por isso a faixa dela é maior. */
+export function zonaDaTroca(c: Carro): [number, number] {
+  const topo = c.jeito.marchas[Math.max(c.marcha, 1) - 1]!
+  return [1 - Math.max(0.1, 3.2 / topo), 0.995]
+}
+
+export type Troca = 'perfeita' | 'cedo' | 'tarde' | 'desceu' | 'giro alto' | null
+/** Troca na mão: 1 sobe, -1 desce. Na hora certa a força quase não some e ainda sobra um empurrão. */
+export function trocarMarcha(c: Carro, sentido: 1 | -1): Troca {
+  const { marchas } = c.jeito
+  if (!c.manual || c.marcha < 0 || c.troca > 0) return null
+  if (sentido < 0) {
+    if (c.marcha === 1) return null
+    // Reduzir rápido demais estouraria o motor: a caixa não deixa
+    if (c.u > marchas[c.marcha - 2]!) return 'giro alto'
+    c.marcha--
+    c.troca = 0.08
+    return 'desceu'
+  }
+  if (c.marcha === marchas.length) return null
+  const giro = c.u / marchas[c.marcha - 1]!
+  const [de, ate] = zonaDaTroca(c)
+  c.marcha++
+  const como = giro < de ? 'cedo' : giro < ate ? 'perfeita' : 'tarde'
+  c.troca = como === 'perfeita' ? 0.08 : 0.24
+  c.embalo = como === 'perfeita' ? 0.5 : 0
+  return como
 }
 
 /** Pneu no fim perde até 14% da aderência. O volante alivia junto: o carro vira menos, mas não escapa. */
@@ -133,7 +166,11 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
 
   // Câmbio automático
   c.troca = Math.max(0, c.troca - dt)
-  if (!re) {
+  c.embalo = Math.max(0, c.embalo - dt)
+  if (c.manual) {
+    // Parou: volta para a primeira, para sair de novo
+    if (!re && parado) c.marcha = 1
+  } else if (!re) {
     const topo = marchas[c.marcha - 1]!
     if (c.u > topo * 0.94 && c.marcha < marchas.length) {
       c.marcha++
@@ -163,6 +200,9 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
     tracao *= 1 - 0.75 * Math.abs(limitar(k.volante, -1, 1)) * limitar((Math.abs(c.u) - 14) / 12, 0, 1)
     // No vácuo sobra motor
     tracao *= 1 + 0.12 * c.vacuo
+    // Marcha alta em giro baixo deixa o motor fraco
+    if (c.manual && !re) tracao *= limitar(((2 * Math.abs(c.u)) / topo) ** 1.5, c.marcha === 1 ? 1 : 0.25, 1)
+    if (c.embalo > 0) tracao *= 1.06
     if (re) tracao = -tracao
   }
   const sentido = c.u > 0.05 ? 1 : c.u < -0.05 ? -1 : 0

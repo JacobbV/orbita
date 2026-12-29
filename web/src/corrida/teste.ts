@@ -4,10 +4,11 @@ import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { CAMERAS, criarCena, DENTRO, TV } from './cena'
 import { BOXES, foraDoAsfalto, naFaixa, perto, TROCA } from './boxes'
 import { CIRCUITOS } from './circuitos'
+import { criarPainel } from './painel'
 import { CASTIGO, criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS_LONGA, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import { comecosDeCurva } from './curvas'
-import { JEITOS, type Comandos, type Jeito } from './fisica'
+import { JEITOS, RPM_MAX, trocarMarcha, type Carro, type Comandos, type Jeito } from './fisica'
 import { guardarFoto } from './guardarFoto'
 import { MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
@@ -69,7 +70,7 @@ function mostrarJeito(j: Jeito) {
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
-  const escolha = { modo: 0, pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0 }
+  const escolha = { modo: 0, pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0, cambio: lerCambio() }
   const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
@@ -95,6 +96,42 @@ function iniciar() {
   let volante = 0
   let voltas = criarCronometro(circuito.pista.volta, LARGADA)
 
+  function lerCambio() {
+    try {
+      return localStorage.getItem('corrida-realista:manual') === '1' ? 1 : 0
+    } catch {
+      return 0
+    }
+  }
+  function mostrarCambio() {
+    const manual = escolha.cambio === 1
+    corrida.jogador.carro.manual = manual && !corrida.jogador.piloto
+    document.body.classList.toggle('manual', manual)
+    el('cambio').textContent = manual ? 'Manual' : 'Automática'
+    el('sobreCambio').textContent = !manual ? 'O carro troca sozinho.' : toque ? 'Toque em + com as luzes verdes: a troca sai perfeita e o carro ganha força.' : 'E sobe e Q desce. Troque com as luzes verdes: sai perfeita e o carro ganha força.'
+    try {
+      localStorage.setItem('corrida-realista:manual', manual ? '1' : '0')
+    } catch {
+      // Vale só enquanto a página estiver aberta
+    }
+  }
+  /** Trocas perfeitas seguidas. */
+  let sequencia = 0
+  let apagar = 0
+  function trocar(sentido: 1 | -1) {
+    if (tela !== 'corrida' || corrida.estado.contagem > 0) return
+    const como = trocarMarcha(corrida.jogador.carro, sentido)
+    if (como === null || como === 'desceu') return
+    if (como !== 'giro alto') sequencia = como === 'perfeita' ? sequencia + 1 : 0
+    if (como === 'perfeita') som?.engate()
+    const aviso = el('troca')
+    aviso.textContent = { perfeita: sequencia > 1 ? `Troca perfeita! ${sequencia} seguidas` : 'Troca perfeita!', cedo: 'Cedo demais', tarde: 'Tarde demais', 'giro alto': 'Rápido demais para reduzir' }[como]
+    aviso.style.color = como === 'perfeita' ? '#4ade80' : '#fbbf24'
+    aviso.classList.add('viva')
+    clearTimeout(apagar)
+    apagar = window.setTimeout(() => aviso.classList.remove('viva'), 800)
+  }
+
   function novoDiario() {
     return { voltas: [] as number[], limpas: 0, sujou: false, fora: 0, saidas: [] as number[] }
   }
@@ -112,6 +149,8 @@ function iniciar() {
     volante = 0
     voltas.recomecar()
     cena.recomecar()
+    sequencia = 0
+    mostrarCambio()
   }
 
   function usarCamera(qual: number) {
@@ -435,6 +474,7 @@ function iniciar() {
     ['ajudaAntes', 'ajuda', ajudas.length, -1], ['ajudaDepois', 'ajuda', ajudas.length, 1],
     ['cameraAntes', 'camera', CAMERAS.length, -1], ['cameraDepois', 'camera', CAMERAS.length, 1],
     ['cameraAntesPausa', 'camera', CAMERAS.length, -1], ['cameraDepoisPausa', 'camera', CAMERAS.length, 1],
+    ['cambioAntes', 'cambio', 2, -1], ['cambioDepois', 'cambio', 2, 1],
     ['nivelAntes', 'nivel', niveis.length, -1], ['nivelDepois', 'nivel', niveis.length, 1],
   ] as const) {
     el(id).addEventListener('click', () => {
@@ -442,6 +482,7 @@ function iniciar() {
       if (qual === 'pista') escolherPista()
       else if (qual === 'modo') mostrarModo()
       else if (qual === 'camera') usarCamera(escolha.camera)
+      else if (qual === 'cambio') mostrarCambio()
       else mostrarEscolha()
     })
   }
@@ -580,6 +621,16 @@ function iniciar() {
   let ultimaBatida = 0
 
   let olhoAntes: { x: number; z: number } | null = null
+  /** Na mão, quem não troca bate no limite: o motor corta e volta. */
+  const cortando = (c: Carro) => c.manual && c.marcha > 0 && c.rpm > RPM_MAX - 40 && performance.now() % 110 < 55
+  /** Giro que se vê e se ouve: parado na largada, acelerar faz o motor roncar. */
+  function giroAgora() {
+    const c = corrida.jogador.carro
+    if (corrida.estado.contagem > 0) return 1100 + 3600 * Math.max(teclas.has('ArrowUp') || teclas.has('KeyW') ? 1 : 0, toques.acelerador)
+    return cortando(c) ? RPM_MAX - 350 : c.rpm
+  }
+  const painel = criarPainel(el('relogios'))
+
   function tocar(naGrama: boolean, participantes: typeof corrida.participantes, foco: number, dt: number) {
     if (!som) return
     const { estado } = corrida
@@ -623,11 +674,10 @@ function iniciar() {
     }
     const k = jogador.comandos
     const motor = c.marcha < 0 ? k.freio : k.acelerador
-    const largando = estado.contagem > 0
     som.atualizar({
       // Parado na largada, acelerar faz o motor roncar
-      rpm: largando ? 1100 + 3600 * Math.max(teclas.has('ArrowUp') || teclas.has('KeyW') ? 1 : 0, toques.acelerador) : c.rpm,
-      forca: c.troca > 0 ? 0.1 : motor,
+      rpm: foco === participantes.length - 1 && !noReplay ? giroAgora() : c.rpm,
+      forca: c.troca > 0 || cortando(c) ? 0.1 : motor,
       u: c.u,
       derrapando: c.derrapando,
       freando: c.marcha > 0 && k.freio > 0.5,
@@ -684,7 +734,7 @@ function iniciar() {
 
   el('camera').addEventListener('click', () => usarCamera((escolha.camera + 1) % CAMERAS.length))
 
-  const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR', 'KeyC', 'KeyP', 'KeyM', 'Escape']
+  const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR', 'KeyC', 'KeyP', 'KeyM', 'KeyE', 'KeyQ', 'KeyL', 'KeyK', 'Escape']
   // Alguns teclados não informam o código físico da tecla: usa a letra
   const codigo = (e: KeyboardEvent) => e.code || (e.key.length === 1 && e.key !== ' ' ? `Key${e.key.toUpperCase()}` : e.key === ' ' ? 'Space' : e.key)
   window.addEventListener('keydown', (e) => {
@@ -737,6 +787,11 @@ function iniciar() {
     } else if (tecla === 'Escape' || tecla === 'KeyP') {
       if (!e.repeat) pausar()
     } else if (tecla === 'KeyR') recomecar()
+    else if (tecla === 'KeyE' || tecla === 'KeyL') {
+      if (!e.repeat) trocar(1)
+    } else if (tecla === 'KeyQ' || tecla === 'KeyK') {
+      if (!e.repeat) trocar(-1)
+    }
     else teclas.add(tecla)
   })
   window.addEventListener('keyup', (e) => teclas.delete(codigo(e)))
@@ -774,6 +829,8 @@ function iniciar() {
       pedal.addEventListener(fim, () => (toques[nome] = 0))
     }
   }
+  el('sobeMarcha').addEventListener('pointerdown', () => trocar(1))
+  el('desceMarcha').addEventListener('pointerdown', () => trocar(-1))
   // iPhone não tem tela cheia para páginas: esconde o botão
   el('telacheia').hidden = !document.fullscreenEnabled
   // O botão clicado não fica com o foco, senão o Espaço apertaria ele de novo
@@ -875,8 +932,7 @@ function iniciar() {
     }
     cena.desenhar(vistos, passo, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : tela === 'foto' ? 'foto' : 'corrida', ajuda.linha && !noReplay, corrida.classificando)
 
-    el('velocidade').textContent = String(Math.round(Math.abs(carro.u) * 3.6))
-    el('marcha').textContent = carro.marcha < 0 ? 'Ré' : `${carro.marcha}ª`
+    painel(carro, dt, giroAgora())
     const sozinho = corrida.classificando
     el('tempo').textContent = tempo(sozinho ? (jogador.abriu === null ? 0 : estado.tempo - jogador.abriu) : v.tempo)
     el('numero').textContent = !sozinho ? `Volta ${Math.min(v.volta, corrida.voltas)} de ${corrida.voltas}${corrida.longa && !jogador.paradas ? ' · falta parar' : ''}` : jogador.abriu === null ? 'Embale até a linha' : 'Volta valendo'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anguloMaximo, ASFALTO, GRAMA, novoCarro, simular, type Carro, type Comandos } from './fisica'
+import { anguloMaximo, ASFALTO, GRAMA, novoCarro, simular, trocarMarcha, zonaDaTroca, type Carro, type Comandos } from './fisica'
 
 const SOLTO: Comandos = { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }
 
@@ -174,5 +174,53 @@ describe('física do carro', () => {
     e.u = 4
     for (let i = 0; i < 30; i++) simular(e, { ...SOLTO, volante: 1, freioDeMao: true }, ASFALTO, 1 / 60)
     expect(e.solto).toBe(0)
+  })
+})
+
+describe('marcha na mão', () => {
+  /** Acelera do zero trocando em um ponto da faixa de giro; devolve metros andados e trocas perfeitas. */
+  function arrancar(segundos: number, ponto: ((c: Carro) => number) | null) {
+    const c = novoCarro()
+    c.manual = ponto !== null
+    let perfeitas = 0
+    for (let t = 0; t < segundos; t += 1 / 60) {
+      simular(c, { ...SOLTO, acelerador: 1 }, ASFALTO, 1 / 60)
+      if (ponto && c.u / c.jeito.marchas[c.marcha - 1]! >= ponto(c) && trocarMarcha(c, 1) === 'perfeita') perfeitas++
+    }
+    return { z: c.z, perfeitas, marcha: c.marcha, u: c.u }
+  }
+
+  it('só troca quando mandam', () => {
+    const c = novoCarro()
+    c.manual = true
+    rodar(c, { acelerador: 1 }, 8)
+    expect(c.marcha).toBe(1)
+    expect(c.u).toBeLessThan(c.jeito.marchas[0]! + 0.5)
+  })
+
+  it('a hora certa ganha do automático, por pouco, e a errada perde', () => {
+    const certa = arrancar(15, (c) => zonaDaTroca(c)[0] + 0.03)
+    const automatica = arrancar(15, null)
+    const cedo = arrancar(15, () => 0.5)
+    expect(certa.perfeitas).toBeGreaterThanOrEqual(4)
+    expect(certa.z).toBeGreaterThan(automatica.z)
+    expect(certa.z).toBeLessThan(automatica.z * 1.04)
+    expect(cedo.z).toBeLessThan(automatica.z * 0.99)
+  })
+
+  it('não deixa reduzir com o carro rápido demais e volta para a primeira ao parar', () => {
+    const c = novoCarro()
+    Object.assign(c, { manual: true, marcha: 4, u: 40 })
+    expect(trocarMarcha(c, -1)).toBe('giro alto')
+    expect(c.marcha).toBe(4)
+    c.u = 30
+    expect(trocarMarcha(c, -1)).toBe('desceu')
+    while (c.u > 1) simular(c, { ...SOLTO, freio: 1 }, ASFALTO, 1 / 60)
+    rodar(c, { acelerador: 1 }, 0.1)
+    expect(c.marcha).toBe(1)
+  })
+
+  it('no automático os botões não fazem nada', () => {
+    expect(trocarMarcha(novoCarro(), 1)).toBeNull()
   })
 })

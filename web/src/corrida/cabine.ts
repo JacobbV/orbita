@@ -1,5 +1,6 @@
 // Câmera de dentro: painel, volante com as mãos do piloto, conta-giros e retrovisor.
 // Tudo é medido a partir do olho do motorista, que senta à esquerda (+x), olhando para +z.
+import { luzesDaTroca } from './painel'
 import * as THREE from 'three'
 import type { Carro } from './fisica'
 import { MARCA } from './identidade'
@@ -87,10 +88,10 @@ export function criarCabine(completa: boolean) {
     escrito = agora
     g.fillStyle = '#05070d'
     g.fillRect(0, 0, 512, 208)
-    // Luzes de troca: acendem no fim do giro
+    // Luzes de troca: verdes na hora certa de passar a marcha
+    const luzes = luzesDaTroca(c, 12)
     for (let i = 0; i < 12; i++) {
-      const acesa = giro > 0.62 + i * 0.03
-      g.fillStyle = !acesa ? '#1a2030' : i < 5 ? '#34d399' : i < 9 ? '#fbbf24' : '#f43f5e'
+      g.fillStyle = i < luzes.quantas ? luzes.cor : '#1a2030'
       g.beginPath()
       g.arc(146 + i * 20, 14, 7, 0, 7)
       g.fill()
