@@ -178,6 +178,8 @@ Desafio final de cada unidade: um exercício de código maior. Quem acerta todos
 - [ ] Testar a Corrida Orbital num celular de verdade e ajustar a dificuldade.
 - [x] Partidas ao vivo com canal próprio por partida (PRs #69 e #74); xadrez ao vivo com reenvio dos lances e aviso de conexão (PR #76).
 - [ ] Futebol ao vivo mais liso (último PR da série, em andamento).
+- [x] Esquadrão Órbita, jogo de naves visto por trás: fase 1 com 5 ondas, portais de Verdadeiro ou Falso e a Nave Loop.
+- [ ] Esquadrão Órbita: fases 2 e 3, salvar e continuar, medalha e som.
 - 💡 Tecla de trocar jogador e menu de times no futebol; zonas do Caça-bugs que mudam ao andar; arte nova no Xadrez, na Memória e no Caça-palavras.
 
 ### Salvar e jogar depois (PR #70, no ar)

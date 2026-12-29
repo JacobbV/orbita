@@ -18,6 +18,7 @@ import { lerCombinado } from '../lib/ao-vivo'
 import { FutebolAoVivo } from '../components/jogos/FutebolAoVivo'
 import { Forca } from '../components/jogos/Forca'
 import { Memoria } from '../components/jogos/Memoria'
+import { Nave } from '../components/jogos/Nave'
 import { meusPedidos } from '../lib/api'
 import { mensagemDeErro } from '../lib/erros'
 import {
@@ -370,7 +371,7 @@ export function Jogos() {
             <div className="mj-fundo" role="dialog" aria-modal="true" aria-label="Menu da partida">
               <div className="cartao mj-caixa">
                 <h2>{nomeDoJogo(partida.jogo)}</h2>
-                <p className="jogos-nota">{partida.jogo === 'corrida' ? 'A corrida está pausada.' : 'O tempo da partida não para enquanto o menu está aberto.'}</p>
+                <p className="jogos-nota">{partida.jogo === 'corrida' ? 'A corrida está pausada.' : partida.jogo === 'nave' ? 'A partida está pausada.' : 'O tempo da partida não para enquanto o menu está aberto.'}</p>
                 {jogoSalva(partida.jogo) && (
                   <p className="jogos-nota">
                     {partida.jogo === 'castelo'
@@ -626,6 +627,7 @@ function Jogo({
   const s = partida.salvo
   const mudou = aoMudar as (estado: object) => void
   if (partida.jogo === 'caca-bugs') return <CacaBugs nivel={partida.nivel} fase={partida.fase} aoTerminar={aoTerminar} salvo={lerCacaBugs(s)} aoMudar={mudou} {...(escolhas ? { escolhas } : {})} />
+  if (partida.jogo === 'nave') return <Nave nivel={partida.nivel} pausado={pausado} aoTerminar={aoTerminar} />
   if (partida.jogo === 'futebol') return <Futebol nivel={partida.nivel} aoTerminar={aoTerminar} {...(escolhas ? { escolhas } : {})} />
   if (partida.jogo === 'corrida')
     return (

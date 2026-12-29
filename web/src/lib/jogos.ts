@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 // As regras e as pontuações são puras (testáveis); o banco guarda só a melhor
 // pontuação de cada aluno. Jogo não dá XP nem nota.
 
-export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor' | 'castelo' | 'corrida'
+export type JogoId = 'memoria' | 'forca' | 'caca-palavras' | 'caca-bugs' | 'xadrez' | 'futebol' | 'impostor' | 'castelo' | 'corrida' | 'nave'
 export type NivelDoJogo = 'facil' | 'medio' | 'dificil'
 
 /** Fases extras do Caça-bugs, depois do difícil. Valem como difícil no ranking. */
@@ -28,6 +28,7 @@ export const CATEGORIAS: Array<{ id: CategoriaDoJogo; nome: string }> = [
 export const CATEGORIA_DO_JOGO: Record<JogoId, CategoriaDoJogo> = {
   'caca-bugs': 'acao',
   castelo: 'acao',
+  nave: 'acao',
   impostor: 'misterio',
   futebol: 'esporte',
   corrida: 'esporte',
@@ -57,6 +58,12 @@ export const JOGOS: InfoDoJogo[] = [
     nome: 'Castelo do Código',
     descricao: 'Explore as salas de um castelo em ruínas, golpeie monstros, abra as portas e derrote o Guardião do Loop.',
     niveis: { facil: '4 vidas, Guardião fraco', medio: '3 vidas, monstros mais rápidos', dificil: '3 vidas, Guardião forte e monstros bem rápidos' },
+  },
+  {
+    id: 'nave',
+    nome: 'Esquadrão Órbita',
+    descricao: 'Pilote um caça, derrube ondas de drones, escolha o portal certo e vença a Nave Loop.',
+    niveis: { facil: 'Menos drones, mais escudo', medio: '5 ondas e o chefe', dificil: 'Muitos drones, bem rápidos' },
   },
   {
     id: 'impostor',

@@ -1,0 +1,66 @@
+/* Esquadrão Órbita: a tela fica no alto e os botões embaixo, sem cobrir o jogo. */
+.nave-jogo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  touch-action: none;
+}
+
+.nave-palco {
+  position: relative;
+  width: min(100%, 960px, calc((100dvh - 230px) * 16 / 9));
+  min-width: min(100%, 320px);
+}
+
+.nave-tela {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+}
+
+.nave-pausa {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: rgb(11 14 31 / 70%);
+}
+
+.nave-controles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.nave-controles .botao {
+  min-width: 92px;
+  min-height: 48px;
+}
+
+.nave-ajuda {
+  text-align: center;
+}
+
+/* Celular deitado: botões ao lado da tela, para ela ocupar a altura toda. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .nave-jogo {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .nave-palco {
+    width: min(100% - 104px, calc((100dvh - 100px) * 16 / 9));
+  }
+
+  .nave-controles {
+    flex-direction: column;
+  }
+
+  .nave-ajuda {
+    display: none;
+  }
+}
