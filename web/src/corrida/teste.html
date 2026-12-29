@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Corrida: Autódromo da Serra (teste)</title>
-<meta name="claude:search" content="Teste de um jogo de corrida em 3D: seis carros no Autódromo da Serra, com árvores, morros e luz de fim de tarde. Dirija com o teclado no computador ou com volante e pedais na tela do celular.">
+<title>Corrida realista (teste)</title>
+<meta name="claude:search" content="Teste de um jogo de corrida em 3D: seis carros em três pistas, na serra, no sertão e na cidade à noite. Dirija com o teclado no computador ou com volante e pedais na tela do celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -47,9 +47,11 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 #pausa{width:min(320px,88vw);left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
 .tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
 .tela p,.tela small,.tela summary{color:#b4bad8;font-size:14px}
-.cartao{display:flex;align-items:center;gap:14px;border:1px solid #22d3ee;background:#123542;border-radius:12px;padding:8px 14px}
+.cartao{display:flex;align-items:center;gap:10px;border:1px solid #22d3ee;background:#123542;border-radius:12px;padding:8px}
 .cartao svg{width:64px;height:52px;flex:none}
 .cartao small{display:block}
+.cartao>div{flex:1;min-width:0}
+.cartao button{width:40px;flex:none;padding:0!important;font-size:20px!important}
 .linha{display:grid;grid-template-columns:92px 44px 1fr 44px;align-items:center;gap:6px;text-align:center}
 .linha small{text-align:left}
 .linha button{padding:0!important;font-size:20px!important}
@@ -85,11 +87,11 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 <body data-tela="menu">
 <canvas id="pista"></canvas>
 <div class="c" id="topo"><div id="lugar">6º</div><div id="numero">Volta 1</div><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
-<div id="botoes"><button id="camera">Câmera: Atrás</button><button id="pausar">Pausa</button></div>
+<div id="botoes"><button id="camera">Câmera: Atrás</button><button id="som">Som: sim</button><button id="pausar">Pausa</button></div>
 <svg class="c" id="mapa" aria-label="Mapa da pista"><polygon fill="none" stroke="#e5e7f5" stroke-width="20" stroke-linejoin="round"/></svg>
 <div id="aviso"></div>
 <div class="tela" id="menu"><h1>GP Órbita</h1><p>Direção realista: freie antes da curva, acelere na saída.</p>
-<div class="cartao"><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#fbbf24" stroke-width="34" stroke-linejoin="round"/></svg><div><b>Autódromo da Serra</b><small>2,9 km, 3 voltas</small><small id="melhorVolta"></small></div></div>
+<div class="cartao"><button id="pistaAntes" aria-label="Pista: anterior">‹</button><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#fbbf24" stroke-width="34" stroke-linejoin="round"/></svg><div><b id="nomeDaPista"></b><small id="sobrePista"></small><small id="melhorVolta"></small></div><button id="pistaDepois" aria-label="Pista: próxima">›</button></div>
 <div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><div><b id="estilo"></b><small id="tipo"></small></div><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
 <div class="linha"><small>Cor</small><button id="corAntes" aria-label="Cor: anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Cor: próximo">›</button></div>
 <div class="linha"><small>Adversários</small><button id="nivelAntes" aria-label="Adversários: anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Adversários: próximo">›</button></div>
@@ -97,14 +99,14 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 <small id="sobreAjuda"></small>
 <button class="forte" id="largar">Correr</button>
 <details><summary>Suas melhores corridas</summary><ul id="listaRecordes"></ul></details></div>
-<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><button id="recomecar">Recomeçar a corrida</button><button id="telacheia">Tela cheia</button><button id="sair">Voltar ao menu</button></div>
+<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><button id="recomecar">Recomeçar a corrida</button><button id="somMenu">Som: sim</button><button id="telacheia">Tela cheia</button><button id="sair">Voltar ao menu</button></div>
 <div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small>Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
 <table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
 <button class="forte" id="denovo">Correr de novo</button><button id="trocar">Voltar ao menu</button></div>
 <div id="dicaGiro">Arraste para girar o carro</div>
 <div id="contagem"></div>
 <div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div></div>
-<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> câmera · <b>R</b> recomeça · <b>P</b> pausa</div>
+<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> câmera · <b>M</b> som · <b>R</b> recomeça · <b>P</b> pausa</div>
 <svg id="volante" viewBox="0 0 150 150" aria-label="Volante"><circle cx="75" cy="75" r="64" fill="#0b0e1f73" stroke="#e5e7f5" stroke-width="13"/><path d="M14 72H136M75 78V136" stroke="#e5e7f5" stroke-width="12"/><circle cx="75" cy="76" r="20" fill="#22d3ee"/><path d="M69 11H81" stroke="#22d3ee" stroke-width="13"/></svg>
 <div class="pedal" id="frear">Freio</div>
 <div class="pedal" id="acelerar">Acelerar</div>

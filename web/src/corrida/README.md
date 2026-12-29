@@ -2,7 +2,7 @@
 
 - **Nas palavras do Jacó:** "um outro jogo como aquele, só que realista". Também no computador, com teclado.
 - **Pergunta do protótipo:** dirigir é gostoso no computador e no celular (iPhone 11)?
-- **Controles:** setas ou WASD, Espaço (freio de mão), C (câmera), R; no celular, volante e pedais.
+- **Controles:** setas ou WASD, Espaço (freio de mão), C (câmera), M (som), P (pausa), R; no celular, volante e pedais.
 - **Manter:** a direção aprovada em 28/12; a sensação de física realista; a derrapagem no freio de mão.
 - **Evitar:** adversário batendo sem parar ("sem muita loucura"); derrapar com um toque no volante; ficar preso na grama; carro pesado demais nas curvas; velocidade sem limite.
 - **Como rodar:** `npm run teste:corrida` e abrir `web/dist-corrida/index.html`.
@@ -24,6 +24,11 @@
 - Pontos: por lugar (500 a 110), vezes o nível (1, 1,5 ou 2), mais 50 por volta sem sair do asfalto; Iniciante vale 80% e Sem ajudas 110%. Em `resultado.ts`.
 - Recordes ficam só no aparelho. O ranking da turma entra com a publicação em Órbita > Jogos.
 
+## Pistas e som
+- Três pistas em `circuitos.ts`, cada uma com traçado, céu, luz, chão e plantas próprios: Autódromo da Serra (2,9 km, fim de tarde), Circuito do Sertão (3,8 km, sol alto) e Circuito da Cidade (2,7 km, noite com postes, prédios e farol). Nomes são sugestão.
+- Recordes separados por pista.
+- Sons criados por código em `som.ts`: motor pelo giro, adversário mais perto, vento, pneu, grama, mureta, batida e contagem. Liga e desliga na tela ou na tecla M. Volumes são palpite, ajustar depois de ouvir.
+
 ## Carros
 - Marca própria "Orbe" (planeta com órbita) e quatro modelos: Perseu (Esportivo), Andrômeda (GT), Meteoro (Hatch) e Kepler (Protótipo). Nomes são sugestão. Trocar a cor não troca o modelo.
 - Cada modelo tem rodas, grade, faróis, lanternas e placa próprios, em `identidade.ts`. A carroceria dos quatro ainda parte do mesmo modelo livre (`carro3d.ts`) e só muda a aparência, não a direção.
@@ -36,4 +41,4 @@
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe e Frente.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (em teste). Depois: outras pistas, som, ranking e publicação.
+6. Identidade dos carros (feita), três pistas e sons (em teste). Depois: seis carros novos em 3D, ranking e publicação.

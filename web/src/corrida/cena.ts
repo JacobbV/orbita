@@ -5,9 +5,9 @@ import { criarCenario } from './cenario'
 import type { Participante } from './corrida'
 import { anguloMaximo, type Carro } from './fisica'
 import { criarLinha } from './linha'
-import { SERRA } from './pista'
+import type { Circuito } from './circuitos'
 import { criarRelevo } from './relevo'
-import { criarCeu, SOL } from './texturas'
+import { criarCeu } from './texturas'
 
 /** O que a câmera mostra: o carro no menu, a corrida ou o carro depois da chegada. */
 export type Vista = 'menu' | 'corrida' | 'chegada'
@@ -24,33 +24,70 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   desenhista.shadowMap.type = THREE.PCFShadowMap
 
   const cena = new THREE.Scene()
-  cena.fog = new THREE.Fog(0xd0935f, 140, 1250)
+  const neblina = new THREE.Fog(0, 140, 1250)
+  cena.fog = neblina
   const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1700)
-
-  // O céu também ilumina e aparece refletido na pintura do carro
-  const ceu = criarCeu()
-  const soCeu = new THREE.Scene()
-  soCeu.add(ceu)
-  const gerador = new THREE.PMREMGenerator(desenhista)
-  cena.environment = gerador.fromScene(soCeu, 0, 1, 2000).texture
-  cena.environmentIntensity = 1
-  gerador.dispose()
-  cena.add(ceu)
-
-  cena.add(new THREE.HemisphereLight(0xe8cdb8, 0x6b5a3c, 1.5))
-  const sol = new THREE.DirectionalLight(0xffc98a, 3.4)
+  const luz = new THREE.HemisphereLight()
+  const sol = new THREE.DirectionalLight()
   sol.castShadow = true
   sol.shadow.mapSize.setScalar(toque ? 1024 : 2048)
   const area = toque ? 45 : 75
   Object.assign(sol.shadow.camera, { left: -area, right: area, top: area, bottom: -area, near: 1, far: 420 })
   sol.shadow.bias = -0.0006
   sol.shadow.normalBias = 0.05
-  cena.add(sol, sol.target)
+  cena.add(luz, sol, sol.target)
+  // Farol do jogador, só nas pistas à noite
+  const farol = new THREE.SpotLight(0xfff0d8, 900, 95, 0.42, 0.7, 1.6)
+  cena.add(farol, farol.target)
 
-  const relevo = criarRelevo(SERRA)
-  criarCenario(cena, SERRA, relevo)
-  const linha = criarLinha(SERRA, relevo)
-  cena.add(linha.malha)
+  let mundo = new THREE.Group()
+  let relevo!: ReturnType<typeof criarRelevo>
+  let linha!: ReturnType<typeof criarLinha>
+  let ceu!: ReturnType<typeof criarCeu>
+  const direcaoDoSol = new THREE.Vector3()
+
+  /** Troca a pista inteira: chão, plantas, céu e luz. */
+  function montarPista(circuito: Circuito) {
+    const { tema, pista } = circuito
+    cena.remove(mundo)
+    mundo.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      o.geometry.dispose()
+      for (const m of [o.material].flat() as THREE.MeshLambertMaterial[]) {
+        m.map?.dispose()
+        m.dispose()
+      }
+      if (o instanceof THREE.InstancedMesh) o.dispose()
+    })
+    mundo = new THREE.Group()
+    // O céu também ilumina e aparece refletido na pintura do carro
+    ceu = criarCeu(tema)
+    const soCeu = new THREE.Scene()
+    soCeu.add(ceu)
+    const gerador = new THREE.PMREMGenerator(desenhista)
+    cena.environment?.dispose()
+    cena.environment = gerador.fromScene(soCeu, 0, 1, 2000).texture
+    cena.environmentIntensity = tema.reflexo
+    gerador.dispose()
+
+    neblina.color.set(tema.neblina.cor)
+    neblina.near = tema.neblina.perto
+    neblina.far = tema.neblina.longe
+    luz.color.set(tema.luz.ceu)
+    luz.groundColor.set(tema.luz.chao)
+    luz.intensity = tema.luz.forca
+    sol.color.set(tema.corDoSol)
+    sol.intensity = tema.forcaDoSol
+    direcaoDoSol.set(...tema.sol).normalize()
+    farol.visible = tema.noite
+
+    relevo = criarRelevo(pista, tema.relevo)
+    criarCenario(mundo, circuito, relevo)
+    linha = criarLinha(pista, relevo)
+    mundo.add(ceu, linha.malha)
+    cena.add(mundo)
+    rumo = null
+  }
   let modelos: ReturnType<typeof criarCarro>[] = []
   /** Monta os carros, na mesma ordem dos participantes. */
   function montarCarros(lista: { estilo: NomeDoEstilo; pintura: Pintura }[]) {
@@ -197,12 +234,17 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       carro.position.y,
       Math.round((c.z + Math.cos(c.direcao) * f) / salto) * salto,
     )
-    sol.position.copy(sol.target.position).addScaledVector(SOL, 200)
+    sol.position.copy(sol.target.position).addScaledVector(direcaoDoSol, 200)
+    if (farol.visible) {
+      farol.position.copy(carro.position).addScaledVector(cima, 0.75).addScaledVector(frente, 1.9)
+      farol.target.position.copy(carro.position).addScaledVector(frente, 30).addScaledVector(cima, -0.6)
+    }
     desenhista.render(cena, camera)
   }
 
   return {
     desenhar,
+    montarPista,
     montarCarros,
     redimensionar,
     aliviar,

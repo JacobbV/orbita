@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bater, criarCorrida, NIVEIS, VOLTAS, type Nivel } from './corrida'
+import { CIRCUITOS } from './circuitos'
 import { novoCarro, type Comandos } from './fisica'
 import { LARGURA, SERRA } from './pista'
 import { sorteio } from './relevo'
@@ -18,8 +19,10 @@ describe('corrida', () => {
   })
 
   // O jogador fica parado na grade: aqui só os adversários disputam
-  it.each(Object.keys(NIVEIS) as Nivel[])('no nível %s os cinco disputam e terminam sem loucura', (nivel) => {
-    const c = criarCorrida(SERRA, nivel, sorteio(7))
+  it.each(
+    CIRCUITOS.flatMap((c) => (Object.keys(NIVEIS) as Nivel[]).map((n) => [c.id, n, c.pista] as const)),
+  )('em %s, no nível %s, os cinco disputam e terminam sem loucura', (id, nivel, pista) => {
+    const c = criarCorrida(pista, nivel, sorteio(7))
     const pilotos = c.participantes.filter((p) => p.piloto)
     let fora = 0
     let quadros = 0
@@ -41,7 +44,8 @@ describe('corrida', () => {
       expect(t).toBeLessThan(115)
     }
     expect(fora / quadros).toBeLessThan(0.05)
-    expect(trocas).toBeGreaterThan(3)
+    // Nas pistas novas há menos pontos de ultrapassagem que na Serra
+    expect(trocas).toBeGreaterThan(id === 'serra' ? 3 : 1)
   }, 60_000)
 
   it('uma fechada do jogador tira o adversário da linha dele', () => {

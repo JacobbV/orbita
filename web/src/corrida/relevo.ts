@@ -1,4 +1,4 @@
-// Relevo da Serra: ondulações leves na pista e morros em volta.
+// Relevo: ondulações leves na pista e morros em volta.
 import { MURETA, type Pista, type Ponto } from './pista'
 
 /** Números "sorteados" sempre iguais, para o cenário não mudar a cada visita. */
@@ -25,7 +25,7 @@ const morros = (x: number, z: number) =>
   0.15 * Math.sin(x * 0.019 + z * 0.013) +
   0.07 * Math.cos(x * 0.041 - z * 0.037)
 
-export function criarRelevo(pista: Pista) {
+export function criarRelevo(pista: Pista, tamanho = { ondas: 1, morros: 95 }) {
   const eixo: Ponto[] = []
   for (let s = 0; s < pista.volta; s += 10) eixo.push(pista.ponto(s))
 
@@ -36,10 +36,10 @@ export function criarRelevo(pista: Pista) {
     return Math.sqrt(menor)
   }
   /** Altura do chão onde o carro anda (até a mureta). */
-  const alturaDaPista = ondas
+  const alturaDaPista = (x: number, z: number) => ondas(x, z) * tamanho.ondas
   /** Altura do chão em qualquer lugar. */
   const altura = (x: number, z: number, d = distancia(x, z)) =>
-    ondas(x, z) + suave(MURETA + 12, 420, d) * 95 * morros(x, z)
+    alturaDaPista(x, z) + suave(MURETA + 12, 420, d) * tamanho.morros * morros(x, z)
   return { distancia, altura, alturaDaPista }
 }
 

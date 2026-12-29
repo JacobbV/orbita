@@ -2,14 +2,13 @@
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { criarCena } from './cena'
 import { comecosDeCurva } from './cenario'
+import { CIRCUITOS } from './circuitos'
 import { criarCorrida, LARGADA, NIVEIS, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
 import { criarCronometro } from './cronometro'
 import type { Comandos } from './fisica'
-import { LARGURA, SERRA } from './pista'
+import { LARGURA, MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, lerRecordes, pontuar, type Ajuda } from './resultado'
-
-const VOLTA = SERRA.volta
-const CURVAS = comecosDeCurva(SERRA).map((c) => c.s)
+import { criarSom, type Som } from './som'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -40,21 +39,23 @@ const hexa = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
-  const escolha = { estilo: 0, cor: 0, nivel: 1, ajuda: 1 }
+  const escolha = { pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1 }
   const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
   let tela: 'menu' | 'corrida' | 'pausa' | 'fim' = 'menu'
   /** O que aconteceu na corrida do jogador, para a tela de chegada. */
   let diario = novoDiario()
-  let corrida = criarCorrida(SERRA)
+  let circuito = CIRCUITOS[0]!
+  let curvas: number[] = []
+  let corrida = criarCorrida(circuito.pista)
   const cena = criarCena(el<HTMLCanvasElement>('pista'), toque)
   window.addEventListener('resize', cena.redimensionar)
 
   const teclas = new Set<string>()
   const toques = { volante: 0, acelerador: 0, freio: 0 }
   let volante = 0
-  const voltas = criarCronometro(VOLTA, LARGADA)
+  let voltas = criarCronometro(circuito.pista.volta, LARGADA)
 
   function novoDiario() {
     return { voltas: [] as number[], limpas: 0, sujou: false, fora: 0, saidas: [] as number[] }
@@ -68,7 +69,7 @@ function iniciar() {
 
   function recomecar() {
     diario = novoDiario()
-    corrida = criarCorrida(SERRA, niveis[escolha.nivel]!)
+    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!)
     volante = 0
     voltas.recomecar()
     cena.recomecar()
@@ -88,7 +89,7 @@ function iniciar() {
   }
 
   function mostrarRecordes() {
-    const r = lerRecordes()
+    const r = lerRecordes(circuito.id)
     el('melhorVolta').textContent = r.volta === null ? 'Sem tempo ainda' : `Melhor volta ${tempo(r.volta)}`
     el('listaRecordes').replaceChildren(
       ...(r.corridas.length ? r.corridas : [null]).map((c, i) => {
@@ -131,7 +132,7 @@ function iniciar() {
     const melhor = Math.min(...diario.voltas)
     const nivel = niveis[escolha.nivel]!
     const pontos = pontuar(lugar, nivel, diario.limpas, ajudas[escolha.ajuda]!)
-    const recorde = guardar({ pontos, tempo: total, lugar, nivel }, melhor)
+    const recorde = guardar(circuito.id, { pontos, tempo: total, lugar, nivel }, melhor)
     el('resultado').textContent = `${lugar}º lugar`
     el('seuTempo').textContent = tempo(total)
     el('pontos').textContent = `${pontos} pontos`
@@ -148,7 +149,37 @@ function iniciar() {
     mostrarClassificacao()
     abrir('fim')
   }
+  // Mapa: o desenho da pista vista de cima, com os carros
+  const mapa = el('mapa')
+  const pontos = corrida.participantes.map((p, i) => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+    c.setAttribute('r', p === corrida.jogador ? '34' : '24')
+    c.setAttribute('fill', p === corrida.jogador ? '#22d3ee' : hexa(DELES[i]!.pintura.cor))
+    mapa.append(c)
+    return c
+  })
+
+  function escolherPista() {
+    circuito = CIRCUITOS[escolha.pista]!
+    const { pista } = circuito
+    curvas = comecosDeCurva(pista).map((c) => c.s)
+    voltas = criarCronometro(pista.volta, LARGADA)
+    const xy = Array.from({ length: 200 }, (_, i) => pista.ponto((i * pista.volta) / 200)).map((p) => [-p.x, -p.z] as const)
+    const [x0, y0] = [Math.min(...xy.map((p) => p[0])) - 50, Math.min(...xy.map((p) => p[1])) - 50]
+    const [x1, y1] = [Math.max(...xy.map((p) => p[0])) + 50, Math.max(...xy.map((p) => p[1])) + 50]
+    for (const id of ['mapa', 'miniatura']) {
+      el(id).setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`)
+      el(id).querySelector('polygon')!.setAttribute('points', xy.map((p) => p.join(',')).join(' '))
+    }
+    el('nomeDaPista').textContent = circuito.nome
+    el('sobrePista').textContent = `${(pista.volta / 1000).toFixed(1).replace('.', ',')} km · ${circuito.sobre}`
+    cena.montarPista(circuito)
+    recomecar()
+    mostrarRecordes()
+  }
+
   for (const [id, qual, total, passo] of [
+    ['pistaAntes', 'pista', CIRCUITOS.length, -1], ['pistaDepois', 'pista', CIRCUITOS.length, 1],
     ['estiloAntes', 'estilo', estilos.length, -1], ['estiloDepois', 'estilo', estilos.length, 1],
     ['corAntes', 'cor', CORES.length, -1], ['corDepois', 'cor', CORES.length, 1],
     ['ajudaAntes', 'ajuda', ajudas.length, -1], ['ajudaDepois', 'ajuda', ajudas.length, 1],
@@ -156,14 +187,92 @@ function iniciar() {
   ] as const) {
     el(id).addEventListener('click', () => {
       escolha[qual] = (escolha[qual] + passo + total) % total
-      mostrarEscolha()
+      if (qual === 'pista') escolherPista()
+      else mostrarEscolha()
     })
   }
   for (const id of ['largar', 'denovo', 'recomecar']) el(id).addEventListener('click', correr)
   for (const id of ['trocar', 'sair']) el(id).addEventListener('click', irParaMenu)
   for (const id of ['pausar', 'continuar']) el(id).addEventListener('click', pausar)
+  escolherPista()
   mostrarEscolha()
-  mostrarRecordes()
+
+  // Som: o navegador só deixa começar depois de um toque ou de uma tecla
+  let som: Som | null = null
+  let contexto: AudioContext | null = null
+  let mudo = false
+  try {
+    mudo = localStorage.getItem('corrida-realista:mudo') === '1'
+  } catch {
+    // Sem armazenamento: começa com som
+  }
+  function acordarSom() {
+    if (!contexto) {
+      try {
+        contexto = new AudioContext()
+        som = criarSom(contexto)
+      } catch {
+        return
+      }
+    }
+    if (contexto.state !== 'running' && !document.hidden) void contexto.resume().catch(() => undefined)
+  }
+  for (const tipo of ['pointerup', 'touchend', 'keydown'] as const) window.addEventListener(tipo, acordarSom)
+  const mostrarSom = () => {
+    for (const id of ['som', 'somMenu']) el(id).textContent = mudo ? 'Som: não' : 'Som: sim'
+  }
+  function trocarSom() {
+    mudo = !mudo
+    mostrarSom()
+    try {
+      localStorage.setItem('corrida-realista:mudo', mudo ? '1' : '0')
+    } catch {
+      // Vale só enquanto a página estiver aberta
+    }
+  }
+  for (const id of ['som', 'somMenu']) el(id).addEventListener('click', trocarSom)
+  mostrarSom()
+  let contou = 0
+  let ultimaBatida = 0
+
+  function tocar(naGrama: boolean) {
+    if (!som) return
+    const { jogador, participantes, estado } = corrida
+    const c = jogador.carro
+    som.volume(mudo || tela === 'menu' || tela === 'pausa' ? 0 : tela === 'fim' ? 0.35 : 0.8)
+    let outro = null
+    for (const p of participantes) {
+      if (p === jogador) continue
+      const dx = p.carro.x - c.x
+      const dz = p.carro.z - c.z
+      const distancia = Math.hypot(dx, dz)
+      if (outro && outro.distancia < distancia) continue
+      outro = { distancia, lado: (dz * Math.sin(c.direcao) - dx * Math.cos(c.direcao)) / Math.max(distancia, 4), rpm: p.carro.rpm }
+    }
+    const k = jogador.comandos
+    const motor = c.marcha < 0 ? k.freio : k.acelerador
+    const largando = estado.contagem > 0
+    som.atualizar({
+      // Parado na largada, acelerar faz o motor roncar
+      rpm: largando ? 1100 + 3600 * Math.max(teclas.has('ArrowUp') || teclas.has('KeyW') ? 1 : 0, toques.acelerador) : c.rpm,
+      forca: c.troca > 0 ? 0.1 : motor,
+      u: c.u,
+      derrapando: c.derrapando,
+      freando: c.marcha > 0 && k.freio > 0.5,
+      naGrama,
+      raspando: Math.abs(jogador.lado) > MURETA - 0.1,
+      outro,
+    })
+    if (tela !== 'corrida') return
+    const agora = performance.now()
+    if (jogador.impacto > 0.8 && agora - ultimaBatida > 180) {
+      som.bater(jogador.impacto)
+      ultimaBatida = agora
+    }
+    const conta = Math.ceil(estado.contagem)
+    if (conta !== contou) som.bipe(conta === 0)
+    contou = conta
+  }
 
   // Arrastar com o mouse ou o dedo gira o carro; a rodinha aproxima
   const pista = el('pista')
@@ -182,7 +291,7 @@ function iniciar() {
   }
   el('camera').addEventListener('click', trocarCamera)
 
-  const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR', 'KeyC', 'KeyP', 'Escape']
+  const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR', 'KeyC', 'KeyP', 'KeyM', 'Escape']
   // Alguns teclados não informam o código físico da tecla: usa a letra
   const codigo = (e: KeyboardEvent) => e.code || (e.key.length === 1 && e.key !== ' ' ? `Key${e.key.toUpperCase()}` : e.key === ' ' ? 'Space' : e.key)
   window.addEventListener('keydown', (e) => {
@@ -198,6 +307,8 @@ function iniciar() {
     e.preventDefault()
     if (tecla === 'KeyC') {
       if (!e.repeat) trocarCamera()
+    } else if (tecla === 'KeyM') {
+      if (!e.repeat) trocarSom()
     } else if (tecla === 'Escape' || tecla === 'KeyP') {
       if (!e.repeat) pausar()
     } else if (tecla === 'KeyR') recomecar()
@@ -247,26 +358,10 @@ function iniciar() {
   })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && tela === 'corrida') pausar()
+    if (document.hidden) void contexto?.suspend()
+    else if (contexto) acordarSom()
   })
   document.addEventListener('contextmenu', (e) => e.preventDefault())
-
-  // Mapa: o desenho da pista vista de cima, com o carro
-  const mapa = el('mapa')
-  const xy = Array.from({ length: 200 }, (_, i) => SERRA.ponto((i * VOLTA) / 200)).map((p) => [-p.x, -p.z] as const)
-  const [x0, y0] = [Math.min(...xy.map((p) => p[0])) - 50, Math.min(...xy.map((p) => p[1])) - 50]
-  const [x1, y1] = [Math.max(...xy.map((p) => p[0])) + 50, Math.max(...xy.map((p) => p[1])) + 50]
-  mapa.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`)
-  const desenho = xy.map((p) => p.join(',')).join(' ')
-  mapa.querySelector('polygon')!.setAttribute('points', desenho)
-  el('miniatura').setAttribute('viewBox', mapa.getAttribute('viewBox')!)
-  el('miniatura').querySelector('polygon')!.setAttribute('points', desenho)
-  const pontos = corrida.participantes.map((p, i) => {
-    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
-    c.setAttribute('r', p === corrida.jogador ? '34' : '24')
-    c.setAttribute('fill', p === corrida.jogador ? '#22d3ee' : hexa(DELES[i]!.pintura.cor))
-    mapa.append(c)
-    return c
-  })
 
   let lento = 0
   let antes = performance.now()
@@ -293,7 +388,7 @@ function iniciar() {
     // Freio automático do modo Iniciante: segura o carro antes da curva
     const ajuda = AJUDAS[ajudas[escolha.ajuda]!]
     if (ajuda.freio && corrida.jogador.carro.u > 10) {
-      const sobra = corrida.jogador.carro.u - velocidadeSegura(SERRA, corrida.jogador.s, 0.85)
+      const sobra = corrida.jogador.carro.u - velocidadeSegura(circuito.pista, corrida.jogador.s, 0.85)
       if (sobra > 0) k.acelerador = 0
       if (sobra > 1) k.freio = Math.max(k.freio, limitar(sobra / 4, 0, 1))
     }
@@ -310,7 +405,7 @@ function iniciar() {
       diario.fora = naGrama ? diario.fora + dt : 0
       if (antesFora < 0.3 && diario.fora >= 0.3) {
         diario.sujou = true
-        diario.saidas.push(curvaEm(jogador.s, CURVAS, VOLTA))
+        diario.saidas.push(curvaEm(jogador.s, curvas, circuito.pista.volta))
       }
       if (jogador.chegada !== null) chegar(jogador.chegada)
       else if (voltas.estado.volta > eraVolta) {
@@ -320,6 +415,7 @@ function iniciar() {
       }
     } else if (tela === 'fim' && corrida.participantes.filter((p) => p.chegada !== null).length > chegadas) mostrarClassificacao()
     const v = voltas.estado
+    tocar(naGrama)
 
     // Antes de desenhar, porque mudar a nitidez apaga a tela
     if (lento >= 3) {

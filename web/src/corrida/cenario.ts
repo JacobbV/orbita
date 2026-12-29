@@ -1,9 +1,10 @@
-// Cenário da Serra: chão, asfalto, zebras, muretas, árvores, placas e largada.
+// Cenário de cada pista: chão, asfalto, zebras, muretas, árvores, placas e largada.
 import * as THREE from 'three'
 import { caixa } from './carro3d'
+import type { Circuito, Tema } from './circuitos'
 import { LARGURA, MURETA, type Pista } from './pista'
 import { sorteio, type Relevo } from './relevo'
-import { arvores, asfalto, capim, grama, textura } from './texturas'
+import { arvores, asfalto, caatinga, capim, grama, janelas, textura } from './texturas'
 
 const MEIA = LARGURA / 2
 
@@ -44,7 +45,7 @@ function perfilNaPista(
   return g
 }
 
-function criarChao(pista: Pista, relevo: Relevo) {
+function criarChao(pista: Pista, relevo: Relevo, tema: Tema) {
   const celula = 12
   const margem = 560
   let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]
@@ -62,9 +63,9 @@ function criarChao(pista: Pista, relevo: Relevo) {
   const pos = g.getAttribute('position')
   const uv = g.getAttribute('uv')
   const cores = new Float32Array(pos.count * 3)
-  const seco = new THREE.Color(0xe0c08a)
-  const verde = new THREE.Color(0xb5b47c)
-  const mata = new THREE.Color(0x6f7550)
+  const seco = new THREE.Color(tema.chao.seco)
+  const verde = new THREE.Color(tema.chao.verde)
+  const mata = new THREE.Color(tema.chao.longe)
   const cor = new THREE.Color()
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i)
@@ -74,6 +75,8 @@ function criarChao(pista: Pista, relevo: Relevo) {
     uv.setXY(i, x / 9, z / 9)
     const mancha = 0.5 + 0.3 * Math.sin(x * 0.031 + 1) * Math.cos(z * 0.027) + 0.2 * Math.sin((x - z) * 0.071)
     cor.copy(verde).lerp(seco, mancha * 0.7).lerp(mata, Math.min(1, Math.max(0, (d - 60) / 200)))
+    // A luz dos postes chega um pouco na grama da beira
+    if (tema.noite) cor.multiplyScalar(1 + 1.6 * Math.exp(-((d / 24) ** 2)))
     cor.toArray(cores, i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(cores, 3))
@@ -81,7 +84,7 @@ function criarChao(pista: Pista, relevo: Relevo) {
   const chao = new THREE.Mesh(
     g,
     new THREE.MeshLambertMaterial({
-      map: grama(),
+      map: grama(tema.chao.fundo, tema.chao.matiz),
       vertexColors: true,
       polygonOffset: true,
       polygonOffsetFactor: 2,
@@ -149,32 +152,121 @@ function espalhar(
   }
 }
 
-function plantar(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
+function plantar(cena: THREE.Object3D, pista: Pista, relevo: Relevo, tema: Tema) {
+  const seca = tema.plantas.quais === 'caatinga'
   const r = sorteio(31)
-  const mapa = arvores()
+  const mapa = seca ? caatinga() : arvores()
   const folha = new THREE.MeshLambertMaterial({ map: mapa, alphaTest: 0.28, side: THREE.DoubleSide })
   const pinheiros: { x: number; y: number; z: number; k: number }[] = []
   const redondas: typeof pinheiros = []
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < tema.plantas.arvores; i++) {
     const longe = r()
     const lado = (MURETA + 7 + longe ** 1.7 * 260) * (r() < 0.5 ? -1 : 1)
     const p = pista.ponto(r() * pista.volta, lado)
     if (relevo.distancia(p.x, p.z) < MURETA + 6) continue
     const l = { x: p.x, y: relevo.altura(p.x, p.z) - 0.3, z: p.z, k: 0.65 + r() * 0.7 }
-    if (r() < 0.72) pinheiros.push(l)
+    if (r() < (seca ? 0.35 : 0.72)) pinheiros.push(l)
     else redondas.push({ ...l, k: l.k * 0.8 })
   }
-  espalhar(cena, cruzados(3, 7.5, 15, 0, 0.5), folha, pinheiros, true)
-  espalhar(cena, cruzados(3, 9, 12, 0.5, 1), folha, redondas, true)
+  espalhar(cena, seca ? cruzados(2, 4.2, 6.6, 0, 0.5) : cruzados(3, 7.5, 15, 0, 0.5), folha, pinheiros, true)
+  espalhar(cena, seca ? cruzados(3, 6, 5.4, 0.5, 1) : cruzados(3, 9, 12, 0.5, 1), folha, redondas, true)
 
   const moitas: typeof pinheiros = []
-  for (let i = 0; i < 7000; i++) {
+  for (let i = 0; i < tema.plantas.capim; i++) {
     const lado = (MEIA + 1.8 + r() ** 1.5 * 16) * (r() < 0.5 ? -1 : 1)
     const p = pista.ponto(r() * pista.volta, lado)
     moitas.push({ x: p.x, y: relevo.altura(p.x, p.z) - 0.06, z: p.z, k: 0.5 + r() * 0.8 })
   }
   const mato = new THREE.MeshLambertMaterial({ map: capim(), alphaTest: 0.4, side: THREE.DoubleSide })
   espalhar(cena, cruzados(2, 1.1, 0.42, 0, 1), mato, moitas, false)
+}
+
+/** Prédios em volta da pista da cidade: caixas com janelas acesas, longe do asfalto. */
+function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
+  const r = sorteio(63)
+  const fachada = janelas()
+  const lugares: { x: number; z: number; l: number; f: number; a: number; giro: number }[] = []
+  for (let i = 0; i < 1500 && lugares.length < 230; i++) {
+    const fora = MURETA + 20 + r() ** 1.6 * 230
+    const p = pista.ponto(r() * pista.volta, fora * (r() < 0.5 ? -1 : 1))
+    const l = 14 + r() * 14
+    const f = 14 + r() * 14
+    const folga = Math.hypot(l, f) / 2
+    if (relevo.distancia(p.x, p.z) < MURETA + 7 + folga) continue
+    if (lugares.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < folga + Math.hypot(o.l, o.f) / 2)) continue
+    lugares.push({ x: p.x, z: p.z, l, f, a: 12 + r() ** 2 * 60 + Math.min(30, fora * 0.12), giro: p.direcao })
+  }
+  // Uma forma só para todos: cada face repete as janelas conforme o tamanho
+  const pos: number[] = []
+  const nor: number[] = []
+  const uv: number[] = []
+  const cores: number[] = []
+  const caixaBase = new THREE.BoxGeometry(1, 1, 1).toNonIndexed()
+  const molde = new THREE.Object3D()
+  const v = new THREE.Vector3()
+  const tom = new THREE.Color()
+  for (const o of lugares) {
+    molde.position.set(o.x, relevo.altura(o.x, o.z) - 3 + o.a / 2, o.z)
+    molde.scale.set(o.l, o.a, o.f)
+    molde.rotation.y = o.giro
+    molde.updateMatrix()
+    tom.setHSL(0.55 + r() * 0.15, 0.15, 0.65 + r() * 0.3)
+    const inicio = Math.floor(r() * 32) / 32
+    const p = caixaBase.getAttribute('position')
+    const n = caixaBase.getAttribute('normal')
+    const t = caixaBase.getAttribute('uv')
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(molde.matrix)
+      pos.push(v.x, v.y, v.z)
+      const cima = Math.abs(n.getY(i)) > 0.5
+      const largura = Math.abs(n.getX(i)) > 0.5 ? o.f : o.l
+      v.fromBufferAttribute(n, i).applyQuaternion(molde.quaternion)
+      nor.push(v.x, v.y, v.z)
+      // O teto usa um cantinho escuro da textura
+      uv.push(cima ? 0.005 : (t.getX(i) * Math.round(largura / 3)) / 8, cima ? 0.001 : inicio + (t.getY(i) * Math.round(o.a / 3.2)) / 32)
+      cores.push(tom.r, tom.g, tom.b)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3))
+  cena.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: fachada, emissiveMap: fachada, emissive: 0xffffff, emissiveIntensity: 0.85, vertexColors: true })))
+}
+
+/** Distância entre postes: perto de 36 m, com um número par deles para a volta fechar certinho. */
+const entrePostes = (pista: Pista) => pista.volta / (2 * Math.round(pista.volta / 72))
+/** Quanto a luz dos postes clareia o chão em `s` e `lado` (0 a 1). */
+function luzDoPoste(pista: Pista, s: number, lado: number) {
+  const vao = entrePostes(pista)
+  const i = Math.round(s / vao)
+  const poste = (i % 2 ? 1 : -1) * 6.5
+  return Math.exp(-(((s - i * vao) / 11) ** 2) - ((lado - poste) / 10) ** 2)
+}
+
+function iluminar(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
+  const vao = entrePostes(pista)
+  const n = Math.round(pista.volta / vao)
+  const metal = new THREE.MeshLambertMaterial({ color: 0x4a4f5c })
+  const hastes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 9, 6).translate(0, 4.5, 0), metal, n)
+  const bracos = new THREE.InstancedMesh(new THREE.BoxGeometry(5, 0.12, 0.14).translate(-2.5, 9, 0), metal, n)
+  const lampadas = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1.1, 0.12, 0.4).translate(-4.8, 8.9, 0),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.5, 1.6), fog: false }),
+    n,
+  )
+  const molde = new THREE.Object3D()
+  for (let i = 0; i < n; i++) {
+    const sinal = i % 2 ? 1 : -1
+    const p = pista.ponto(i * vao, sinal * (MURETA + 1.8))
+    molde.position.set(p.x, relevo.alturaDaPista(p.x, p.z), p.z)
+    // O braço aponta para dentro da pista
+    molde.rotation.y = p.direcao + (sinal > 0 ? Math.PI : 0)
+    molde.updateMatrix()
+    for (const m of [hastes, bracos, lampadas]) m.setMatrixAt(i, molde.matrix)
+  }
+  cena.add(hastes, bracos, lampadas)
 }
 
 function placa(largura: number, altura: number, pintar: (g: CanvasRenderingContext2D) => void) {
@@ -199,8 +291,9 @@ export function comecosDeCurva(pista: Pista) {
   return curvas
 }
 
-export function criarCenario(cena: THREE.Scene, pista: Pista, relevo: Relevo) {
-  cena.add(criarChao(pista, relevo))
+export function criarCenario(cena: THREE.Object3D, { nome, pista, tema }: Circuito, relevo: Relevo) {
+  cena.add(criarChao(pista, relevo, tema))
+  const aceso = new THREE.Color(1, 0.8, 0.52)
 
   // Asfalto: a faixa por onde os carros passam é mais escura, com borracha
   const claro = new THREE.Color(0x8f8b88)
@@ -211,7 +304,10 @@ export function criarCenario(cena: THREE.Scene, pista: Pista, relevo: Relevo) {
   const rua = new THREE.Mesh(
     perfilNaPista(pista, relevo, perfil, (s, i) => {
       const d = Math.abs(perfil[i]![0] - trilho(s)) / 3.4
-      return tom.copy(borracha).lerp(claro, Math.min(1, d))
+      tom.copy(borracha).lerp(claro, Math.min(1, d))
+      if (!tema.noite) return tom
+      const luz = 1 + 9 * luzDoPoste(pista, s, perfil[i]![0])
+      return tom.setRGB(tom.r * luz * aceso.r, tom.g * luz * aceso.g, tom.b * luz * aceso.b)
     }, 4),
     new THREE.MeshStandardMaterial({ map: asfalto(), vertexColors: true, roughness: 0.82, metalness: 0 }),
   )
@@ -236,7 +332,9 @@ export function criarCenario(cena: THREE.Scene, pista: Pista, relevo: Relevo) {
       const trecho = Math.floor(i / 6)
       const curva = Math.abs(pista.curvatura(trecho * 1.5)) > 1 / 280
       const c = curva && Math.floor(trecho / 2) % 2 ? vermelho : branco
-      cores.setXYZ(i, c.r, c.g, c.b)
+      // À noite, a beira também clareia embaixo dos postes
+      const luz = tema.noite ? 0.6 + 2.4 * luzDoPoste(pista, trecho * 1.5, lado * MEIA) : 1
+      cores.setXYZ(i, c.r * luz, c.g * luz, c.b * luz)
     }
     const beira = new THREE.Mesh(forma, pintado)
     beira.receiveShadow = true
@@ -269,7 +367,11 @@ export function criarCenario(cena: THREE.Scene, pista: Pista, relevo: Relevo) {
   })
   cena.add(postes)
 
-  plantar(cena, pista, relevo)
+  plantar(cena, pista, relevo, tema)
+  if (tema.noite) {
+    construir(cena, pista, relevo)
+    iluminar(cena, pista, relevo)
+  }
 
   // Placas de distância e setas nas curvas
   const colocar = (o: THREE.Object3D, s: number, lado: number, alto: number) => {
@@ -341,7 +443,7 @@ export function criarCenario(cena: THREE.Scene, pista: Pista, relevo: Relevo) {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.setTransform(0.36, 0, 0, 1.15, 128, 68)
-    g.fillText('AUTÓDROMO DA SERRA', 0, 0, 680)
+    g.fillText(nome.toUpperCase(), 0, 0, 680)
   })
   faixa.position.set(0, 6.6, 0.32)
   portico.add(faixa)

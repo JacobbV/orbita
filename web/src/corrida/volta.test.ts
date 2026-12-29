@@ -1,34 +1,36 @@
 import { describe, expect, it } from 'vitest'
+import { CIRCUITOS } from './circuitos'
 import { ASFALTO, GRAMA, novoCarro, simular } from './fisica'
 import { encostarNaMureta, LARGURA, SERRA } from './pista'
 
-describe('volta completa na Serra', () => {
+describe.each(CIRCUITOS.map((c) => [c.nome, c.pista] as const))('volta completa: %s', (_, pista) => {
   it('dá para fazer a volta inteira sem sair do asfalto, freando antes das curvas', () => {
-    const c = novoCarro(0, 5)
+    const { x, z, direcao } = pista.ponto(5)
+    const c = novoCarro(x, z, direcao)
     let andou = 0
     let maior = 0
     let pico = 0
     let tempo = 0
-    let s = SERRA.localizar(c).s
-    while (andou < SERRA.volta && tempo < 200) {
-      const alvo = SERRA.ponto(s + 8 + Math.abs(c.u) * 0.4)
+    let s = pista.localizar(c).s
+    while (andou < pista.volta && tempo < 200) {
+      const alvo = pista.ponto(s + 8 + Math.abs(c.u) * 0.4)
       const erro = Math.atan2(alvo.x - c.x, alvo.z - c.z) - c.direcao
       const volante = -Math.atan2(Math.sin(erro), Math.cos(erro)) * 5
       // Velocidade que permite chegar a cada curva à frente já devagar o bastante
       let limite = 60
       for (let d = 0; d < 160; d += 8) {
-        const naCurva = Math.sqrt(11 / Math.max(Math.abs(SERRA.curvatura(s + d)), 0.0005))
+        const naCurva = Math.sqrt(11 / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
         limite = Math.min(limite, Math.sqrt(naCurva ** 2 + 2 * 7 * d))
       }
       simular(c, { volante, acelerador: c.u < limite ? 1 : 0, freio: c.u > limite + 1 ? 1 : 0, freioDeMao: false }, ASFALTO, 1 / 60)
       tempo += 1 / 60
-      const onde = SERRA.localizar(c)
-      andou += ((onde.s - s + SERRA.volta * 1.5) % SERRA.volta) - SERRA.volta / 2
+      const onde = pista.localizar(c)
+      andou += ((onde.s - s + pista.volta * 1.5) % pista.volta) - pista.volta / 2
       s = onde.s
       maior = Math.max(maior, Math.abs(onde.lado))
       pico = Math.max(pico, c.u * 3.6)
     }
-    expect(andou).toBeGreaterThanOrEqual(SERRA.volta)
+    expect(andou).toBeGreaterThanOrEqual(pista.volta)
     expect(maior).toBeLessThan(LARGURA / 2)
     expect(pico).toBeGreaterThan(130)
     expect(tempo).toBeLessThan(120)

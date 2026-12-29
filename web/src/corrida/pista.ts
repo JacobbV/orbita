@@ -110,6 +110,41 @@ export function criarPista(pontos: readonly (readonly [number, number])[]): Pist
   return { volta, ponto, localizar, curvatura: (s) => curvas[volteia(Math.round(s / passo))]! }
 }
 
+/**
+ * Traçado feito de retas ligadas por curvas redondas. Cada canto é
+ * [x, z, raio da curva]. Devolve pontos próximos, para `criarPista`,
+ * começando `inicio` metros depois da primeira curva, onde fica a largada.
+ */
+export function arredondar(cantos: readonly (readonly [number, number, number])[], inicio = 90, passo = 14) {
+  const n = cantos.length
+  const pontos: [number, number][] = []
+  const reta = (a: readonly [number, number], b: readonly [number, number]) => {
+    const partes = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / passo))
+    for (let i = 0; i < partes; i++) pontos.push([a[0] + ((b[0] - a[0]) * i) / partes, a[1] + ((b[1] - a[1]) * i) / partes])
+  }
+  const curvas = cantos.map(([x, z, raio], i) => {
+    const [ax, az] = cantos[(i + n - 1) % n]!
+    const [bx, bz] = cantos[(i + 1) % n]!
+    const chega = Math.atan2(x - ax, z - az)
+    const sai = Math.atan2(bx - x, bz - z)
+    const giro = menorAngulo(sai - chega)
+    const recuo = raio * Math.tan(Math.abs(giro) / 2)
+    const inicio = [x - Math.sin(chega) * recuo, z - Math.cos(chega) * recuo] as const
+    const lado = Math.sign(giro)
+    const centro = [inicio[0] + Math.cos(chega) * raio * lado, inicio[1] - Math.sin(chega) * raio * lado] as const
+    const em = (d: number) => [centro[0] - Math.cos(d) * raio * lado, centro[1] + Math.sin(d) * raio * lado] as const
+    return { chega, giro, raio, inicio, fim: em(sai), em }
+  })
+  let largada = 0
+  curvas.forEach((c, i) => {
+    const partes = Math.max(2, Math.round((Math.abs(c.giro) * c.raio) / passo))
+    for (let k = 0; k < partes; k++) pontos.push([...c.em(c.chega + (c.giro * k) / partes)])
+    if (i === 0) largada = pontos.length + Math.round(inicio / passo)
+    reta(c.fim, curvas[(i + 1) % n]!.inicio)
+  })
+  return [...pontos.slice(largada), ...pontos.slice(0, largada)]
+}
+
 /** Autódromo da Serra: reta longa, curvas em S e um retorno. */
 export const SERRA = criarPista([
   [0, 0], [0, 130], [0, 260], [0, 390], [35, 500], [135, 555], [245, 520], [320, 435],

@@ -1,6 +1,6 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
 import { ASFALTO, GRAMA, novoCarro, simular, type Carro, type Comandos } from './fisica'
-import { encostarNaMureta, LARGURA, type Pista } from './pista'
+import { encostarNaMureta, LARGURA, MURETA, type Pista } from './pista'
 
 export const VOLTAS = 3
 export const LARGADA = 20
@@ -18,6 +18,8 @@ export interface Participante {
   chegada: number | null
   /** Segundos que ainda faltam para os pneus firmarem depois de uma batida. */
   abalo: number
+  /** Batida mais forte deste quadro, em m/s (para o som). */
+  impacto: number
   /** Cabeça do piloto do computador; `null` é o jogador, até ele chegar. */
   piloto: Piloto | null
 }
@@ -84,6 +86,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
       lado,
       chegada: null,
       abalo: 0,
+      impacto: 0,
     }
   }
   // O jogador larga em último e precisa ultrapassar
@@ -171,7 +174,13 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     const chao = Math.abs(p.lado) > LARGURA / 2 + 0.9 ? GRAMA : ASFALTO
     simular(p.carro, p.comandos, p.abalo > 0 ? Math.min(chao, ABALADO) : chao, dt)
     p.abalo = Math.max(0, p.abalo - dt)
+    const { u, v, direcao } = p.carro
+    const antes = p.lado
     const onde = encostarNaMureta(pista, p.carro, dt)
+    if (Math.abs(onde.lado) > MURETA && Math.abs(antes) < MURETA - 0.05) {
+      const d = direcao - pista.ponto(onde.s).direcao
+      p.impacto = Math.abs(u * Math.sin(d) + v * Math.cos(d))
+    }
     p.andou += ((onde.s - p.s + pista.volta * 1.5) % pista.volta) - pista.volta / 2
     p.s = onde.s
     p.lado = onde.lado
@@ -198,6 +207,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     }
     estado.tempo += dt
     if (!jogador.piloto) jogador.comandos = comandos
+    for (const p of participantes) p.impacto = 0
     for (const p of participantes) if (p.piloto) pilotar(p, dt)
     for (const p of participantes) andar(p, dt)
     for (let i = 0; i < participantes.length; i++)
@@ -206,6 +216,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
         const b = participantes[j]!
         // Batida forte: os dois perdem aderência por um instante e podem sair da pista
         const forca = bater(a.carro, b.carro)
+        if (forca > 0) for (const p of [a, b]) p.impacto = Math.max(p.impacto, forca)
         if (forca > 1.5) a.abalo = b.abalo = Math.max(a.abalo, b.abalo, Math.min(0.6, forca * 0.1))
       }
   }

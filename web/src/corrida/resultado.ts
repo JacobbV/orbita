@@ -49,32 +49,33 @@ export function dica(saidas: number[], lugar: number, voltas: number[]) {
 export interface Corrida { pontos: number; tempo: number; lugar: number; nivel: Nivel }
 export interface Recordes { volta: number | null; corridas: Corrida[] }
 
-const CHAVE = 'corrida-realista:serra'
-let memoria: Recordes = { volta: null, corridas: [] }
+/** Cada pista tem os seus recordes. */
+const chave = (pista: string) => `corrida-realista:${pista}`
+const memoria: Record<string, Recordes> = {}
 
-export function lerRecordes(): Recordes {
+export function lerRecordes(pista: string): Recordes {
   try {
-    const r = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Recordes | null
-    if (r && Array.isArray(r.corridas)) memoria = r
+    const r = JSON.parse(localStorage.getItem(chave(pista)) ?? 'null') as Recordes | null
+    if (r && Array.isArray(r.corridas)) memoria[pista] = r
   } catch {
     // Navegador sem armazenamento: vale só enquanto a página estiver aberta
   }
-  return memoria
+  return (memoria[pista] ??= { volta: null, corridas: [] })
 }
 
 /** Guarda a corrida entre as cinco melhores e diz se houve recorde. */
-export function guardar(corrida: Corrida, melhorVolta: number) {
-  const antes = lerRecordes()
+export function guardar(pista: string, corrida: Corrida, melhorVolta: number) {
+  const antes = lerRecordes(pista)
   const recorde = {
     volta: antes.volta === null || melhorVolta < antes.volta,
     pontos: corrida.pontos > (antes.corridas[0]?.pontos ?? 0),
   }
-  memoria = {
+  memoria[pista] = {
     volta: recorde.volta ? melhorVolta : antes.volta,
     corridas: [...antes.corridas, corrida].sort((a, b) => b.pontos - a.pontos || a.tempo - b.tempo).slice(0, 5),
   }
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(memoria))
+    localStorage.setItem(chave(pista), JSON.stringify(memoria[pista]))
   } catch {
     // Sem armazenamento: fica na memória
   }

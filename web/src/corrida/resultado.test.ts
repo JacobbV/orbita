@@ -29,10 +29,12 @@ describe('dica', () => {
 describe('recordes', () => {
   beforeEach(() => localStorage.clear())
   it('guardam as cinco melhores e a volta mais rápida', () => {
-    expect(guardar({ pontos: 300, tempo: 250, lugar: 4, nivel: 'medio' }, 80)).toEqual({ volta: true, pontos: true })
-    expect(guardar({ pontos: 200, tempo: 240, lugar: 5, nivel: 'medio' }, 82)).toEqual({ volta: false, pontos: false })
-    for (let i = 0; i < 6; i++) guardar({ pontos: 400 + i, tempo: 200, lugar: 2, nivel: 'medio' }, 79)
-    const r = lerRecordes()
+    expect(guardar('serra', { pontos: 300, tempo: 250, lugar: 4, nivel: 'medio' }, 80)).toEqual({ volta: true, pontos: true })
+    expect(guardar('serra', { pontos: 200, tempo: 240, lugar: 5, nivel: 'medio' }, 82)).toEqual({ volta: false, pontos: false })
+    for (let i = 0; i < 6; i++) guardar('serra', { pontos: 400 + i, tempo: 200, lugar: 2, nivel: 'medio' }, 79)
+    // Cada pista guarda os seus
+    expect(lerRecordes('cidade')).toEqual({ volta: null, corridas: [] })
+    const r = lerRecordes('serra')
     expect(r.volta).toBe(79)
     expect(r.corridas.map((c) => c.pontos)).toEqual([405, 404, 403, 402, 401])
   })
