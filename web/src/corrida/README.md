@@ -2,9 +2,10 @@
 
 - **Nas palavras do Jacó:** "um outro jogo como aquele, só que realista". Também no computador, com teclado.
 - **Pergunta do protótipo:** dirigir é gostoso no computador e no celular (iPhone 11)?
-- **Controles:** setas ou WASD, Espaço (freio de mão), C (câmera), M (som), P (pausa), R; no celular, volante e pedais.
+- **Controles:** setas ou WASD, Espaço (freio de mão), C ou 1 a 6 (câmera), M (som), P (pausa), R; no celular, volante e pedais.
 - **Manter:** a direção aprovada em 28/12; a sensação de física realista; a derrapagem no freio de mão.
 - **Evitar:** adversário batendo sem parar ("sem muita loucura"); derrapar com um toque no volante; ficar preso na grama; carro pesado demais nas curvas; velocidade sem limite.
+- **Foco:** o computador recebe todas as melhorias; o celular fica com uma versão leve (decisão de 29/12). Melhorias por combos de categoria.
 - **Como rodar:** `npm run teste:corrida` e abrir `web/dist-corrida/index.html`.
 
 ## Ajustes de direção
@@ -12,9 +13,13 @@
 - Máxima: cerca de 220 km/h. Ao virar rápido, o motor alivia sozinho.
 - Aderência de carro de corrida (pneu e aerofólio): mais agarrado conforme a velocidade sobe.
 
+- Freio de mão com velocidade solta a traseira (`solto` em `fisica.ts`): a derrapagem continua sozinha até o carro perder velocidade. Contraesterço segura um puxão curto. A direção sem freio de mão não mudou.
+
 ## Corrida
 - Seis carros, 3 voltas, contagem de 3 segundos. O jogador larga em último.
 - Os adversários usam a mesma física do jogador e disputam o primeiro lugar: escolhem um lado para ultrapassar, fecham a porta na reta e às vezes dão um toque em quem está ao lado, com espera entre um toque e outro.
+- Batida por impulso, com o peso dos carros e a distância até o centro: na lateral traseira o outro perde a traseira e roda; no meio, só empurra. O jogador balança, mas consegue segurar.
+- Cada adversário reage à largada no seu tempo, segue pela sua fila no começo e erra uma ou outra freada.
 - Batida forte tira a aderência dos dois carros por até 0,6 s: dá para jogar o outro para fora, e ser jogado.
 - Níveis Fácil, Médio e Difícil: `NIVEIS` em `corrida.ts`. Cada piloto tem ritmo e agressividade próprios. Valores são palpite, ajustar depois de jogar.
 
@@ -27,7 +32,8 @@
 ## Pistas e som
 - Três pistas em `circuitos.ts`, cada uma com traçado, céu, luz, chão e plantas próprios: Autódromo da Serra (2,9 km, fim de tarde), Circuito do Sertão (3,8 km, sol alto) e Circuito da Cidade (2,7 km, noite com postes, prédios e farol). Nomes são sugestão.
 - Recordes separados por pista.
-- Sons criados por código em `som.ts`: motor pelo giro, adversário mais perto, vento, pneu, grama, mureta, batida e contagem. Liga e desliga na tela ou na tecla M. Volumes são palpite, ajustar depois de ouvir.
+- Sons criados por código. Motores em `motores.ts`: uma explosão por cilindro, na ordem do motor, passando pelo escapamento. Perseu tem dez cilindros e grito agudo; Andrômeda, V8 grave; Meteoro, quatro cilindros com turbina. Vento, pneu, grama, batida e estouros em `som.ts`. Volumes são palpite, ajustar depois de ouvir.
+- À noite, todos os carros têm farol e lanterna (`farois.ts`): só o do jogador é luz de verdade, os outros são desenho somado, bem mais leve.
 
 ## Carros
 - Marca própria "Orbe" (planeta com órbita). Prontos: Perseu (Esportivo), Andrômeda (GT) e Meteoro (Hatch). Faltam Protótipo, SUV e Sedã. Nomes são sugestão. Trocar a cor não troca o modelo nem a direção.
@@ -38,7 +44,7 @@
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
 2. Direção (aprovada; não mexer sem pedir).
-3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe e Frente.
+3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente e Roda.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), três pistas e sons (em teste). Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), três pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada. Carros novos em 3D: três de seis. Depois: ranking e publicação.

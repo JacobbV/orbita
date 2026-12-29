@@ -19,6 +19,8 @@ export interface Carro {
   troca: number
   /** Verdadeiro quando o pneu traseiro está derrapando. */
   derrapando: boolean
+  /** Traseira solta (0 a 1): sobe no freio de mão ou numa batida, e o carro só firma quando para de escorregar. */
+  solto: number
 }
 
 export interface Comandos {
@@ -29,8 +31,8 @@ export interface Comandos {
   freioDeMao: boolean
 }
 
-const MASSA = 1280
-const INERCIA = 1700
+export const MASSA = 1280
+export const INERCIA = 1700
 const EIXO_FRENTE = 1.2
 const EIXO_TRAS = 1.4
 const ENTRE_EIXOS = EIXO_FRENTE + EIXO_TRAS
@@ -44,11 +46,13 @@ const ARRASTO = 0.42
 const ROLAGEM = 160
 /** Velocidade máxima de cada marcha (m/s). */
 const MARCHAS = [16, 26, 36, 45, 54, 62]
+/** Pneu arrastando de lado segura bem menos que pneu rodando. */
+const ARRASTANDO = { frente: 0.95, tras: 0.75 }
 const RPM_MIN = 900
 const RPM_MAX = 7500
 
 export function novoCarro(x = 0, z = 0, direcao = 0): Carro {
-  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false }
+  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0 }
 }
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -75,6 +79,13 @@ export function anguloMaximo(velocidade: number) {
 const pneu = (angulo: number) => -Math.sin(1.4 * Math.atan(9 * angulo))
 
 function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
+  // Com velocidade, a derrapagem continua sozinha depois que o freio de mão é solto
+  const veloz = Math.hypot(c.u, c.v) > 5
+  if (k.freioDeMao && veloz) c.solto = Math.min(1, c.solto + 2 * dt)
+  else c.solto = Math.max(0, c.solto - (veloz && (Math.abs(c.v) > 2 || Math.abs(c.giro) > 1.2) ? 0.35 : 3) * dt)
+  // Ainda está escorregando: a eletrônica só volta a segurar o carro no fim
+  const solta = Math.min(1, c.solto * 2.5)
+
   const parado = Math.abs(c.u) < 1.5
   if (c.marcha > 0 && parado && k.freio > 0.1 && k.acelerador < 0.1) c.marcha = -1
   else if (c.marcha < 0 && k.acelerador > 0.1 && c.u > -0.6) c.marcha = 1
@@ -121,7 +132,10 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   if (k.freioDeMao) freioTras = -sentido * maxTras * 0.85
   freioTras = limitar(freioTras, -maxTras, maxTras)
 
-  const delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u)
+  let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u)
+  // Contraesterço: escorregando, as rodas podem apontar para onde o carro está indo
+  const deriva = Math.atan2(c.v, Math.max(Math.abs(c.u), 3))
+  if (delta * deriva > 0) delta += -k.volante * solta * Math.min(0.5, Math.abs(deriva))
   const base = Math.max(Math.abs(c.u), 3)
   const escFrente = Math.atan2(c.v + EIXO_FRENTE * c.giro, base) - delta * (c.u < 0 ? -1 : 1)
   const escTras = Math.atan2(c.v - EIXO_TRAS * c.giro, base)
@@ -129,9 +143,10 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   // O controle de estabilidade guarda boa parte da aderência para a curva
   const sobra = (usado: number, max: number) => Math.sqrt(Math.max(0.85, 1 - (usado / max) ** 2))
   const extra = aderenciaNaCurva(aderencia, c.u) / aderencia
-  const latFrente = extra * pneu(escFrente) * maxFrente * sobra(freioFrente, maxFrente)
+  const garra = (arrastando: number) => extra + (arrastando - extra) * solta
+  const latFrente = garra(ARRASTANDO.frente) * pneu(escFrente) * maxFrente * sobra(freioFrente, maxFrente)
   const latTras =
-    extra * pneu(escTras) * maxTras * (k.freioDeMao ? 0.4 : 1.15 * sobra(tracao + freioTras, maxTras))
+    garra(ARRASTANDO.tras) * pneu(escTras) * maxTras * (k.freioDeMao ? 0.4 : 1.15 * sobra(tracao + freioTras, maxTras))
   c.derrapando = Math.abs(c.u) > 8 && Math.abs(escTras) > 0.14
 
   const resistencia = -sentido * (ROLAGEM + ARRASTO * c.u * c.u + (aderencia < ASFALTO ? 300 + 35 * Math.abs(c.u) : 0))
@@ -145,19 +160,21 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   c.giro += (torque / INERCIA) * dt
 
   // Em baixa velocidade o pneu não escorrega: o carro segue para onde as rodas apontam
-  const mistura = limitar((Math.abs(c.u) - 1.5) / 4, 0, 1)
+  // Atravessado na pista ele ainda está rápido, mesmo sem andar para a frente
+  const mistura = limitar((Math.hypot(c.u, c.v * solta) - 1.5) / 4, 0, 1)
   const giroSimples = (c.u * Math.tan(delta)) / ENTRE_EIXOS
   c.giro = c.giro * mistura + giroSimples * (1 - mistura)
   c.v *= mistura < 1 ? 0.85 + 0.15 * mistura : 1
   // Controle de estabilidade: fora do freio de mão, o carro segue o volante sem rodar
   if (!k.freioDeMao) {
     const limite = (aderenciaNaCurva(aderencia, c.u) * G) / Math.max(Math.abs(c.u), 1)
-    c.giro += (limitar(giroSimples, -limite, limite) - c.giro) * Math.min(1, 6 * dt)
-    c.v *= Math.exp(-4 * dt)
+    c.giro += (limitar(giroSimples, -limite, limite) - c.giro) * Math.min(1, 6 * dt * (1 - solta))
+    c.v *= Math.exp(-4 * dt * (1 - solta))
   }
   // Freio e atrito param o carro sem empurrá-lo para o outro lado
-  if (motor === 0 && uAntes * c.u <= 0) c.u = 0
-  if (motor === 0 && Math.abs(c.u) < 0.08) c.u = 0
+  const atravessado = c.solto > 0 && Math.abs(c.v) > 1.5
+  if (motor === 0 && !atravessado && uAntes * c.u <= 0) c.u = 0
+  if (motor === 0 && !atravessado && Math.abs(c.u) < 0.08) c.u = 0
 
   c.direcao += c.giro * dt
   const sen = Math.sin(c.direcao)

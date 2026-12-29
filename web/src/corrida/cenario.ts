@@ -431,12 +431,20 @@ export function criarCenario(cena: THREE.Object3D, { nome, pista, tema }: Circui
       }
   })
   xadrez.magFilter = THREE.NearestFilter
+  // A faixa acompanha a inclinação da pista, de uma beira à outra
+  const forma = new THREE.PlaneGeometry(LARGURA + 0.4, 2.4, 14, 4)
+  const pos = forma.getAttribute('position')
+  for (let i = 0; i < pos.count; i++) {
+    const p = pista.ponto(20 + pos.getY(i), pos.getX(i))
+    pos.setXYZ(i, p.x, relevo.alturaDaPista(p.x, p.z) + 0.085, p.z)
+  }
+  forma.computeVertexNormals()
   const linha = new THREE.Mesh(
-    new THREE.PlaneGeometry(LARGURA, 1.8).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map: xadrez, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+    forma,
+    new THREE.MeshStandardMaterial({ map: xadrez, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
   )
   linha.receiveShadow = true
-  colocar(linha, 20, 0, 0.09)
+  cena.add(linha)
   const portico = new THREE.Group()
   const escuro = new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.6, metalness: 0.4 })
   portico.add(caixa(0.5, 7, 0.5, escuro, -9.5, 3.5), caixa(0.5, 7, 0.5, escuro, 9.5, 3.5), caixa(19.5, 1.6, 0.6, escuro, 0, 6.6))

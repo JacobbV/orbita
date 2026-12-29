@@ -1,7 +1,24 @@
 // Sons do jogo, todos criados por código no próprio navegador: motor, vento,
 // pneu, grama, mureta, batida e contagem. Nenhum arquivo de áudio.
 
+import type { NomeDoEstilo } from './carro3d'
+import { girosGravados, gravar, MOTORES } from './motores'
+
+export interface Outro {
+  estilo: NomeDoEstilo
+  /** Distância em metros, lado (-1 a 1) e giro do motor. */
+  distancia: number
+  lado: number
+  rpm: number
+  forca: number
+  /** Velocidade com que se aproxima, em m/s: muda o tom de quem passa. */
+  chegando: number
+}
+
 export interface Ouvido {
+  estilo: NomeDoEstilo
+  /** Trocando de marcha neste instante. */
+  trocando: boolean
   rpm: number
   /** Quanto o motor está fazendo força (0 a 1). */
   forca: number
@@ -11,8 +28,8 @@ export interface Ouvido {
   freando: boolean
   naGrama: boolean
   raspando: boolean
-  /** Adversário mais perto: distância em metros, lado (-1 a 1) e giro do motor. */
-  outro: { distancia: number; lado: number; rpm: number } | null
+  /** O adversário mais perto de cada modelo. */
+  outros: Outro[]
 }
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -22,14 +39,6 @@ function ruido(ctx: BaseAudioContext) {
   const d = b.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
   return b
-}
-
-/** Onda de um motor de seis cilindros: as harmônicas graves e médias dão o ronco. */
-function ondaDoMotor(ctx: BaseAudioContext) {
-  const partes = [0, 0.35, 0.5, 1, 0.42, 0.3, 0.62, 0.2, 0.16, 0.34, 0.1, 0.08, 0.16, 0.05, 0.04, 0.08]
-  const seno = new Float32Array(partes.map((p, i) => p * Math.sin(i * 1.7)))
-  const cosseno = new Float32Array(partes.map((p, i) => p * Math.cos(i * 1.7)))
-  return ctx.createPeriodicWave(cosseno, seno)
 }
 
 export function criarSom(ctx: BaseAudioContext) {
@@ -56,38 +65,112 @@ export function criarSom(ctx: BaseAudioContext) {
     return { filtro, volume }
   }
 
-  function motor() {
-    const onda = ondaDoMotor(ctx)
+  /** Pancada curta de ruído: estouro do escape, válvula da turbina, lata. */
+  function sopro(tipo: BiquadFilterType, hz: number, q: number, alto: number, dura: number, quando = ctx.currentTime, fim = hz) {
+    const fonte = ctx.createBufferSource()
+    fonte.buffer = chiado
+    const filtro = ctx.createBiquadFilter()
+    filtro.type = tipo
+    filtro.frequency.setValueAtTime(hz, quando)
+    filtro.frequency.exponentialRampToValueAtTime(fim, quando + dura)
+    filtro.Q.value = q
+    const e = ctx.createGain()
+    e.gain.setValueAtTime(alto, quando)
+    e.gain.exponentialRampToValueAtTime(0.001, quando + dura)
+    fonte.connect(filtro).connect(e).connect(geral)
+    fonte.start(quando, Math.random())
+    fonte.stop(quando + dura + 0.02)
+  }
+
+  const gravadas = new Map<string, AudioBuffer>()
+  function fita(estilo: NomeDoEstilo, rpm: number, forca: number) {
+    const chave = `${estilo} ${rpm} ${forca}`
+    let b = gravadas.get(chave)
+    if (!b) {
+      const dados = gravar(MOTORES[estilo], rpm, ctx.sampleRate, forca)
+      b = ctx.createBuffer(1, dados.length, ctx.sampleRate)
+      b.copyToChannel(dados, 0)
+      gravadas.set(chave, b)
+    }
+    return b
+  }
+
+  function motor(estilo: NomeDoEstilo) {
+    const m = MOTORES[estilo]
+    const giros = girosGravados(m)
     const filtro = ctx.createBiquadFilter()
     filtro.type = 'lowpass'
-    filtro.Q.value = 0.8
+    filtro.Q.value = 0.5
     const volume = ctx.createGain()
     volume.gain.value = 0
     const lado = ctx.createStereoPanner()
-    const osciladores = [1, 1.006, 0.5].map((razao, i) => {
-      const o = ctx.createOscillator()
-      o.setPeriodicWave(onda)
-      const g = ctx.createGain()
-      g.gain.value = [0.5, 0.35, 0.4][i]!
-      o.connect(g).connect(filtro)
-      o.start()
-      return { o, razao }
-    })
     filtro.connect(volume).connect(lado).connect(geral)
+    const inicio = ctx.currentTime + 0.02
+    // Com o pé embaixo e sem o pé, cada giro tem a sua gravação
+    const fitas = [1, 0].map((forca) =>
+      giros.map((rpm) => {
+        const b = fita(estilo, rpm, forca)
+        // Todas começam juntas e no mesmo compasso, para se misturarem sem se anular
+        const exato = (Math.round((b.length * rpm) / (120 * ctx.sampleRate)) * 120 * ctx.sampleRate) / b.length
+        const fonte = ctx.createBufferSource()
+        fonte.buffer = b
+        fonte.loop = true
+        const g = ctx.createGain()
+        g.gain.value = 0
+        fonte.connect(g).connect(filtro)
+        fonte.playbackRate.value = m.giro[0] / exato
+        fonte.start(inicio)
+        return { fonte, g, rpm: exato }
+      }),
+    )
     return {
-      tocar(rpm: number, forca: number, alto: number, panorama: number) {
+      tocar(rpm: number, forca: number, alto: number, panorama: number, chegando = 0) {
         const t = ctx.currentTime
-        // Uma volta completa do motor a cada duas do virabrequim
-        for (const { o, razao } of osciladores) o.frequency.setTargetAtTime((rpm / 120) * razao, t, 0.03)
-        filtro.frequency.setTargetAtTime(260 + rpm * 0.16 + forca * (900 + rpm * 0.32), t, 0.05)
-        volume.gain.setTargetAtTime(alto * (0.45 + 0.55 * forca), t, 0.05)
+        // O carro anda de 900 a 7500; cada motor tem a sua faixa de giro
+        const giro = m.giro[0] + limitar((rpm - 900) / 6600, 0, 1) * (m.giro[1] - m.giro[0])
+        const onde = limitar((Math.log(giro / m.giro[0]) / Math.log(m.giro[1] / m.giro[0])) * (giros.length - 1), 0, giros.length - 1)
+        const tom = 340 / (340 - limitar(chegando, -80, 80))
+        fitas.forEach((fita, f) =>
+          fita.forEach(({ fonte, g, rpm: gravado }, i) => {
+            const perto = Math.max(0, 1 - Math.abs(onde - i))
+            fonte.playbackRate.setTargetAtTime((giro / gravado) * tom, t, 0.025)
+            g.gain.setTargetAtTime(Math.sin((perto * Math.PI) / 2) * Math.sqrt(f === 0 ? forca : 1 - forca), t, 0.03)
+          }),
+        )
+        const subida = (giro - m.giro[0]) / (m.giro[1] - m.giro[0])
+        filtro.frequency.setTargetAtTime(700 + subida * 3500 + forca * (2200 + subida * 7000), t, 0.05)
+        volume.gain.setTargetAtTime(alto * (0.3 + 0.2 * subida + 0.5 * forca), t, 0.05)
         lado.pan.setTargetAtTime(limitar(panorama, -1, 1), t, 0.08)
       },
     }
   }
 
-  const meu = motor()
-  const deles = motor()
+  // Grava aos poucos, enquanto a pessoa está no menu, para a corrida não engasgar
+  const fila = (Object.keys(MOTORES) as NomeDoEstilo[]).flatMap((e) => girosGravados(MOTORES[e]).flatMap((rpm) => [1, 0].map((f) => () => fita(e, rpm, f))))
+  const gravarProxima = () => {
+    fila.shift()?.()
+    if (fila.length) setTimeout(gravarProxima, 25)
+  }
+  setTimeout(gravarProxima, 100)
+
+  // Cada motor é montado na primeira vez em que aparece
+  const prontos = new Map<string, ReturnType<typeof motor>>()
+  function ouvir(quem: 'eu' | 'outro', estilo: NomeDoEstilo) {
+    const chave = `${quem} ${estilo}`
+    let feito = prontos.get(chave)
+    if (!feito) prontos.set(chave, (feito = motor(estilo)))
+    return feito
+  }
+  let forcaAntes = 0
+  let trocavaAntes = false
+  const assobio = ctx.createOscillator()
+  assobio.type = 'sine'
+  const doAssobio = ctx.createGain()
+  doAssobio.gain.value = 0
+  assobio.connect(doAssobio).connect(geral)
+  assobio.start()
+  let pressao = 0
+
   const vento = camada('bandpass', 500, 0.4)
   const pneu = camada('bandpass', 980, 7)
   const pneuAgudo = camada('bandpass', 1530, 11)
@@ -102,9 +185,35 @@ export function criarSom(ctx: BaseAudioContext) {
     atualizar(k: Ouvido) {
       const t = ctx.currentTime
       const rapido = limitar(Math.abs(k.u) / 60, 0, 1)
-      meu.tocar(k.rpm, k.forca, 1.1, 0)
-      const o = k.outro
-      deles.tocar(o?.rpm ?? 900, 0.8, o ? 0.6 / (1 + (o.distancia / 9) ** 2) : 0, o?.lado ?? 0)
+      const m = MOTORES[k.estilo]
+      for (const [chave, p] of prontos) if (chave.startsWith('eu') && chave !== `eu ${k.estilo}`) p.tocar(900, 0, 0, 0)
+      ouvir('eu', k.estilo).tocar(k.rpm, k.forca, 0.95, 0)
+      const perto = new Set<string>()
+      for (const o of k.outros) {
+        perto.add(`outro ${o.estilo}`)
+        ouvir('outro', o.estilo).tocar(o.rpm, o.forca, 0.75 / (1 + (o.distancia / 8) ** 2), o.lado, o.chegando)
+      }
+      for (const [chave, p] of prontos) if (chave.startsWith('outro') && !perto.has(chave)) p.tocar(900, 0, 0, 0)
+
+      const giro = limitar((k.rpm - 900) / 6600, 0, 1)
+      // Turbina: enche com o pé embaixo e solta o ar quando ele sai
+      pressao += (k.forca * giro - pressao) * 0.05
+      assobio.frequency.setTargetAtTime(2600 + pressao * 5200, t, 0.05)
+      doAssobio.gain.setTargetAtTime(m.turbina * pressao ** 2 * 0.035, t, 0.05)
+      const tirou = forcaAntes > 0.6 && k.forca < 0.3
+      if (tirou && pressao > 0.3 && m.turbina > 0) {
+        sopro('bandpass', 3800, 1.2, 0.5 * pressao, 0.28, t, 1500)
+        pressao *= 0.3
+      }
+      // Tirar o pé em giro alto: sobra gasolina, e ela estoura no escape
+      if (tirou && giro > 0.5) {
+        const quantos = k.trocando ? 1 : 2 + Math.floor(Math.random() * 4)
+        for (let i = 0; i < quantos; i++) sopro('bandpass', 260 + Math.random() * 500, 0.9, m.estouros * (0.5 + Math.random() * 0.7), 0.07, t + 0.05 + i * (0.05 + Math.random() * 0.08), 120)
+      }
+      // Engate da marcha
+      if (k.trocando && !trocavaAntes) sopro('lowpass', 340, 1, 0.35, 0.06, t)
+      forcaAntes = k.forca
+      trocavaAntes = k.trocando
       vento.filtro.frequency.setTargetAtTime(350 + rapido * 900, t, 0.1)
       vento.volume.gain.setTargetAtTime(rapido ** 2 * 0.3, t, 0.1)
       const canto = k.naGrama ? 0 : k.derrapando ? 1.6 : k.freando && Math.abs(k.u) > 14 ? 0.45 : 0
@@ -127,20 +236,7 @@ export function criarSom(ctx: BaseAudioContext) {
       grave.connect(g).connect(geral)
       grave.start(t)
       grave.stop(t + 0.3)
-      for (const [f, dura, v] of [[1700, 0.16, 0.8], [420, 0.24, 1.1]] as const) {
-        const fonte = ctx.createBufferSource()
-        fonte.buffer = chiado
-        const filtro = ctx.createBiquadFilter()
-        filtro.type = 'bandpass'
-        filtro.frequency.value = f
-        filtro.Q.value = 0.9
-        const e = ctx.createGain()
-        e.gain.setValueAtTime(alto * v, t)
-        e.gain.exponentialRampToValueAtTime(0.001, t + dura)
-        fonte.connect(filtro).connect(e).connect(geral)
-        fonte.start(t, Math.random())
-        fonte.stop(t + dura + 0.02)
-      }
+      for (const [f, dura, v] of [[1700, 0.16, 0.8], [420, 0.24, 1.1]] as const) sopro('bandpass', f, 0.9, alto * v, dura)
     },
     /** Bipe da contagem; o da largada é mais agudo e comprido. */
     bipe(largada: boolean) {

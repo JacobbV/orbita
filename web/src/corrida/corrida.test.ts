@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bater, criarCorrida, NIVEIS, VOLTAS, type Nivel } from './corrida'
 import { CIRCUITOS } from './circuitos'
-import { novoCarro, type Comandos } from './fisica'
+import { novoCarro, simular, type Comandos } from './fisica'
 import { LARGURA, SERRA } from './pista'
 import { sorteio } from './relevo'
 
@@ -41,7 +41,7 @@ describe('corrida', () => {
     const tempos = pilotos.map((p) => p.chegada! / VOLTAS)
     for (const t of tempos) {
       expect(t).toBeGreaterThan(55)
-      expect(t).toBeLessThan(115)
+      expect(t).toBeLessThan(120)
     }
     expect(fora / quadros).toBeLessThan(0.05)
     // Nas pistas novas há menos pontos de ultrapassagem que na Serra
@@ -81,5 +81,24 @@ describe('batida', () => {
     expect(b.u).toBeGreaterThan(20)
     expect(b.z - a.z).toBeGreaterThan(4)
     expect(bater(novoCarro(0, 0), novoCarro(3, 0))).toBe(-1)
+  })
+
+  /** Dois carros a 140 km/h: `a` encosta de lado em `b`, `atras` metros atrás do meio dele. */
+  function encostar(atras: number, lateral: number) {
+    const a = novoCarro(1.95, -atras)
+    const b = novoCarro(0, 0)
+    a.u = b.u = 39
+    a.marcha = b.marcha = 4
+    a.v = -lateral
+    bater(a, b)
+    for (let i = 0; i < 240; i++) simular(b, { ...PARADO, acelerador: 0.6 }, 1.15, 1 / 120)
+    return Math.abs(b.direcao)
+  }
+  it('um toque na lateral traseira faz o outro perder a traseira', () => {
+    expect(encostar(1.3, 2)).toBeGreaterThan(0.5)
+  })
+  it('um raspão de leve ou no meio do carro não faz ninguém rodar', () => {
+    expect(encostar(1.3, 0.4)).toBeLessThan(0.2)
+    expect(encostar(0, 2)).toBeLessThan(0.1)
   })
 })

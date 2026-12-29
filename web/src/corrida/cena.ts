@@ -12,7 +12,8 @@ import { criarCeu } from './texturas'
 /** O que a câmera mostra: o carro no menu, a corrida ou o carro depois da chegada. */
 export type Vista = 'menu' | 'corrida' | 'chegada'
 
-export const CAMERAS = ['Atrás', 'Longe', 'Frente'] as const
+export const CAMERAS = ['Atrás', 'Longe', 'Capô', 'De lado', 'De frente', 'Roda'] as const
+const CAPO = 2
 
 export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })
@@ -155,7 +156,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       camera.updateProjectionMatrix()
     }
     const vitrine = vista !== 'corrida'
-    carro.visible = vitrine || modo !== 2
+    carro.visible = vitrine || modo !== CAPO
     // O painel ocupa um lado da tela: o carro aparece no outro
     const l = window.innerWidth
     const alt = window.innerHeight
@@ -179,10 +180,21 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       rumo = null
       return
     }
-    if (modo === 2) {
+    if (modo === CAPO) {
       camera.position.copy(carro.position).addScaledVector(cima, 1.15).addScaledVector(frente, 0.5)
       camera.up.copy(cima)
       camera.lookAt(olhar.copy(camera.position).addScaledVector(frente, 10).addScaledVector(cima, -0.35))
+      return
+    }
+    if (modo > CAPO) {
+      // Câmeras presas ao carro: de lado, de frente e colada na roda
+      const longe = camera.aspect < 1 ? 1.6 : 1
+      const [aoLado, acima, adiante] = [[-5.4 * longe, 1.15, 0.2], [-1.1, 1.35, 6.2 * longe], [-1.75, 0.62, -0.75]][modo - CAPO - 1]!
+      const [miraLado, miraAcima, miraAdiante] = [[0, 0.6, 0.2], [0, 0.65, 0], [-0.98, 0.42, 1.6]][modo - CAPO - 1]!
+      camera.up.copy(cima)
+      camera.position.copy(carro.position).addScaledVector(lado, aoLado!).addScaledVector(cima, acima!).addScaledVector(frente, adiante!)
+      camera.position.y = Math.max(camera.position.y, relevo.altura(camera.position.x, camera.position.z) + 0.3)
+      camera.lookAt(olhar.copy(carro.position).addScaledVector(lado, miraLado!).addScaledVector(cima, miraAcima!).addScaledVector(frente, miraAdiante!))
       return
     }
     const emPe = camera.aspect < 1
@@ -203,7 +215,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   /** Desenha os carros na ordem das cores; a câmera segue o último, que é o do jogador. */
   function desenhar(participantes: Participante[], dt: number, vista: Vista, comLinha: boolean) {
     participantes.forEach(({ carro: c, comandos }, i) => {
-      const { carro, carroceria, rodas, raio, lanterna, luzDeRe, detalhar } = modelos[i]!
+      const { carro, carroceria, rodas, raio, lanterna, luzDeRe, farois, detalhar } = modelos[i]!
       posicionarCarro(c, carro)
       // No menu, os adversários saem da frente da câmera
       carro.visible = vista !== 'menu'
@@ -217,12 +229,16 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       // Freio: vermelho forte. Ré: branco.
       const freando = c.marcha > 0 ? comandos.freio > 0 : comandos.acelerador > 0
       lanterna.set(freando ? 0xff4a36 : 0x4a0a0a)
+      farois.grupo.visible = farol.visible
+      farois.noChao.visible = i < participantes.length - 1
       luzDeRe.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
     })
     // O último posicionado foi o do jogador: `cima` e `frente` são dele
     const c = participantes[participantes.length - 1]!.carro
     const { carro } = modelos[modelos.length - 1]!
     posicionarCamera(c, carro, dt, vista)
+    if (farol.visible)
+      participantes.forEach(({ carro: k, comandos }, i) => modelos[i]!.farois.atualizar(camera, k.marcha > 0 ? comandos.freio > 0 : comandos.acelerador > 0))
     linha.malha.visible = comLinha && vista === 'corrida'
     if (linha.malha.visible) linha.atualizar(participantes[participantes.length - 1]!.s, c.u)
     ceu.position.set(camera.position.x, 0, camera.position.z)
@@ -261,6 +277,10 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     recomecar: () => {
       rumo = null
     },
-    trocarCamera: () => CAMERAS[(modo = (modo + 1) % CAMERAS.length)]!,
+    /** Escolhe a câmera pela posição em `CAMERAS`. */
+    usarCamera(qual: number) {
+      modo = qual
+      rumo = null
+    },
   }
 }

@@ -145,4 +145,25 @@ describe('física do carro', () => {
     expect(Number.isFinite(c.x + c.z + c.u + c.v + c.giro)).toBe(true)
     expect(Math.abs(c.giro)).toBeLessThan(8)
   })
+
+  it('o cavalo de pau continua depois de soltar o freio de mão, se houver velocidade', () => {
+    const c = novoCarro()
+    c.u = 100 / 3.6
+    c.marcha = 4
+    for (let i = 0; i < 60; i++) simular(c, { ...SOLTO, volante: 1, freioDeMao: i < 36 }, ASFALTO, 1 / 60)
+    const aoSoltar = Math.abs(c.direcao)
+    for (let i = 0; i < 60; i++) simular(c, { ...SOLTO, volante: 1 }, ASFALTO, 1 / 60)
+    expect(Math.abs(c.direcao) - aoSoltar).toBeGreaterThan(0.5)
+    // Um puxão curto se corrige virando para o outro lado
+    const d = novoCarro()
+    d.u = 120 / 3.6
+    d.marcha = 4
+    for (let i = 0; i < 90; i++) simular(d, { ...SOLTO, volante: i < 18 ? 1 : i < 60 ? -1 : 0, freioDeMao: i < 18 }, ASFALTO, 1 / 60)
+    expect(d.u * 3.6).toBeGreaterThan(90)
+    // Devagar, não há o que escorregar
+    const e = novoCarro()
+    e.u = 4
+    for (let i = 0; i < 30; i++) simular(e, { ...SOLTO, volante: 1, freioDeMao: true }, ASFALTO, 1 / 60)
+    expect(e.solto).toBe(0)
+  })
 })

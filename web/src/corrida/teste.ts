@@ -1,6 +1,6 @@
 // Página de teste da corrida: controles, painel e laço do jogo.
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
-import { criarCena } from './cena'
+import { CAMERAS, criarCena } from './cena'
 import { comecosDeCurva } from './cenario'
 import { CIRCUITOS } from './circuitos'
 import { criarCorrida, LARGADA, NIVEIS, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
@@ -8,7 +8,7 @@ import { criarCronometro } from './cronometro'
 import type { Comandos } from './fisica'
 import { LARGURA, MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, lerRecordes, pontuar, type Ajuda } from './resultado'
-import { criarSom, type Som } from './som'
+import { criarSom, type Outro, type Som } from './som'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -40,7 +40,7 @@ const hexa = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
-  const escolha = { pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1 }
+  const escolha = { pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0 }
   const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
@@ -74,6 +74,13 @@ function iniciar() {
     volante = 0
     voltas.recomecar()
     cena.recomecar()
+  }
+
+  function usarCamera(qual: number) {
+    escolha.camera = qual
+    cena.usarCamera(qual)
+    el('camera').textContent = `Câmera: ${CAMERAS[qual]} (C)`
+    for (const id of ['nomeDaCamera', 'cameraNaPausa']) el(id).textContent = CAMERAS[qual]!
   }
 
   function mostrarEscolha() {
@@ -184,11 +191,14 @@ function iniciar() {
     ['estiloAntes', 'estilo', estilos.length, -1], ['estiloDepois', 'estilo', estilos.length, 1],
     ['corAntes', 'cor', CORES.length + 1, -1], ['corDepois', 'cor', CORES.length + 1, 1],
     ['ajudaAntes', 'ajuda', ajudas.length, -1], ['ajudaDepois', 'ajuda', ajudas.length, 1],
+    ['cameraAntes', 'camera', CAMERAS.length, -1], ['cameraDepois', 'camera', CAMERAS.length, 1],
+    ['cameraAntesPausa', 'camera', CAMERAS.length, -1], ['cameraDepoisPausa', 'camera', CAMERAS.length, 1],
     ['nivelAntes', 'nivel', niveis.length, -1], ['nivelDepois', 'nivel', niveis.length, 1],
   ] as const) {
     el(id).addEventListener('click', () => {
       escolha[qual] = (escolha[qual] + passo + total) % total
       if (qual === 'pista') escolherPista()
+      else if (qual === 'camera') usarCamera(escolha.camera)
       else mostrarEscolha()
     })
   }
@@ -197,6 +207,7 @@ function iniciar() {
   for (const id of ['pausar', 'continuar']) el(id).addEventListener('click', pausar)
   escolherPista()
   mostrarEscolha()
+  usarCamera(0)
 
   // Som: o navegador só deixa começar depois de um toque ou de uma tecla
   let som: Som | null = null
@@ -241,14 +252,24 @@ function iniciar() {
     const { jogador, participantes, estado } = corrida
     const c = jogador.carro
     som.volume(mudo || tela === 'menu' || tela === 'pausa' ? 0 : tela === 'fim' ? 0.35 : 0.8)
-    let outro = null
-    for (const p of participantes) {
+    const outros = new Map<NomeDoEstilo, Outro>()
+    for (const [i, p] of participantes.entries()) {
       if (p === jogador) continue
       const dx = p.carro.x - c.x
       const dz = p.carro.z - c.z
       const distancia = Math.hypot(dx, dz)
-      if (outro && outro.distancia < distancia) continue
-      outro = { distancia, lado: (dz * Math.sin(c.direcao) - dx * Math.cos(c.direcao)) / Math.max(distancia, 4), rpm: p.carro.rpm }
+      const { estilo } = DELES[i]!
+      if ((outros.get(estilo)?.distancia ?? 90) < distancia) continue
+      const o = p.carro
+      const [vx, vz] = [o.u * Math.sin(o.direcao) - c.u * Math.sin(c.direcao), o.u * Math.cos(o.direcao) - c.u * Math.cos(c.direcao)]
+      outros.set(estilo, {
+        estilo,
+        distancia,
+        lado: (dz * Math.sin(c.direcao) - dx * Math.cos(c.direcao)) / Math.max(distancia, 4),
+        rpm: estado.contagem > 0 ? 1100 : o.rpm,
+        forca: o.troca > 0 ? 0.1 : p.comandos.acelerador,
+        chegando: -(vx * dx + vz * dz) / Math.max(distancia, 1),
+      })
     }
     const k = jogador.comandos
     const motor = c.marcha < 0 ? k.freio : k.acelerador
@@ -262,7 +283,9 @@ function iniciar() {
       freando: c.marcha > 0 && k.freio > 0.5,
       naGrama,
       raspando: Math.abs(jogador.lado) > MURETA - 0.1,
-      outro,
+      estilo: estilos[escolha.estilo]!,
+      trocando: c.troca > 0,
+      outros: [...outros.values()],
     })
     if (tela !== 'corrida') return
     const agora = performance.now()
@@ -287,10 +310,7 @@ function iniciar() {
     if (tela === 'menu' || tela === 'fim') cena.aproximar(e.deltaY)
   }, { passive: true })
 
-  function trocarCamera() {
-    el('camera').textContent = `Câmera: ${cena.trocarCamera()}`
-  }
-  el('camera').addEventListener('click', trocarCamera)
+  el('camera').addEventListener('click', () => usarCamera((escolha.camera + 1) % CAMERAS.length))
 
   const usadas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyR', 'KeyC', 'KeyP', 'KeyM', 'Escape']
   // Alguns teclados não informam o código físico da tecla: usa a letra
@@ -304,10 +324,15 @@ function iniciar() {
       } else if (tela === 'pausa' && !e.repeat && (tecla === 'Escape' || tecla === 'KeyP')) pausar()
       return
     }
+    const numero = Number(/^(?:Digit|Numpad)(\d)$/.exec(tecla)?.[1] ?? 0)
+    if (numero > 0 && numero <= CAMERAS.length) {
+      usarCamera(numero - 1)
+      return
+    }
     if (!usadas.includes(tecla)) return
     e.preventDefault()
     if (tecla === 'KeyC') {
-      if (!e.repeat) trocarCamera()
+      if (!e.repeat) usarCamera((escolha.camera + 1) % CAMERAS.length)
     } else if (tecla === 'KeyM') {
       if (!e.repeat) trocarSom()
     } else if (tecla === 'Escape' || tecla === 'KeyP') {

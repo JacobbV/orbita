@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import dadosEsportivo from './carros/esportivo.bin?url&inline'
 import dadosGt from './carros/gt.bin?url&inline'
 import dadosHatch from './carros/hatch.bin?url&inline'
+import { criarFarois } from './farois'
 import { criarAdesivos, FUNCOES, type Alturas } from './identidade'
 import { textura } from './texturas'
 
@@ -201,6 +202,10 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
   carroceria.add(criarAdesivos(ESTILOS[estilo].nome, feito.corpo[0]!.forma, ESTILOS[estilo].alturas))
   carro.add(carroceria)
 
+  // Só aparecem à noite
+  const farois = criarFarois(ESTILOS[estilo], feito.corpo[0]!.forma)
+  carro.add(farois.grupo)
+
   const rodas: { eixo: THREE.Group; roda: THREE.Group; frente: boolean }[] = []
   for (const [x, y, z] of feito.rodas) {
     const eixo = new THREE.Group()
@@ -240,6 +245,7 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     raio: feito.raio,
     lanterna,
     luzDeRe,
+    farois,
     /** Longe da câmera, a forma simples: ninguém vê a diferença e o celular agradece. */
     detalhar(perto: boolean) {
       const novo = perto ? 0 : 1

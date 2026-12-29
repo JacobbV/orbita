@@ -1,5 +1,5 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
-import { ASFALTO, GRAMA, novoCarro, simular, type Carro, type Comandos } from './fisica'
+import { ASFALTO, GRAMA, INERCIA, MASSA, novoCarro, simular, type Carro, type Comandos } from './fisica'
 import { encostarNaMureta, LARGURA, MURETA, type Pista } from './pista'
 
 export const VOLTAS = 3
@@ -22,6 +22,8 @@ export interface Participante {
   impacto: number
   /** Cabeça do piloto do computador; `null` é o jogador, até ele chegar. */
   piloto: Piloto | null
+  /** Lado em que largou. */
+  largou: number
 }
 
 interface Piloto {
@@ -37,6 +39,11 @@ interface Piloto {
   toque: number
   folego: number
   parado: number
+  /** Demora para reagir à largada, em segundos. */
+  reacao: number
+  /** Erro da próxima curva: positivo freia tarde e abre, negativo freia cedo demais. */
+  erro: number
+  naReta: boolean
 }
 
 export const NIVEIS = {
@@ -87,6 +94,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
       chegada: null,
       abalo: 0,
       impacto: 0,
+      largou: lado,
     }
   }
   // O jogador larga em último e precisa ultrapassar
@@ -101,6 +109,9 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
         toque: 0,
         folego: 0,
         parado: 0,
+        reacao: 0.05 + 0.4 * sortear(),
+        erro: 0,
+        naReta: false,
       }),
     ),
     montar(PILOTOS.length, 'Você', null),
@@ -116,9 +127,14 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     const { s, piloto } = p
     const m = piloto!
     const habilidade = m.habilidade + 0.03 * Math.sin(estado.tempo / 11 + m.fase)
-    let faixa = linhaIdeal(pista, s) + m.faixa * 1.6
-    let limite = velocidadeSegura(pista, s, habilidade)
     const reta = Math.abs(pista.curvatura(s + 20)) < 0.004
+    // Em cada reta, sorteia como vai ser a próxima freada: ninguém acerta sempre
+    if (reta && !m.naReta) m.erro = (sortear() + sortear() - 1) * 0.3 * (1.12 - m.habilidade)
+    m.naReta = reta
+    // Na largada cada um segue pela sua fila e vai buscar a linha boa aos poucos
+    const juntou = limitar((estado.tempo - 2) / (3 + 4 * m.reacao), 0, 1)
+    let faixa = p.largou + (linhaIdeal(pista, s) + m.faixa * 1.6 - p.largou) * juntou
+    let limite = velocidadeSegura(pista, s, habilidade) * (1 + m.erro)
 
     m.folego = Math.max(0, m.folego - dt)
     m.toque = Math.max(0, m.toque - dt)
@@ -168,6 +184,12 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
       freio: c.u > limite + 1.5 ? 1 : 0,
       freioDeMao: false,
     }
+    if (estado.tempo < m.reacao) p.comandos.acelerador = 0
+    // Rodando: tira o pé e contraesterça até o carro firmar
+    if (c.solto > 0.3) {
+      p.comandos.acelerador = 0
+      p.comandos.freio = Math.abs(c.u) > 8 ? 0.4 : 0
+    }
   }
 
   function andar(p: Participante, dt: number) {
@@ -187,7 +209,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     if (p.chegada === null && p.andou >= pista.volta * VOLTAS) {
       p.chegada = estado.tempo
       // Depois da chegada, o computador leva o carro do jogador com calma
-      p.piloto ??= { habilidade: 0.7, agressividade: 0, fase: 0, faixa: 0, lado: 0, toque: 0, folego: 0, parado: 0 }
+      p.piloto ??= { habilidade: 0.7, agressividade: 0, fase: 0, faixa: 0, lado: 0, toque: 0, folego: 0, parado: 0, reacao: 0, erro: 0, naReta: false }
     }
     if (!p.piloto) return
     // Piloto do computador que ficou preso volta para o meio da pista
@@ -215,7 +237,10 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
         const a = participantes[i]!
         const b = participantes[j]!
         // Batida forte: os dois perdem aderência por um instante e podem sair da pista
+        const solto = jogador.carro.solto
         const forca = bater(a.carro, b.carro)
+        // O jogador balança, mas consegue segurar o carro: rodar a toda hora seria só chato
+        if (forca > 0 && !jogador.piloto) jogador.carro.solto = Math.max(solto, Math.min(jogador.carro.solto, 0.35))
         if (forca > 0) for (const p of [a, b]) p.impacto = Math.max(p.impacto, forca)
         if (forca > 1.5) a.abalo = b.abalo = Math.max(a.abalo, b.abalo, Math.min(0.6, forca * 0.1))
       }
@@ -234,45 +259,63 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
 
 const ABALADO = 0.95
 const RAIO_DO_CARRO = 1
-const MEIO_CARRO = 1.2
+/** Cada carro vale por três círculos: traseira, meio e frente. */
+const CIRCULOS = [-1.3, 0, 1.3]
+/** Do centro do carro até onde a pancada pega, para cada metro entre os círculos. */
+const ALAVANCA = 1.45
 
 /** Batida entre dois carros: separa os dois e troca parte da velocidade. Devolve a força, em m/s, ou -1 se não encostaram. */
 export function bater(a: Carro, b: Carro) {
   if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > 25) return -1
-  let forca = -1
-  for (const i of [-1, 1])
-    for (const j of [-1, 1]) {
-      const dx = b.x + Math.sin(b.direcao) * MEIO_CARRO * j - a.x - Math.sin(a.direcao) * MEIO_CARRO * i
-      const dz = b.z + Math.cos(b.direcao) * MEIO_CARRO * j - a.z - Math.cos(a.direcao) * MEIO_CARRO * i
+  // Junta todos os pontos encostados em um só, para uma lateral inteira não girar ninguém
+  let [nx, nz, ka, kb, fundo] = [0, 0, 0, 0, 0]
+  let total = 0
+  for (const i of CIRCULOS)
+    for (const j of CIRCULOS) {
+      const dx = b.x + Math.sin(b.direcao) * j - a.x - Math.sin(a.direcao) * i
+      const dz = b.z + Math.cos(b.direcao) * j - a.z - Math.cos(a.direcao) * i
       const d = Math.hypot(dx, dz) || 0.01
       const sobra = RAIO_DO_CARRO * 2 - d
       if (sobra <= 0) continue
-      forca = Math.max(forca, 0)
-      const nx = dx / d
-      const nz = dz / d
-      a.x -= (nx * sobra) / 2
-      a.z -= (nz * sobra) / 2
-      b.x += (nx * sobra) / 2
-      b.z += (nz * sobra) / 2
-      const veloz = (c: Carro) => ({
-        x: c.u * Math.sin(c.direcao) + c.v * Math.cos(c.direcao),
-        z: c.u * Math.cos(c.direcao) - c.v * Math.sin(c.direcao),
-      })
-      const va = veloz(a)
-      const vb = veloz(b)
-      const aproxima = (va.x - vb.x) * nx + (va.z - vb.z) * nz
-      if (aproxima <= 0) continue
-      forca = Math.max(forca, aproxima)
-      const troca = aproxima * 0.6
-      for (const [c, v, sinal] of [[a, va, -1], [b, vb, 1]] as const) {
-        const x = v.x + nx * troca * sinal
-        const z = v.z + nz * troca * sinal
-        c.u = x * Math.sin(c.direcao) + z * Math.cos(c.direcao)
-        c.v = x * Math.cos(c.direcao) - z * Math.sin(c.direcao)
-        // Pegou na ponta do carro: ele gira
-        const deLado = (nx * Math.cos(c.direcao) - nz * Math.sin(c.direcao)) * troca * sinal
-        c.giro += limitar(deLado * (c === a ? i : j) * 0.22, -0.9, 0.9)
-      }
+      nx += (dx / d) * sobra
+      nz += (dz / d) * sobra
+      ka += i * sobra
+      kb += j * sobra
+      total += sobra
+      fundo = Math.max(fundo, sobra)
     }
-  return forca
+  if (total === 0) return -1
+  const n = Math.hypot(nx, nz) || 1
+  nx /= n
+  nz /= n
+  ka = (ka / total) * ALAVANCA
+  kb = (kb / total) * ALAVANCA
+  a.x -= (nx * fundo) / 2
+  a.z -= (nz * fundo) / 2
+  b.x += (nx * fundo) / 2
+  b.z += (nz * fundo) / 2
+  const velocidade = (c: Carro) => ({
+    x: c.u * Math.sin(c.direcao) + c.v * Math.cos(c.direcao),
+    z: c.u * Math.cos(c.direcao) - c.v * Math.sin(c.direcao),
+  })
+  const va = velocidade(a)
+  const vb = velocidade(b)
+  const aproxima = (va.x - vb.x) * nx + (va.z - vb.z) * nz
+  if (aproxima <= 0) return 0
+  // Impulso de verdade: conta o peso dos dois e a distância da pancada até o centro de cada um
+  const braco = (c: Carro, k: number) => (nx * Math.cos(c.direcao) - nz * Math.sin(c.direcao)) * k
+  const ba = braco(a, ka)
+  const bb = braco(b, kb)
+  const impulso = (1.2 * aproxima) / (2 / MASSA + (ba * ba + bb * bb) / INERCIA)
+  for (const [c, v, sinal, b2, k] of [[a, va, -1, ba, ka], [b, vb, 1, bb, kb]] as const) {
+    const x = v.x + (nx * impulso * sinal) / MASSA
+    const z = v.z + (nz * impulso * sinal) / MASSA
+    c.u = x * Math.sin(c.direcao) + z * Math.cos(c.direcao)
+    c.v = x * Math.cos(c.direcao) - z * Math.sin(c.direcao)
+    // Pegou na ponta do carro: ele gira. Se foi a traseira, ela solta
+    const giro = (sinal * impulso * b2) / INERCIA
+    c.giro += limitar(giro, -1.6, 1.6)
+    if (k < -0.6 && Math.abs(c.u) > 11) c.solto = Math.min(1, Math.max(c.solto, (Math.abs(giro) - 0.18) * 4))
+  }
+  return aproxima
 }
