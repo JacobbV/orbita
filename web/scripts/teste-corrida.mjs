@@ -1,5 +1,5 @@
 // Gera a página de teste da corrida em um único arquivo: dist-corrida/index.html
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { build } from 'vite'
 
 const saida = await build({
@@ -15,4 +15,5 @@ const pagina = readFileSync('src/corrida/teste.html', 'utf8').replace('<!-- codi
 rmSync('dist-corrida', { recursive: true, force: true })
 mkdirSync('dist-corrida')
 writeFileSync('dist-corrida/index.html', pagina)
+copyFileSync('src/corrida/capa.jpg', 'dist-corrida/capa.jpg')
 console.log(`dist-corrida/index.html: ${Math.round(pagina.length / 1024)} KB`)

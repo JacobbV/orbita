@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Órbita GP (teste)</title>
-<meta name="claude:search" content="Teste de um jogo de corrida em 3D: seis carros em três pistas, na serra, no sertão e na cidade à noite. Dirija com o teclado no computador ou com volante e pedais na tela do celular.">
+<meta name="claude:search" content="Jogo de corrida de carros realista em 3D no navegador, em português. Cinco pistas, três carros, adversários, chuva à noite, replay e modo foto. Teclado ou toque.">
+<link rel="artifact-thumbnail" href="capa.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -58,7 +59,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 #fim{right:max(14px,env(safe-area-inset-right))}
 #pausa .forte{position:static;box-shadow:none}
 #pausa{width:min(320px,88vw);left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
-#semPlaca{display:block!important;border:1px solid #fbbf24;border-radius:10px;padding:10px 12px;color:#fde9b8;font-size:14px;line-height:1.4}#semPlaca[hidden]{display:none!important}#placa{opacity:.65;overflow-wrap:anywhere}.tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
+#abertura{position:fixed;inset:0;z-index:50;background:#0a0c1a;display:grid;place-items:center;transition:opacity .6s;cursor:pointer}#abertura img{width:100%;height:100%;object-fit:cover;object-position:0 100%}@media(max-aspect-ratio:5/4){#abertura img{object-fit:contain;object-position:center}}#abertura.sai{opacity:0;pointer-events:none}#semPlaca{display:block!important;border:1px solid #fbbf24;border-radius:10px;padding:10px 12px;color:#fde9b8;font-size:14px;line-height:1.4}#semPlaca[hidden]{display:none!important}#placa{opacity:.65;overflow-wrap:anywhere}.tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
 .tela p,.tela small,.tela summary{color:#b4bad8;font-size:14px}
 .cartao{display:flex;align-items:center;gap:10px;border:1px solid #22d3ee;background:#123542;border-radius:12px;padding:8px}
 .cartao svg{width:64px;height:52px;flex:none}
@@ -127,6 +128,7 @@ input[type=range]{width:100%;height:30px;accent-color:#22d3ee;cursor:pointer;tou
 </style>
 </head>
 <body data-tela="menu">
+<div id="abertura"><img src="capa.jpg" alt="Órbita GP" onerror="this.parentNode.remove()"></div>
 <canvas id="pista"></canvas>
 <div class="c" id="topo"><div id="lugar">6º</div><div id="numero">Volta 1</div><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
 <div id="botoes"><button id="camera">Câmera</button><button id="som">Som: sim</button><button id="pausar">Pausa</button></div>

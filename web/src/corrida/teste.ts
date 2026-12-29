@@ -982,9 +982,23 @@ function iniciar() {
   requestAnimationFrame(quadro)
 }
 
+/** A capa cobre a página enquanto a primeira pista é montada; um clique adianta. */
+function tirarCapa() {
+  const capa = document.getElementById('abertura')
+  if (!capa) return
+  const tirar = () => {
+    capa.classList.add('sai')
+    window.setTimeout(() => capa.remove(), 700)
+  }
+  capa.addEventListener('click', tirar)
+  window.setTimeout(tirar, 1800)
+}
+
 try {
   iniciar()
+  tirarCapa()
 } catch (erro) {
   console.error(erro)
+  document.getElementById('abertura')?.remove()
   el('falha').hidden = false
 }

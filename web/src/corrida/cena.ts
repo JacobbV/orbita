@@ -37,13 +37,15 @@ const AMOSTRAS = 48
 /** Largura da foto guardada, em pixels. */
 const LARGURA_DA_FOTO = 2560
 
-export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
+export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })
   const gl = desenhista.getContext()
   const comNome = gl.getExtension('WEBGL_debug_renderer_info')
   /** Quem está desenhando: o nome da placa de vídeo, como o navegador conta. */
   const placa = String(gl.getParameter(comNome ? comNome.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
   const lento = semPlaca(placa)
+  // Sem placa de vídeo, o computador recebe a mesma versão leve do celular
+  const toque = celular || lento
   const nitidez = criarNitidez(lento ? 0.5 : window.devicePixelRatio)
   desenhista.setPixelRatio(nitidez.valor())
   desenhista.toneMapping = THREE.ACESFilmicToneMapping
@@ -65,12 +67,12 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   cena.add(farol, farol.target)
 
   // Imagem completa: reflexo, clarão e cor de cinema. O celular fica com a leve
-  let completa = !toque && !lento
+  let completa = !toque
   let comBorrao = true
   const espelho = criarEspelho()
   const reflexo = criarReflexo(desenhista)
   const cinema = criarCinema(desenhista, cena, camera)
-  const chuva = criarChuva(toque || lento ? 700 : 4200)
+  const chuva = criarChuva(toque ? 700 : 4200)
   chuva.malha.visible = false
   cena.add(chuva.malha)
 
@@ -138,7 +140,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     farol.visible = tema.noite
 
     relevo = criarRelevo(pista, tema.relevo)
-    const quebravel = criarCenario(mundo, circuito, relevo, espelho, !toque && !lento)
+    const quebravel = criarCenario(mundo, circuito, relevo, espelho, !toque)
     estragoDaPista = criarEstragoDaPista(mundo, pista, relevo, tema, quebravel, toque)
     chuva.malha.visible = tema.chuva
     cinema.usar(tema.filme)
