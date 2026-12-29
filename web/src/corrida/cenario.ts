@@ -1,6 +1,5 @@
 // Cenário de cada pista: chão, asfalto, zebras, muretas, árvores, placas e largada.
 import * as THREE from 'three'
-import { caixa } from './carro3d'
 import type { Circuito, Tema } from './circuitos'
 import { LARGURA, MURETA, type Pista } from './pista'
 import { sorteio, type Relevo } from './relevo'
@@ -179,6 +178,12 @@ function plantar(cena: THREE.Object3D, pista: Pista, relevo: Relevo, tema: Tema)
   }
   const mato = new THREE.MeshLambertMaterial({ map: capim(), alphaTest: 0.4, side: THREE.DoubleSide })
   espalhar(cena, cruzados(2, 1.1, 0.42, 0, 1), mato, moitas, false)
+}
+
+function caixa(l: number, a: number, c: number, material: THREE.Material, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(l, a, c), material)
+  m.position.set(x, y, z)
+  return m
 }
 
 /** Prédios em volta da pista da cidade: caixas com janelas acesas, longe do asfalto. */

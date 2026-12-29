@@ -18,6 +18,7 @@ function tempo(s: number) {
   return `${m}:${(s - m * 60).toFixed(2).padStart(5, '0').replace('.', ',')}`
 }
 
+/** Depois da cor de fábrica de cada modelo. */
 const CORES: Pintura[] = [
   { cor: 0x0a5cc8, cor2: 0xe8e8e8, desenho: 1 },
   { cor: 0xb5160f, cor2: 0x15161a, desenho: 0 },
@@ -28,11 +29,11 @@ const CORES: Pintura[] = [
 ]
 /** Carros dos adversários, na ordem da largada. */
 const DELES: { estilo: NomeDoEstilo; pintura: Pintura }[] = [
-  { estilo: 'hatch', pintura: { cor: 0xd9dbe0, cor2: 0xb5160f, desenho: 2 } },
-  { estilo: 'esportivo', pintura: { cor: 0x1f7a45, cor2: 0xe0a010, desenho: 1 } },
-  { estilo: 'gt', pintura: { cor: 0xe0a010, cor2: 0x15161a, desenho: 3 } },
-  { estilo: 'prototipo', pintura: { cor: 0x5b2fa8, cor2: 0xe8e8e8, desenho: 0 } },
-  { estilo: 'gt', pintura: { cor: 0xb5160f, cor2: 0xe8e8e8, desenho: 1 } },
+  { estilo: 'hatch', pintura: { cor: 0xf0c808, cor2: 0x15161a, desenho: 0 } },
+  { estilo: 'esportivo', pintura: { cor: 0x1f7a45, cor2: 0xe0a010, desenho: 0 } },
+  { estilo: 'gt', pintura: { cor: 0x23262c, cor2: 0xe8e8e8, desenho: 0 } },
+  { estilo: 'hatch', pintura: { cor: 0xd9dbe0, cor2: 0xb5160f, desenho: 0 } },
+  { estilo: 'gt', pintura: { cor: 0x9c0f16, cor2: 0xe8e8e8, desenho: 0 } },
 ]
 const hexa = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 
@@ -76,8 +77,8 @@ function iniciar() {
   }
 
   function mostrarEscolha() {
-    const pintura = CORES[escolha.cor]!
     const estilo = estilos[escolha.estilo]!
+    const pintura: Pintura = CORES[escolha.cor - 1] ?? { cor: ESTILOS[estilo].cor, cor2: 0, desenho: 0 }
     cena.montarCarros([...DELES, { estilo, pintura }])
     el('estilo').textContent = ESTILOS[estilo].nome
     el('tipo').textContent = ESTILOS[estilo].tipo
@@ -181,7 +182,7 @@ function iniciar() {
   for (const [id, qual, total, passo] of [
     ['pistaAntes', 'pista', CIRCUITOS.length, -1], ['pistaDepois', 'pista', CIRCUITOS.length, 1],
     ['estiloAntes', 'estilo', estilos.length, -1], ['estiloDepois', 'estilo', estilos.length, 1],
-    ['corAntes', 'cor', CORES.length, -1], ['corDepois', 'cor', CORES.length, 1],
+    ['corAntes', 'cor', CORES.length + 1, -1], ['corDepois', 'cor', CORES.length + 1, 1],
     ['ajudaAntes', 'ajuda', ajudas.length, -1], ['ajudaDepois', 'ajuda', ajudas.length, 1],
     ['nivelAntes', 'nivel', niveis.length, -1], ['nivelDepois', 'nivel', niveis.length, 1],
   ] as const) {

@@ -1,66 +1,48 @@
-// O carro realista e os estilos de carroceria. A forma vem de modelo.bin,
-// preparado por scripts/carro-realista.mjs (modelo "Car Concept", ver CREDITS.md).
+// Os carros realistas. Cada um vem de carros/<nome>.bin, preparado por
+// scripts/carros-realistas.py: forma, texturas e roda, em versão de perto e de longe.
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { criarAdesivos, criarRoda, DESENHOS, FUNCOES } from './identidade'
-import dados from './modelo.bin?url&inline'
+import dadosEsportivo from './carros/esportivo.bin?url&inline'
+import dadosGt from './carros/gt.bin?url&inline'
+import dadosHatch from './carros/hatch.bin?url&inline'
+import { criarAdesivos, FUNCOES, type Alturas } from './identidade'
 import { textura } from './texturas'
 
-export function caixa(l: number, a: number, c: number, material: THREE.Material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(l, a, c), material)
-  m.position.set(x, y, z)
-  return m
-}
-
 type Ponto = [number, number, number]
-interface Trecho { v: number; i: number; pos: number; nor: number; cor: number; idx: number }
+/** Onde começa e quantos bytes tem cada imagem. */
+type Imagem = [number, number]
+interface Trecho { v: number; i: number; pos: number; nor: number; uv: number; idx: number; cor?: Imagem; mat?: Imagem; rel?: Imagem }
+interface Indice { raio: number; rodas: Ponto[]; corpo: Trecho[]; roda: Trecho[] }
+
+type Luz = [number, number, number, number, number]
 
 export interface Estilo {
   /** Nome do modelo e que tipo de carro é. */
   nome: string
   tipo: string
-  /** Altura do emblema na frente e atrás e da placa. */
-  alturas: { frente: number; tras: number; placa: number }
-  /** Leva cada ponto do modelo original para a carroceria deste estilo. */
-  forma: (x: number, y: number, z: number) => Ponto
-  /** Aerofólio: altura, posição e profundidade. */
-  asa?: { y: number; z: number; fundo: number; largura: number }
-}
-
-/** Vai de 0 a 1, suave, enquanto `n` anda de `a` até `b`. */
-function rampa(n: number, a: number, b: number) {
-  const t = Math.min(1, Math.max(0, (n - a) / (b - a)))
-  return t * t * (3 - 2 * t)
+  /** Cor da imagem que deu origem ao carro. */
+  cor: number
+  /** Altura dos emblemas, das placas e do nome. */
+  alturas: Alturas
+  /** Faróis e lanternas, em metros: distância do meio, altura, metade da largura, metade da altura e quanto sobe para fora. */
+  luzes: { farol: Luz; freio: Luz }
+  dados: string
 }
 
 export const ESTILOS = {
-  // A forma original
-  esportivo: { nome: 'Perseu', tipo: 'Esportivo', alturas: { frente: 0.52, tras: 0.79, placa: 0.55 }, forma: (x, y, z) => [x, y, z] },
-  // Frente comprida e traseira curta
+  esportivo: {
+    nome: 'Perseu', tipo: 'Esportivo', cor: 0x0a4fd0, dados: dadosEsportivo,
+    alturas: { frente: 0.64, tras: 0.89, placa: 0.58, placaFrente: 0.45, nome: 0.73 },
+    luzes: { farol: [0.655, 0.6, 0.18, 0.032, 0.22], freio: [0.6, 0.79, 0.19, 0.02, 0] },
+  },
   gt: {
-    nome: 'Andrômeda',
-    tipo: 'GT',
-    alturas: { frente: 0.62, tras: 0.76, placa: 0.53 },
-    forma: (x, y, z) => [x, y + 0.05 * rampa(y, 0.7, 1.1), z + 0.3 * rampa(z, 0.35, 1.05) + 0.12 * rampa(-z, 1.75, 2.1)],
-    asa: { y: 1.13, z: -1.9, fundo: 0.3, largura: 1.7 },
+    nome: 'Andrômeda', tipo: 'GT', cor: 0x9c0f16, dados: dadosGt,
+    alturas: { frente: 0.8, tras: 0.85, placa: 0.62, placaFrente: 0.4, nome: 0.64 },
+    luzes: { farol: [0.73, 0.678, 0.2, 0.03, 0.1], freio: [0.7, 0.885, 0.16, 0.022, 0] },
   },
-  // Teto alto que vai até a traseira
   hatch: {
-    nome: 'Meteoro',
-    tipo: 'Hatch',
-    alturas: { frente: 0.61, tras: 0.82, placa: 0.56 },
-    forma: (x, y, z) => {
-      const alto = rampa(y, 0.6, 1.05)
-      return [x * (1 - 0.03 * alto), y + alto * (0.13 + 0.2 * rampa(-z, 0.5, 1.6)), z - 0.16 * rampa(z, 1.85, 2.2) + 0.2 * rampa(-z, 1.75, 2.1)]
-    },
-  },
-  // Baixo e largo, com aerofólio grande
-  prototipo: {
-    nome: 'Kepler',
-    tipo: 'Protótipo',
-    alturas: { frente: 0.5, tras: 0.78, placa: 0.53 },
-    forma: (x, y, z) => [x * 1.07, y - 0.13 * rampa(y, 0.72, 1.15), z + 0.16 * rampa(z, 1.85, 2.2) - 0.14 * rampa(-z, 1.7, 2.1)],
-    asa: { y: 1.12, z: -2.1, fundo: 0.42, largura: 1.95 },
+    nome: 'Meteoro', tipo: 'Hatch', cor: 0xf0c808, dados: dadosHatch,
+    alturas: { frente: 0.68, tras: 0.96, placa: 0.79, placaFrente: 0.48, nome: 0.68 },
+    luzes: { farol: [0.65, 0.69, 0.13, 0.034, 0.1], freio: [0.62, 0.87, 0.2, 0.045, 0] },
   },
 } satisfies Record<string, Estilo>
 export type NomeDoEstilo = keyof typeof ESTILOS
@@ -68,158 +50,170 @@ export type NomeDoEstilo = keyof typeof ESTILOS
 /** Pintura: cor principal, cor da faixa e desenho (0 lisa, 1 faixas no meio, 2 parte de baixo, 3 frente). */
 export interface Pintura { cor: number; cor2: number; desenho: 0 | 1 | 2 | 3 }
 
-const bruto = Uint8Array.from(atob(dados.slice(dados.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer
-const fimDoIndice = 4 + new DataView(bruto).getUint32(0, true)
-const indice = JSON.parse(new TextDecoder().decode(new Uint8Array(bruto, 4, fimDoIndice - 4))) as {
-  rodas: Record<'FrontL' | 'FrontR' | 'RearL' | 'RearR', Ponto>
-  partes: Record<string, [Trecho, Trecho]>
-}
+interface Nivel { forma: THREE.BufferGeometry; cor: THREE.Texture; mat: THREE.Texture; rel: THREE.Texture }
+interface Modelo { raio: number; rodas: Ponto[]; corpo: Nivel[]; roda: Nivel[] }
 
-function geometria(t: Trecho, forma?: Estilo['forma']) {
-  const inteiros = new Int16Array(bruto, fimDoIndice + t.pos, t.v * 3)
-  const nor = new Int8Array(bruto, fimDoIndice + t.nor, t.v * 4)
-  const pos = new Float32Array(t.v * 3)
-  const normais = new Float32Array(t.v * 3)
-  const n = new THREE.Vector3()
-  const a = new THREE.Vector3()
-  const b = new THREE.Vector3()
-  const eixo = new THREE.Vector3()
-  for (let i = 0; i < t.v; i++) {
-    const p = [0, 1, 2].map((k) => inteiros[i * 3 + k]! / 10000) as Ponto
-    n.set(nor[i * 4]!, nor[i * 4 + 1]!, nor[i * 4 + 2]!).normalize()
-    if (forma) {
-      // A luz precisa seguir a forma nova: entorta duas direções da superfície
-      const q = forma(...p)
-      eixo.set(Math.abs(n.x) < 0.7 ? 1 : 0, Math.abs(n.x) < 0.7 ? 0 : 1, 0)
-      a.crossVectors(eixo, n).normalize()
-      b.crossVectors(n, a)
-      const e = 0.002
-      for (const d of [a, b]) {
-        const w = forma(p[0] + d.x * e, p[1] + d.y * e, p[2] + d.z * e)
-        d.set(w[0] - q[0], w[1] - q[1], w[2] - q[2])
+const prontos = new Map<NomeDoEstilo, Modelo>()
+/** Lê o arquivo do carro uma vez; todos os carros do mesmo modelo dividem forma e texturas. */
+function modelo(estilo: NomeDoEstilo) {
+  const pronto = prontos.get(estilo)
+  if (pronto) return pronto
+  const { dados } = ESTILOS[estilo]
+  const bruto = Uint8Array.from(atob(dados.slice(dados.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer
+  const inicio = 4 + new DataView(bruto).getUint32(0, true)
+  const indice = JSON.parse(new TextDecoder().decode(new Uint8Array(bruto, 4, inicio - 4))) as Indice
+
+  function imagem([onde, tamanho]: Imagem, cores = false) {
+    const t = new THREE.Texture()
+    t.flipY = false
+    t.anisotropy = 4
+    if (cores) t.colorSpace = THREE.SRGBColorSpace
+    void createImageBitmap(new Blob([new Uint8Array(bruto, inicio + onde, tamanho)], { type: 'image/webp' }), { colorSpaceConversion: 'none' }).then((i) => {
+      t.image = i
+      t.needsUpdate = true
+    })
+    return t
+  }
+  /** A carroceria vem pela metade: o outro lado é o mesmo, espelhado. */
+  function forma(t: Trecho, espelhar: boolean) {
+    const lados = espelhar ? 2 : 1
+    const pos = new Float32Array(t.v * 3 * lados)
+    const nor = new Int8Array(t.v * 4 * lados)
+    const uv = new Uint16Array(t.v * 2 * lados)
+    const idx = new Uint16Array(t.i * lados)
+    for (let l = 0; l < lados; l++) {
+      pos.set(new Int16Array(bruto, inicio + t.pos, t.v * 3), l * t.v * 3)
+      nor.set(new Int8Array(bruto, inicio + t.nor, t.v * 4), l * t.v * 4)
+      uv.set(new Uint16Array(bruto, inicio + t.uv, t.v * 2), l * t.v * 2)
+      idx.set(new Uint16Array(bruto, inicio + t.idx, t.i), l * t.i)
+    }
+    for (let i = 0; i < pos.length; i++) pos[i]! /= 10000
+    if (espelhar) {
+      for (let v = t.v; v < t.v * 2; v++) {
+        pos[v * 3]! *= -1
+        nor[v * 4]! *= -1
       }
-      n.crossVectors(a, b).normalize()
-      pos.set(q, i * 3)
-    } else pos.set(p, i * 3)
-    normais.set([n.x, n.y, n.z], i * 3)
+      for (let i = t.i; i < t.i * 2; i += 3) {
+        const [a, b, c] = [idx[i]!, idx[i + 1]!, idx[i + 2]!]
+        idx.set([a + t.v, c + t.v, b + t.v], i)
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nor, 4), 3, 0, true))
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true))
+    g.setIndex(new THREE.BufferAttribute(idx, 1))
+    return g
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  g.setAttribute('normal', new THREE.BufferAttribute(normais, 3))
-  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(bruto, fimDoIndice + t.cor, t.v * 4), 4, true))
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bruto, fimDoIndice + t.idx, t.i), 1))
-  return g
+  function niveis(trechos: Trecho[], espelhar: boolean) {
+    const prontas: Nivel[] = []
+    for (const t of trechos) {
+      const imagens = t.cor && t.mat && t.rel ? { cor: imagem(t.cor, true), mat: imagem(t.mat), rel: imagem(t.rel) } : prontas[0]!
+      prontas.push({ ...imagens, forma: forma(t, espelhar) })
+    }
+    return prontas
+  }
+  const novo = { raio: indice.raio, rodas: indice.rodas, corpo: niveis(indice.corpo, true), roda: niveis(indice.roda, false) }
+  prontos.set(estilo, novo)
+  return novo
 }
 
-/** As formas são feitas uma vez por estilo e repetidas em todos os carros dele. */
-const prontas = new Map<string, THREE.BufferGeometry>()
-function forma(parte: string, nivel: 0 | 1, estilo?: NomeDoEstilo) {
-  const chave = `${parte} ${nivel} ${estilo ?? ''}`
-  let g = prontas.get(chave)
-  if (!g) {
-    // Cada modelo tem a sua roda
-    if (parte === 'roda' && estilo && estilo !== 'esportivo') g = criarRoda(estilo, nivel === 0)
-    else g = geometria(indice.partes[parte]![nivel], parte !== 'roda' && estilo ? ESTILOS[estilo].forma : undefined)
-    prontas.set(chave, g)
-  }
-  return g
-}
+/** O relevo guarda só dois eixos; o terceiro sai da conta. */
+const RELEVO = THREE.ShaderChunk.normal_fragment_maps.replace(
+  'texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+  'vec3(texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0, 0.0);\n\tmapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy)));',
+)
+const comum = (n: Nivel) => ({ map: n.cor, roughnessMap: n.mat, metalnessMap: n.mat, normalMap: n.rel, roughness: 1, metalness: 1 })
 
-function materialDaPintura(estilo: NomeDoEstilo, { cor, cor2, desenho }: Pintura, freio: THREE.Color, re: THREE.Color) {
-  const m = new THREE.MeshStandardMaterial({ color: cor, metalness: 0.35, roughness: 0.24, side: THREE.DoubleSide })
-  // Os desenhos e as lanternas são calculados na placa de vídeo, sem imagem
+const peca = ([x, y, l, a, sobe]: Luz) => `naPeca(vec2(${x.toFixed(3)}, ${y.toFixed(3)}), vec2(${l.toFixed(3)}, ${a.toFixed(3)}), ${sobe.toFixed(3)})`
+
+function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenho }: Pintura, freio: THREE.Color, re: THREE.Color) {
+  const m = new THREE.MeshStandardMaterial({ ...comum(nivel), shadowSide: THREE.DoubleSide })
   const conta = [
     '0.0',
     'step(0.07, abs(vLugar.x)) * step(abs(vLugar.x), 0.27) * step(0.3, vLugar.y)',
     'step(vLugar.y, 0.55 + 0.06 * vLugar.z)',
     'step(1.05, vLugar.z - 0.5 * abs(vLugar.x))',
   ][desenho]!
-  const segunda = { value: new THREE.Color(cor2) }
+  const { luzes }: Estilo = ESTILOS[estilo]
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { segunda, freio: { value: freio }, re: { value: re } })
+    Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re } })
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;\nvarying vec3 vFace;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLugar = position;\nvFace = normal;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLugar = position;')
+    // O vermelho da textura de material marca onde há pintura, e o azul da de relevo escurece as frestas
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;\nvarying vec3 vFace;\nuniform vec3 segunda, freio, re;' + FUNCOES)
-      .replace('#include <color_fragment>', `diffuseColor.rgb = mix(diffuseColor.rgb, segunda, ${conta});
-        vec2 q = vec2(abs(vLugar.x), vLugar.y);
-        float boca, trama, diurna, vermelha, branca;
-        ${DESENHOS[estilo]}
-        float naFrente = step(1.5, vLugar.z) * smoothstep(0.1, 0.25, vFace.z);
-        float atras = step(vLugar.z, -1.4) * smoothstep(0.1, 0.25, -vFace.z);
-        float grade = naFrente * dentro(boca);
-        float moldura = naFrente * dentro(abs(boca) - 0.007);
-        // De longe a trama some, para não cintilar
-        trama = mix(trama, 0.5, smoothstep(0.2, 0.6, fwidth(q.y) * 28.0));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004 + 0.03 * trama), grade);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08), moldura);
-        diurna *= naFrente;
-        vermelha *= atras;
-        branca *= atras * (1.0 - vermelha);
-        // Fundo preto em volta das lanternas e da placa
-        float recorte = atras * dentro(ret(q, vec2(0.0, ${(ESTILOS[estilo].alturas.placa).toFixed(3)}), vec2(0.26, 0.085), 0.02));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), recorte);
-        diffuseColor.rgb *= 1.0 - max(max(vermelha, branca), diurna);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.6, max(grade, recorte));')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += freio * vermelha * vec3(1.8, 0.35, 0.3) + re * branca * 1.6 + diurna * vec3(1.5, 1.7, 2.0);')
+      .replace('#include <common>', `#include <common>
+        varying vec3 vLugar;
+        uniform vec3 primeira, segunda, freio, re;
+        ${FUNCOES}
+        // Dentro da peça de luz vale de -1 a 1 nos dois sentidos; fora passa disso
+        vec2 naPeca(vec2 c, vec2 m, float sobe) { float x = abs(vLugar.x) - c.x; return vec2(x, vLugar.y - c.y - x * sobe) / m; }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float pintado = texture2D(roughnessMap, vRoughnessMapUv).r;
+        vec3 original = diffuseColor.rgb;
+        float fresta = texture2D(normalMap, vNormalMapUv).b;
+        diffuseColor.rgb = mix(original, fresta * fresta * mix(primeira, segunda, ${conta}), pintado);
+        vec2 f = ${peca(luzes.farol)};
+        vec2 t = ${peca(luzes.freio)};
+        float lente = step(1.3, vLugar.z) * dentro(ret(f, vec2(0.0), vec2(1.0), 0.4));
+        float atras = step(vLugar.z, -1.6) * dentro(ret(t, vec2(0.0), vec2(1.0), 0.3));
+        // Farol: fundo escuro, um filete de luz embaixo e dois fachos. Atrás: vermelho com a ré no canto
+        float claro = lente * max(dentro(ret(f, vec2(0.0, -0.62), vec2(0.9, 0.16), 0.02)), dentro(ret(vec2(abs(f.x - 0.2), f.y), vec2(0.35, 0.25), vec2(0.13, 0.3), 0.1)));
+        float branco = atras * dentro(ret(t, vec2(-0.72, 0.0), vec2(0.18, 0.5), 0.05));
+        float vermelho = atras * (1.0 - branco);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), lente);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.004, 0.004), atras);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.2, pintado), 0.12, max(lente, atras));')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.3, pintado);')
+      .replace('#include <normal_fragment_maps>', RELEVO)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += claro * vec3(1.5, 1.7, 2.0) + freio * vermelho * vec3(2.2, 0.4, 0.35) + re * branco;')
   }
-  m.customProgramCacheKey = () => `pintura ${estilo} ${desenho}`
+  m.customProgramCacheKey = () => `carro ${estilo} ${desenho}`
   return m
 }
 
-const escuro = new THREE.MeshStandardMaterial({ color: 0x2a2b2e, metalness: 0.5, roughness: 0.32, side: THREE.DoubleSide })
-const detalhes = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide })
-const daRoda = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.42, side: THREE.DoubleSide })
-const vidro = new THREE.MeshStandardMaterial({ color: 0x0a0f18, metalness: 0.4, roughness: 0.05, transparent: true, opacity: 0.62, side: THREE.DoubleSide })
-const farol = new THREE.MeshBasicMaterial({ color: 0xe4f0ff })
+const dasRodas = new Map<Nivel, THREE.Material>()
+function materialDaRoda(n: Nivel) {
+  let m = dasRodas.get(n)
+  if (!m) dasRodas.set(n, (m = new THREE.MeshStandardMaterial(comum(n))))
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', RELEVO)
+  }
+  return m
+}
 
 export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
-  const lanterna = new THREE.MeshBasicMaterial({ color: 0x4a0a0a })
-  const luzDeRe = new THREE.MeshBasicMaterial({ color: 0x8a9099 })
+  const feito = modelo(estilo)
+  const lanterna = new THREE.Color(0x4a0a0a)
+  const luzDeRe = new THREE.Color(0x8a9099)
   const carro = new THREE.Group()
   const carroceria = new THREE.Group()
-  const trocas: { malha: THREE.Mesh; parte: string; estilo: NomeDoEstilo | undefined }[] = []
-  function peca(parte: string, material: THREE.Material, dono: THREE.Object3D, doEstilo?: NomeDoEstilo) {
-    const malha = new THREE.Mesh(forma(parte, 1, doEstilo), material)
-    malha.castShadow = parte.startsWith('pintura') || parte === 'roda'
-    dono.add(malha)
-    trocas.push({ malha, parte, estilo: doEstilo })
-  }
-  const materiais = { pintura: materialDaPintura(estilo, pintura, lanterna.color, luzDeRe.color), pintura2: escuro, detalhes, vidro, farol, freio: lanterna, re: luzDeRe }
-  for (const [parte, material] of Object.entries(materiais)) peca(parte, material, carroceria, estilo)
-
-  const { asa, forma: moldar }: Estilo = ESTILOS[estilo]
-  if (asa) {
-    const { y, z, fundo, largura } = asa
-    const pecas = [
-      caixa(largura, 0.03, fundo, escuro, 0, y, z),
-      ...[-1, 1].flatMap((l) => [
-        caixa(0.03, 0.2, fundo + 0.08, escuro, (l * largura) / 2, y - 0.03, z),
-        caixa(0.035, y - 0.72, 0.12, escuro, l * 0.5, (y + 0.72) / 2, z + 0.1),
-      ]),
-    ].map((p) => (p.updateMatrix(), p.geometry.applyMatrix4(p.matrix)))
-    const malha = new THREE.Mesh(mergeGeometries(pecas), escuro)
+  const trocas: { malha: THREE.Mesh; niveis: { forma: THREE.BufferGeometry; material: THREE.Material }[] }[] = []
+  function peca(dono: THREE.Object3D, niveis: Nivel[], material: (n: Nivel) => THREE.Material) {
+    const prontas = niveis.map((n) => ({ forma: n.forma, material: material(n) }))
+    const malha = new THREE.Mesh(prontas[1]!.forma, prontas[1]!.material)
     malha.castShadow = true
-    carroceria.add(malha)
+    dono.add(malha)
+    trocas.push({ malha, niveis: prontas })
   }
-  carroceria.add(criarAdesivos(ESTILOS[estilo].nome, [forma('pintura', 0, estilo), forma('pintura2', 0, estilo)], ESTILOS[estilo].alturas))
+  peca(carroceria, feito.corpo, (n) => materialDoCorpo(estilo, n, pintura, lanterna, luzDeRe))
+  carroceria.add(criarAdesivos(ESTILOS[estilo].nome, feito.corpo[0]!.forma, ESTILOS[estilo].alturas))
   carro.add(carroceria)
 
   const rodas: { eixo: THREE.Group; roda: THREE.Group; frente: boolean }[] = []
-  for (const [nome, [x, y, z]] of Object.entries(indice.rodas)) {
+  for (const [x, y, z] of feito.rodas) {
     const eixo = new THREE.Group()
     const roda = new THREE.Group()
     const lado = new THREE.Group()
-    peca('roda', daRoda, lado, estilo)
+    peca(lado, feito.roda, materialDaRoda)
     // A roda é feita para o lado esquerdo: a direita é a mesma, virada
     if (x < 0) lado.rotation.y = Math.PI
     roda.add(lado)
-    eixo.position.set(...moldar(x, y, z))
-    eixo.position.y = y
+    eixo.position.set(x, y, z)
     eixo.add(roda)
     carro.add(eixo)
-    rodas.push({ eixo, roda, frente: nome.startsWith('Front') })
+    rodas.push({ eixo, roda, frente: z > 0 })
   }
 
   // Sombra de contato, bem embaixo do carro
@@ -243,6 +237,7 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     carro,
     carroceria,
     rodas,
+    raio: feito.raio,
     lanterna,
     luzDeRe,
     /** Longe da câmera, a forma simples: ninguém vê a diferença e o celular agradece. */
@@ -250,7 +245,10 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
       const novo = perto ? 0 : 1
       if (novo === nivel) return
       nivel = novo
-      for (const t of trocas) t.malha.geometry = forma(t.parte, nivel, t.estilo)
+      for (const { malha, niveis } of trocas) {
+        malha.geometry = niveis[nivel]!.forma
+        malha.material = niveis[nivel]!.material
+      }
     },
   }
 }

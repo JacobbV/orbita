@@ -203,7 +203,7 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   /** Desenha os carros na ordem das cores; a câmera segue o último, que é o do jogador. */
   function desenhar(participantes: Participante[], dt: number, vista: Vista, comLinha: boolean) {
     participantes.forEach(({ carro: c, comandos }, i) => {
-      const { carro, carroceria, rodas, lanterna, luzDeRe, detalhar } = modelos[i]!
+      const { carro, carroceria, rodas, raio, lanterna, luzDeRe, detalhar } = modelos[i]!
       posicionarCarro(c, carro)
       // No menu, os adversários saem da frente da câmera
       carro.visible = vista !== 'menu'
@@ -211,13 +211,13 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       // A carroceria inclina na curva
       carroceria.rotation.z = THREE.MathUtils.clamp(c.u * c.giro * 0.0045, -0.08, 0.08)
       for (const r of rodas) {
-        r.roda.rotation.x += (c.u * dt) / 0.384
+        r.roda.rotation.x += (c.u * dt) / raio
         if (r.frente) r.eixo.rotation.y = -comandos.volante * anguloMaximo(c.u)
       }
       // Freio: vermelho forte. Ré: branco.
       const freando = c.marcha > 0 ? comandos.freio > 0 : comandos.acelerador > 0
-      lanterna.color.set(freando ? 0xff4a36 : 0x4a0a0a)
-      luzDeRe.color.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
+      lanterna.set(freando ? 0xff4a36 : 0x4a0a0a)
+      luzDeRe.set(c.marcha < 0 ? 0xffffff : 0x3a3f4a)
     })
     // O último posicionado foi o do jogador: `cima` e `frente` são dele
     const c = participantes[participantes.length - 1]!.carro

@@ -140,13 +140,6 @@ export const BIBLIOTECAS: Credito[] = [
     uso: 'Desenho 3D do jogo de corrida (em teste)',
   },
   {
-    nome: 'Car Concept (modelo 3D)',
-    autor: 'Eric Chadwick, Darmstadt Graphics Group GmbH (a partir de modelo de Unity Fan)',
-    link: 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept',
-    licenca: 'CC BY 4.0',
-    uso: 'Carros do jogo de corrida (em teste), modificado: sem texturas e logotipos, menos polígonos, novas cores e formas',
-  },
-  {
     nome: 'Pyodide',
     autor: 'Colaboradores do Pyodide',
     link: 'https://pyodide.org',
@@ -210,5 +203,12 @@ export const IMAGENS_IA: Credito[] = [
     link: 'https://policies.google.com/terms',
     licenca: 'Termos do Google (conta pessoal, plano grátis): o Google não reivindica a propriedade do conteúdo gerado; a imagem deve ser identificada como feita por IA. O Canva foi usado só para editar',
     uso: 'Fundo do Futebol espacial (treino e ao vivo)',
+  },
+  {
+    nome: 'Carros da corrida realista (modelos 3D, em teste)',
+    autor: 'Imagens geradas com IA no Canva; 3D gerado com IA no TRELLIS.2 Turbo (Voyager, a partir do TRELLIS.2 da Microsoft)',
+    link: 'https://huggingface.co/voyager-so/TRELLIS.2-Turbo',
+    licenca: 'TRELLIS.2 e TRELLIS.2 Turbo: MIT. Canva: quem gera é dono da imagem e pode usá-la para qualquer fim lícito',
+    uso: 'Carros do jogo de corrida (em teste), simplificados e com novas texturas',
   },
 ]

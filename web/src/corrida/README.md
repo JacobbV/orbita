@@ -30,10 +30,10 @@
 - Sons criados por código em `som.ts`: motor pelo giro, adversário mais perto, vento, pneu, grama, mureta, batida e contagem. Liga e desliga na tela ou na tecla M. Volumes são palpite, ajustar depois de ouvir.
 
 ## Carros
-- Marca própria "Orbe" (planeta com órbita) e quatro modelos: Perseu (Esportivo), Andrômeda (GT), Meteoro (Hatch) e Kepler (Protótipo). Nomes são sugestão. Trocar a cor não troca o modelo.
-- Cada modelo tem rodas, grade, faróis, lanternas e placa próprios, em `identidade.ts`. A carroceria dos quatro ainda parte do mesmo modelo livre (`carro3d.ts`) e só muda a aparência, não a direção.
+- Marca própria "Orbe" (planeta com órbita). Prontos: Perseu (Esportivo), Andrômeda (GT) e Meteoro (Hatch). Faltam Protótipo, SUV e Sedã. Nomes são sugestão. Trocar a cor não troca o modelo nem a direção.
+- Cada carro nasceu de uma imagem aprovada (`etapa-6/ideias-de-carros.png` na pasta do projeto), virou 3D com o TRELLIS.2 Turbo e foi preparado por `scripts/carros-realistas.py`, com uma versão detalhada (perto) e uma simples (longe). Cerca de 0,9 MB por carro, em `carros/`.
+- Medidas de placas, emblemas, faróis e lanternas de cada um em `carro3d.ts`; marca e placas em `identidade.ts`.
 - No menu e na chegada, arrastar com o mouse ou o dedo gira o carro; a roda do mouse aproxima.
-- `modelo.bin` é gerado por `scripts/carro-realista.mjs`, com uma versão detalhada (perto) e uma simples (longe).
 
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
@@ -41,4 +41,4 @@
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe e Frente.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), três pistas e sons (em teste). Depois: seis carros novos em 3D, ranking e publicação.
+6. Identidade dos carros (feita), três pistas e sons (em teste). Carros novos em 3D: três de seis. Depois: ranking e publicação.
