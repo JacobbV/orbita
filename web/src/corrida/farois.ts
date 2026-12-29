@@ -2,6 +2,7 @@
 // São desenhos que somam luz, bem mais leves que um farol de verdade por carro.
 import * as THREE from 'three'
 import type { Estilo } from './carro3d'
+import { materialDoFeixe } from './chuva'
 import { textura } from './texturas'
 
 /** À esquerda, um halo redondo; à direita, a mancha dos dois faróis no asfalto. */
@@ -75,6 +76,16 @@ export function criarFarois({ luzes }: Estilo, forma: THREE.BufferGeometry) {
   chao.color.setRGB(0.24, 0.22, 0.18)
   const noChao = new THREE.Mesh(mancha, chao)
   grupo.add(noChao)
+
+  // Feixe de luz no ar, um em cada farol
+  const cone = new THREE.ConeGeometry(1.5, 11, 18, 1, true).translate(0, -5.5, 0).rotateX(-Math.PI / 2 + 0.03)
+  const feixe = materialDoFeixe(0xdfe9ff, 0.13)
+  for (const { onde } of halos[0]!.pares) {
+    const m = new THREE.Mesh(cone, feixe)
+    m.position.copy(onde)
+    m.renderOrder = 4
+    grupo.add(m)
+  }
 
   const olho = new THREE.Vector3()
   const rumo = new THREE.Vector3()

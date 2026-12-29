@@ -244,6 +244,14 @@ function iniciar() {
   }
   for (const id of ['som', 'somMenu']) el(id).addEventListener('click', trocarSom)
   mostrarSom()
+  const mostrarImagem = () => {
+    el('imagem').textContent = cena.imagemCompleta() ? 'Imagem: completa' : 'Imagem: leve'
+  }
+  el('imagem').addEventListener('click', () => {
+    cena.imagemCompleta(!cena.imagemCompleta())
+    mostrarImagem()
+  })
+  mostrarImagem()
   let contou = 0
   let ultimaBatida = 0
 
@@ -282,6 +290,7 @@ function iniciar() {
       derrapando: c.derrapando,
       freando: c.marcha > 0 && k.freio > 0.5,
       naGrama,
+      chovendo: circuito.tema.chuva,
       raspando: Math.abs(jogador.lado) > MURETA - 0.1,
       estilo: estilos[escolha.estilo]!,
       trocando: c.troca > 0,
@@ -446,6 +455,7 @@ function iniciar() {
     // Antes de desenhar, porque mudar a nitidez apaga a tela
     if (lento >= 3) {
       cena.aliviar()
+      mostrarImagem()
       lento = 0
     }
     cena.desenhar(corrida.participantes, tela === 'pausa' ? 0 : dt, tela === 'menu' ? 'menu' : tela === 'fim' ? 'chegada' : 'corrida', ajuda.linha)

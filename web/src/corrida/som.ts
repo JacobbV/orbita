@@ -27,6 +27,7 @@ export interface Ouvido {
   derrapando: boolean
   freando: boolean
   naGrama: boolean
+  chovendo: boolean
   raspando: boolean
   /** O adversário mais perto de cada modelo. */
   outros: Outro[]
@@ -175,6 +176,7 @@ export function criarSom(ctx: BaseAudioContext) {
   const pneu = camada('bandpass', 980, 7)
   const pneuAgudo = camada('bandpass', 1530, 11)
   const terra = camada('lowpass', 210, 0.6)
+  const chuva = camada('highpass', 2400, 0.3)
   const metal = camada('bandpass', 2300, 1.4)
 
   return {
@@ -221,6 +223,7 @@ export function criarSom(ctx: BaseAudioContext) {
       pneu.volume.gain.setTargetAtTime(canto, t, 0.06)
       pneuAgudo.volume.gain.setTargetAtTime(canto * 0.5, t, 0.06)
       terra.volume.gain.setTargetAtTime(k.naGrama ? 0.9 * limitar(Math.abs(k.u) / 15, 0, 1) : 0, t, 0.05)
+      chuva.volume.gain.setTargetAtTime(k.chovendo ? 0.05 + rapido * 0.05 : 0, t, 0.3)
       metal.volume.gain.setTargetAtTime(k.raspando ? 0.35 * limitar(Math.abs(k.u) / 20, 0, 1) : 0, t, 0.03)
     },
     /** Batida: um baque grave e o estalo da lata. `forca` em m/s. */

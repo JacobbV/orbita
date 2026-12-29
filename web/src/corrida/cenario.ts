@@ -2,8 +2,9 @@
 import * as THREE from 'three'
 import type { Circuito, Tema } from './circuitos'
 import { LARGURA, MURETA, type Pista } from './pista'
-import { sorteio, type Relevo } from './relevo'
-import { arvores, asfalto, caatinga, capim, grama, janelas, textura } from './texturas'
+import { AGUA, sorteio, type Relevo } from './relevo'
+import { materialDoFeixe, molhar, type Espelho } from './chuva'
+import { arvores, asfalto, caatinga, capim, coqueiros, fachadas, grama, letreiros, textura, TOTAL_DE_LETREIROS, vitrines } from './texturas'
 
 const MEIA = LARGURA / 2
 
@@ -66,6 +67,7 @@ function criarChao(pista: Pista, relevo: Relevo, tema: Tema) {
   const verde = new THREE.Color(tema.chao.verde)
   const mata = new THREE.Color(tema.chao.longe)
   const cor = new THREE.Color()
+  const areia = new THREE.Color(1.75, 1.6, 2.3)
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i)
     const z = pos.getZ(i)
@@ -74,6 +76,8 @@ function criarChao(pista: Pista, relevo: Relevo, tema: Tema) {
     uv.setXY(i, x / 9, z / 9)
     const mancha = 0.5 + 0.3 * Math.sin(x * 0.031 + 1) * Math.cos(z * 0.027) + 0.2 * Math.sin((x - z) * 0.071)
     cor.copy(verde).lerp(seco, mancha * 0.7).lerp(mata, Math.min(1, Math.max(0, (d - 60) / 200)))
+    // Perto da água, só areia
+    if (tema.relevo.mar !== undefined) cor.lerp(areia, Math.min(1, Math.max(0, (tema.relevo.mar + 22 - x) / 14)))
     // A luz dos postes chega um pouco na grama da beira
     if (tema.noite) cor.multiplyScalar(1 + 1.6 * Math.exp(-((d / 24) ** 2)))
     cor.toArray(cores, i * 3)
@@ -154,7 +158,8 @@ function espalhar(
 function plantar(cena: THREE.Object3D, pista: Pista, relevo: Relevo, tema: Tema) {
   const seca = tema.plantas.quais === 'caatinga'
   const r = sorteio(31)
-  const mapa = seca ? caatinga() : arvores()
+  const praia = tema.plantas.quais === 'coqueiros'
+  const mapa = seca ? caatinga() : praia ? coqueiros() : arvores()
   const folha = new THREE.MeshLambertMaterial({ map: mapa, alphaTest: 0.28, side: THREE.DoubleSide })
   const pinheiros: { x: number; y: number; z: number; k: number }[] = []
   const redondas: typeof pinheiros = []
@@ -164,11 +169,13 @@ function plantar(cena: THREE.Object3D, pista: Pista, relevo: Relevo, tema: Tema)
     const p = pista.ponto(r() * pista.volta, lado)
     if (relevo.distancia(p.x, p.z) < MURETA + 6) continue
     const l = { x: p.x, y: relevo.altura(p.x, p.z) - 0.3, z: p.z, k: 0.65 + r() * 0.7 }
-    if (r() < (seca ? 0.35 : 0.72)) pinheiros.push(l)
+    // Nada nasce na água nem na areia molhada
+    if (praia && l.y < AGUA + 1.3) continue
+    if (r() < (seca ? 0.35 : praia ? 0.6 : 0.72)) pinheiros.push(l)
     else redondas.push({ ...l, k: l.k * 0.8 })
   }
-  espalhar(cena, seca ? cruzados(2, 4.2, 6.6, 0, 0.5) : cruzados(3, 7.5, 15, 0, 0.5), folha, pinheiros, true)
-  espalhar(cena, seca ? cruzados(3, 6, 5.4, 0.5, 1) : cruzados(3, 9, 12, 0.5, 1), folha, redondas, true)
+  espalhar(cena, seca ? cruzados(2, 4.2, 6.6, 0, 0.5) : praia ? cruzados(3, 9.5, 12.5, 0, 0.5) : cruzados(3, 7.5, 15, 0, 0.5), folha, pinheiros, true)
+  espalhar(cena, seca ? cruzados(3, 6, 5.4, 0.5, 1) : praia ? cruzados(3, 5.5, 3.8, 0.5, 1) : cruzados(3, 9, 12, 0.5, 1), folha, redondas, true)
 
   const moitas: typeof pinheiros = []
   for (let i = 0; i < tema.plantas.capim; i++) {
@@ -180,26 +187,85 @@ function plantar(cena: THREE.Object3D, pista: Pista, relevo: Relevo, tema: Tema)
   espalhar(cena, cruzados(2, 1.1, 0.42, 0, 1), mato, moitas, false)
 }
 
+/** Mar: uma chapa que brilha com o sol, com ondas que andam. */
+function criarMar() {
+  const n = 256
+  const r = sorteio(8)
+  const ondas = Array.from({ length: 26 }, () => ({ x: Math.round((r() - 0.5) * 16), y: Math.round((r() - 0.5) * 16), f: r() * 6.28 }))
+  const relevo = textura(n, n, (g) => {
+    const d = g.createImageData(n, n)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        let [a, b] = [0, 0]
+        for (const o of ondas) {
+          const c = Math.cos(((x * o.x + y * o.y) / n) * Math.PI * 2 + o.f)
+          a += c * o.x
+          b += c * o.y
+        }
+        d.data.set([128 + a * 1.5, 128 + b * 1.5, 255, 255], (y * n + x) * 4)
+      }
+    g.putImageData(d, 0, 0)
+  })
+  relevo.colorSpace = THREE.NoColorSpace
+  relevo.wrapS = relevo.wrapT = THREE.RepeatWrapping
+  relevo.repeat.set(170, 170)
+  const mar = new THREE.Mesh(
+    new THREE.PlaneGeometry(3200, 3200).rotateX(-Math.PI / 2).translate(-1200, AGUA, 0),
+    new THREE.MeshPhongMaterial({ color: 0x0f7fa6, specular: 0x9fb4b8, shininess: 90, fog: false, normalMap: relevo, normalScale: new THREE.Vector2(0.45, 0.45) }),
+  )
+  mar.onBeforeRender = () => {
+    const t = performance.now() / 1000
+    relevo.offset.set((t * 0.05) % 1, (t * 0.031) % 1)
+  }
+  return mar
+}
+
 function caixa(l: number, a: number, c: number, material: THREE.Material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(l, a, c), material)
   m.position.set(x, y, z)
   return m
 }
 
+/** Junta muitos retângulos em uma forma só. */
+function juntarPlanos() {
+  const pos: number[] = []
+  const uv: number[] = []
+  const ordem: number[] = []
+  return {
+    /** `n` é para onde o retângulo olha. */
+    por(c: THREE.Vector3, n: THREE.Vector3, l: number, a: number, u0: number, u1: number, v0: number, v1: number) {
+      const k = pos.length / 3
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+        pos.push(c.x + (n.z * x * l) / 2, c.y + (y * a) / 2, c.z - (n.x * x * l) / 2)
+        uv.push(x < 0 ? u0 : u1, y < 0 ? v0 : v1)
+      }
+      ordem.push(k, k + 1, k + 2, k, k + 2, k + 3)
+    },
+    forma() {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+      g.setIndex(ordem)
+      return g
+    },
+  }
+}
+
 /** Prédios em volta da pista da cidade: caixas com janelas acesas, longe do asfalto. */
 function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
   const r = sorteio(63)
-  const fachada = janelas()
-  const lugares: { x: number; z: number; l: number; f: number; a: number; giro: number }[] = []
-  for (let i = 0; i < 1500 && lugares.length < 230; i++) {
+  const fachada = fachadas()
+  const lugares: { x: number; z: number; l: number; f: number; a: number; giro: number; dentro: number }[] = []
+  for (let i = 0; i < 2600 && lugares.length < 320; i++) {
     const fora = MURETA + 20 + r() ** 1.6 * 230
-    const p = pista.ponto(r() * pista.volta, fora * (r() < 0.5 ? -1 : 1))
+    const sinal = r() < 0.5 ? -1 : 1
+    const p = pista.ponto(r() * pista.volta, fora * sinal)
     const l = 14 + r() * 14
     const f = 14 + r() * 14
     const folga = Math.hypot(l, f) / 2
     if (relevo.distancia(p.x, p.z) < MURETA + 7 + folga) continue
     if (lugares.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < folga + Math.hypot(o.l, o.f) / 2)) continue
-    lugares.push({ x: p.x, z: p.z, l, f, a: 12 + r() ** 2 * 60 + Math.min(30, fora * 0.12), giro: p.direcao })
+    lugares.push({ x: p.x, z: p.z, l, f, a: 12 + r() ** 2 * 60 + Math.min(30, fora * 0.12), giro: p.direcao, dentro: sinal })
   }
   // Uma forma só para todos: cada face repete as janelas conforme o tamanho
   const pos: number[] = []
@@ -228,7 +294,7 @@ function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
       v.fromBufferAttribute(n, i).applyQuaternion(molde.quaternion)
       nor.push(v.x, v.y, v.z)
       // O teto usa um cantinho escuro da textura
-      uv.push(cima ? 0.005 : (t.getX(i) * Math.round(largura / 3)) / 8, cima ? 0.001 : inicio + (t.getY(i) * Math.round(o.a / 3.2)) / 32)
+      uv.push(cima ? 0.003 : (t.getX(i) * Math.round(largura / 3)) / 8, cima ? 0.001 : inicio + (t.getY(i) * Math.round(o.a / 3.2)) / 32)
       cores.push(tom.r, tom.g, tom.b)
     }
   }
@@ -237,7 +303,47 @@ function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   g.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3))
-  cena.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: fachada, emissiveMap: fachada, emissive: 0xffffff, emissiveIntensity: 0.85, vertexColors: true })))
+  cena.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: fachada.cor, emissiveMap: fachada.luz, emissive: 0xffffff, emissiveIntensity: 1.15, vertexColors: true })))
+
+  // Vitrines no térreo e letreiros na parede que dá para a pista
+  const lojas = juntarPlanos()
+  const neon = juntarPlanos()
+  lugares.forEach((o, i) => {
+    if (relevo.distancia(o.x, o.z) > 95) return
+    // Lado da pista: para a esquerda do prédio se ele está à direita dela
+    const n = new THREE.Vector3(Math.cos(o.giro) * o.dentro, 0, -Math.sin(o.giro) * o.dentro)
+    const onde = new THREE.Vector3(o.x, 0, o.z).addScaledVector(n, o.l / 2 + 0.12)
+    onde.y = relevo.altura(o.x, o.z)
+    const vaos = Math.max(2, Math.round(o.f / 5))
+    const comeco = Math.floor(r() * 8) / 8
+    lojas.por(onde.clone().setY(onde.y + 2.1), n, o.f, 4.6, comeco, comeco + vaos / 8, 0, 1)
+    if (i % 2) return
+    const qual = Math.floor(r() * TOTAL_DE_LETREIROS)
+    const largura = Math.min(o.f * 0.86, 15)
+    neon.por(onde.clone().setY(onde.y + 6.4 + r() * 3), n, largura, largura / 4, 0, 1, 1 - (qual + 1) / TOTAL_DE_LETREIROS, 1 - qual / TOTAL_DE_LETREIROS)
+  })
+  // Painéis de frente para quem corre
+  const vezes = Math.round(pista.volta / 130)
+  const estacas: THREE.Vector3[] = []
+  for (let i = 0; i < vezes; i++) {
+    const lado = (i % 2 ? 1 : -1) * (MURETA + 7.5)
+    const p = pista.ponto(60 + (i * pista.volta) / vezes, lado)
+    if (relevo.distancia(p.x, p.z) < MURETA + 6) continue
+    if (lugares.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < Math.hypot(o.l, o.f) / 2 + 4)) continue
+    const y = relevo.altura(p.x, p.z)
+    const giro = p.direcao + Math.PI + (i % 2 ? -0.3 : 0.3)
+    const n = new THREE.Vector3(Math.sin(giro), 0, Math.cos(giro))
+    const qual = i % TOTAL_DE_LETREIROS
+    neon.por(new THREE.Vector3(p.x, y + 6, p.z), n, 10, 2.5, 0, 1, 1 - (qual + 1) / TOTAL_DE_LETREIROS, 1 - qual / TOTAL_DE_LETREIROS)
+    for (const d of [-3.6, 3.6]) estacas.push(new THREE.Vector3(p.x + n.z * d - n.x * 0.2, y + 2.4, p.z - n.x * d - n.z * 0.2))
+  }
+  cena.add(
+    new THREE.Mesh(lojas.forma(), new THREE.MeshBasicMaterial({ map: vitrines(), color: new THREE.Color(0.95, 0.88, 0.76), side: THREE.DoubleSide })),
+    new THREE.Mesh(neon.forma(), new THREE.MeshBasicMaterial({ map: letreiros(), color: new THREE.Color(1.9, 1.9, 1.9), side: THREE.FrontSide })),
+  )
+  const hastes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.12, 6.4, 6), new THREE.MeshLambertMaterial({ color: 0x3a3e4a }), estacas.length)
+  estacas.forEach((e, i) => hastes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(e)))
+  cena.add(hastes)
 }
 
 /** Distância entre postes: perto de 36 m, com um número par deles para a volta fechar certinho. */
@@ -261,6 +367,7 @@ function iluminar(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
     new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.5, 1.6), fog: false }),
     n,
   )
+  const feixes = new THREE.InstancedMesh(new THREE.ConeGeometry(4.6, 8.8, 20, 1, true).translate(-4.8, 4.5, 0), materialDoFeixe(0xffd9a0, 0.2), n)
   const molde = new THREE.Object3D()
   for (let i = 0; i < n; i++) {
     const sinal = i % 2 ? 1 : -1
@@ -269,9 +376,10 @@ function iluminar(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
     // O braço aponta para dentro da pista
     molde.rotation.y = p.direcao + (sinal > 0 ? Math.PI : 0)
     molde.updateMatrix()
-    for (const m of [hastes, bracos, lampadas]) m.setMatrixAt(i, molde.matrix)
+    for (const m of [hastes, bracos, lampadas, feixes]) m.setMatrixAt(i, molde.matrix)
   }
-  cena.add(hastes, bracos, lampadas)
+  feixes.renderOrder = 4
+  cena.add(hastes, bracos, lampadas, feixes)
 }
 
 function placa(largura: number, altura: number, pintar: (g: CanvasRenderingContext2D) => void) {
@@ -296,7 +404,7 @@ export function comecosDeCurva(pista: Pista) {
   return curvas
 }
 
-export function criarCenario(cena: THREE.Object3D, { nome, pista, tema }: Circuito, relevo: Relevo) {
+export function criarCenario(cena: THREE.Object3D, { nome, pista, tema }: Circuito, relevo: Relevo, espelho: Espelho) {
   cena.add(criarChao(pista, relevo, tema))
   const aceso = new THREE.Color(1, 0.8, 0.52)
 
@@ -317,12 +425,14 @@ export function criarCenario(cena: THREE.Object3D, { nome, pista, tema }: Circui
     new THREE.MeshStandardMaterial({ map: asfalto(), vertexColors: true, roughness: 0.82, metalness: 0 }),
   )
   rua.receiveShadow = true
+  if (tema.chuva) molhar(rua.material, espelho)
   cena.add(rua)
 
   // Beira: linha branca nas retas e zebra nas curvas
   const branco = new THREE.Color(0xe9e6df)
   const vermelho = new THREE.Color(0xb3221c)
   const pintado = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })
+  if (tema.chuva) molhar(pintado, espelho)
   for (const lado of [-1, 1]) {
     const forma = perfilNaPista(
       pista,
@@ -373,6 +483,7 @@ export function criarCenario(cena: THREE.Object3D, { nome, pista, tema }: Circui
   cena.add(postes)
 
   plantar(cena, pista, relevo, tema)
+  if (tema.relevo.mar !== undefined) cena.add(criarMar())
   if (tema.noite) {
     construir(cena, pista, relevo)
     iluminar(cena, pista, relevo)
@@ -444,6 +555,7 @@ export function criarCenario(cena: THREE.Object3D, { nome, pista, tema }: Circui
     new THREE.MeshStandardMaterial({ map: xadrez, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
   )
   linha.receiveShadow = true
+  if (tema.chuva) molhar(linha.material, espelho)
   cena.add(linha)
   const portico = new THREE.Group()
   const escuro = new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.6, metalness: 0.4 })

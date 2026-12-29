@@ -30,7 +30,9 @@
 - Recordes ficam só no aparelho. O ranking da turma entra com a publicação em Órbita > Jogos.
 
 ## Pistas e som
-- Três pistas em `circuitos.ts`, cada uma com traçado, céu, luz, chão e plantas próprios: Autódromo da Serra (2,9 km, fim de tarde), Circuito do Sertão (3,8 km, sol alto) e Circuito da Cidade (2,7 km, noite com postes, prédios e farol). Nomes são sugestão.
+- Cinco pistas em `circuitos.ts`, cada uma com traçado, céu, luz, cor de filme, chão e plantas próprios: Autódromo da Serra (fim de tarde), Circuito do Sertão (sol alto), Circuito da Cidade (noite de chuva), Circuito do Litoral (beira-mar) e Serra da Neblina (manhã fechada). Nomes são sugestão.
+- Cidade molhada: reflexo do asfalto, poças e chuva em `chuva.ts`; prédios com tijolo, vitrines e letreiros em `cenario.ts` e `texturas.ts`. A pista molhada precisa ser plana (`ondas: 0`). A chuva ainda não muda a aderência.
+- Imagem completa (computador): reflexo, clarão e cor de cinema (`cinema.ts`). Imagem leve (celular): sem esses três. Troca na pausa; se o computador ficar abaixo de 45 quadros por 3 segundos, o jogo passa sozinho para a leve.
 - Recordes separados por pista.
 - Sons criados por código. Motores em `motores.ts`: uma explosão por cilindro, na ordem do motor, passando pelo escapamento. Perseu tem dez cilindros e grito agudo; Andrômeda, V8 grave; Meteoro, quatro cilindros com turbina. Vento, pneu, grama, batida e estouros em `som.ts`. Volumes são palpite, ajustar depois de ouvir.
 - À noite, todos os carros têm farol e lanterna (`farois.ts`): só o do jogador é luz de verdade, os outros são desenho somado, bem mais leve.
@@ -47,4 +49,4 @@
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente e Roda.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), três pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Próximo combo: suspensão, câmera que treme, fumaça e marca de pneu. Carros novos em 3D: três de seis. Depois: ranking e publicação.

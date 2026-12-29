@@ -25,7 +25,11 @@ const morros = (x: number, z: number) =>
   0.15 * Math.sin(x * 0.019 + z * 0.013) +
   0.07 * Math.cos(x * 0.041 - z * 0.037)
 
-export function criarRelevo(pista: Pista, tamanho = { ondas: 1, morros: 95 }) {
+/** Fundo do mar e linha da água, em metros. */
+const FUNDO = -9
+export const AGUA = -2.6
+
+export function criarRelevo(pista: Pista, tamanho: { ondas: number; morros: number; mar?: number } = { ondas: 1, morros: 95 }) {
   const eixo: Ponto[] = []
   for (let s = 0; s < pista.volta; s += 10) eixo.push(pista.ponto(s))
 
@@ -36,10 +40,14 @@ export function criarRelevo(pista: Pista, tamanho = { ondas: 1, morros: 95 }) {
     return Math.sqrt(menor)
   }
   /** Altura do chão onde o carro anda (até a mureta). */
-  const alturaDaPista = (x: number, z: number) => ondas(x, z) * tamanho.ondas
+  const alturaDaPista = (x: number, z: number) => ondas(x, z) * tamanho.ondas + (tamanho.mar === undefined ? 0 : 5)
   /** Altura do chão em qualquer lugar. */
-  const altura = (x: number, z: number, d = distancia(x, z)) =>
-    alturaDaPista(x, z) + suave(MURETA + 12, 420, d) * tamanho.morros * morros(x, z)
+  const altura = (x: number, z: number, d = distancia(x, z)) => {
+    // Do lado do mar não há morros: a areia desce até o fundo
+    const praia = tamanho.mar === undefined ? 0 : suave(MURETA + 1, MURETA + 48, d) * suave(tamanho.mar + 25, tamanho.mar - 60, x)
+    const terra = alturaDaPista(x, z) + suave(MURETA + 12, 420, d) * tamanho.morros * morros(x, z)
+    return terra * (1 - praia) + FUNDO * praia
+  }
   return { distancia, altura, alturaDaPista }
 }
 

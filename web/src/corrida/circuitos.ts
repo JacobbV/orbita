@@ -1,8 +1,10 @@
 // As pistas do jogo: traçado, nome e o clima de cada uma.
+import type { Filme } from './cinema'
 import { arredondar, criarPista, SERRA, type Pista } from './pista'
 
 export interface Tema {
-  relevo: { ondas: number; morros: number }
+  /** `mar`: a partir deste x, para a direita de quem olha do alto, o chão desce até a água. */
+  relevo: { ondas: number; morros: number; mar?: number }
   /** Direção de onde vem a luz do sol ou da lua. */
   sol: [number, number, number]
   corDoSol: number
@@ -13,13 +15,16 @@ export interface Tema {
   neblina: { cor: number; perto: number; longe: number }
   ceu: { horizonte: number[]; meio: number[]; alto: number[]; brilho: number[]; disco: number[]; nuvem: number[]; estrelas: number }
   chao: { fundo: string; matiz: number; seco: number; verde: number; longe: number }
-  plantas: { quais: 'mata' | 'caatinga'; arvores: number; capim: number }
+  plantas: { quais: 'mata' | 'caatinga' | 'coqueiros'; arvores: number; capim: number }
   /** Pista à noite, com postes, prédios e faróis. */
   noite: boolean
+  /** Pista molhada: só em pista plana, por causa do reflexo. */
+  chuva: boolean
+  filme: Filme
 }
 
 export interface Circuito {
-  id: 'serra' | 'sertao' | 'cidade'
+  id: 'serra' | 'sertao' | 'cidade' | 'litoral' | 'neblina'
   nome: string
   sobre: string
   pista: Pista
@@ -46,6 +51,8 @@ const TARDE: Tema = {
   chao: { fundo: '#6f8242', matiz: 62, seco: 0xe0c08a, verde: 0xb5b47c, longe: 0x6f7550 },
   plantas: { quais: 'mata', arvores: 2600, capim: 7000 },
   noite: false,
+  chuva: false,
+  filme: { clarao: [0.22, 0.6, 1.1], sombras: [0.47, 0.5, 0.56], luzes: [0.57, 0.52, 0.45], contraste: 0.25, saturacao: 1 },
 }
 
 const DIA: Tema = {
@@ -68,28 +75,80 @@ const DIA: Tema = {
   chao: { fundo: '#a08264', matiz: 28, seco: 0xecd0ac, verde: 0xc9b48e, longe: 0xa89070 },
   plantas: { quais: 'caatinga', arvores: 1500, capim: 3600 },
   noite: false,
+  chuva: false,
+  filme: { clarao: [0.12, 0.5, 1.4], sombras: [0.52, 0.5, 0.5], luzes: [0.56, 0.52, 0.45], contraste: 0.3, saturacao: 0.95 },
 }
 
 const NOITE: Tema = {
-  relevo: { ondas: 0.25, morros: 30 },
+  relevo: { ondas: 0, morros: 30 },
   sol: [0.45, 0.6, 0.5],
   corDoSol: 0x9db4e8,
   forcaDoSol: 0.7,
   luz: { ceu: 0x7f8fc4, chao: 0x5a5048, forca: 1.7 },
   reflexo: 1.6,
-  neblina: { cor: 0x141a33, perto: 160, longe: 1100 },
+  neblina: { cor: 0x141a2e, perto: 60, longe: 760 },
   ceu: {
     horizonte: [0.13, 0.12, 0.2],
     meio: [0.03, 0.04, 0.1],
     alto: [0.006, 0.01, 0.035],
     brilho: [0.1, 0.12, 0.2],
     disco: [3, 3.1, 3.4],
-    nuvem: [0.08, 0.08, 0.13],
-    estrelas: 1,
+    nuvem: [0.1, 0.1, 0.15],
+    estrelas: 0,
   },
   chao: { fundo: '#5c6b45', matiz: 70, seco: 0x8f8c80, verde: 0x808a70, longe: 0x5a6058 },
   plantas: { quais: 'mata', arvores: 420, capim: 2200 },
   noite: true,
+  chuva: true,
+  filme: { clarao: [0.26, 0.6, 1], sombras: [0.45, 0.51, 0.57], luzes: [0.55, 0.52, 0.48], contraste: 0.45, saturacao: 1.12 },
+}
+
+const PRAIA: Tema = {
+  relevo: { ondas: 0.35, morros: 34, mar: -48 },
+  sol: [-0.72, 0.42, 0.5],
+  corDoSol: 0xffe6bd,
+  forcaDoSol: 3.7,
+  luz: { ceu: 0xc8e4f7, chao: 0xb39a72, forca: 1.4 },
+  reflexo: 1,
+  neblina: { cor: 0xbfd6e2, perto: 260, longe: 1550 },
+  ceu: {
+    horizonte: [0.66, 0.78, 0.84],
+    meio: [0.22, 0.5, 0.78],
+    alto: [0.05, 0.22, 0.55],
+    brilho: [0.7, 0.55, 0.32],
+    disco: [8, 7.2, 5.8],
+    nuvem: [1, 0.98, 0.94],
+    estrelas: 0,
+  },
+  chao: { fundo: '#a59a62', matiz: 52, seco: 0xf0deb4, verde: 0xb4c283, longe: 0x8fa365 },
+  plantas: { quais: 'coqueiros', arvores: 1500, capim: 3800 },
+  noite: false,
+  chuva: false,
+  filme: { clarao: [0.16, 0.6, 1.3], sombras: [0.47, 0.51, 0.55], luzes: [0.55, 0.52, 0.46], contraste: 0.3, saturacao: 1.05 },
+}
+
+const MANHA: Tema = {
+  relevo: { ondas: 1.5, morros: 120 },
+  sol: [0.62, 0.3, -0.5],
+  corDoSol: 0xffe2c0,
+  forcaDoSol: 1.5,
+  luz: { ceu: 0xcdd6de, chao: 0x5d6552, forca: 2.2 },
+  reflexo: 0.9,
+  neblina: { cor: 0xb9c3c6, perto: 25, longe: 430 },
+  ceu: {
+    horizonte: [0.52, 0.57, 0.59],
+    meio: [0.47, 0.53, 0.57],
+    alto: [0.34, 0.42, 0.5],
+    brilho: [0.55, 0.42, 0.26],
+    disco: [2.4, 2.1, 1.6],
+    nuvem: [0.66, 0.68, 0.7],
+    estrelas: 0,
+  },
+  chao: { fundo: '#56703c', matiz: 82, seco: 0xb2b890, verde: 0x93a878, longe: 0x64784f },
+  plantas: { quais: 'mata', arvores: 3600, capim: 6500 },
+  noite: false,
+  chuva: false,
+  filme: { clarao: [0.22, 0.8, 1.25], sombras: [0.47, 0.51, 0.54], luzes: [0.54, 0.51, 0.47], contraste: 0.3, saturacao: 0.88 },
 }
 
 export const CIRCUITOS: readonly Circuito[] = [
@@ -109,7 +168,7 @@ export const CIRCUITOS: readonly Circuito[] = [
   {
     id: 'cidade',
     nome: 'Circuito da Cidade',
-    sobre: 'Noite, curvas fechadas entre prédios',
+    sobre: 'Noite de chuva, curvas fechadas',
     pista: criarPista(
       arredondar([
         [0, -210, 55], [0, 320, 50], [225, 320, 48], [235, 150, 48], [430, 140, 48], [430, 400, 60],
@@ -117,5 +176,29 @@ export const CIRCUITOS: readonly Circuito[] = [
       ]),
     ),
     tema: NOITE,
+  },
+  {
+    id: 'litoral',
+    nome: 'Circuito do Litoral',
+    sobre: 'Beira-mar, curvas abertas e coqueiros',
+    pista: criarPista(
+      arredondar([
+        [0, -420, 100], [0, 120, 260], [40, 420, 110], [190, 540, 80], [330, 440, 60], [270, 260, 70], [400, 130, 70],
+        [560, 220, 80], [680, 60, 90], [560, -170, 90], [390, -130, 70], [290, -340, 80], [150, -520, 80],
+      ]),
+    ),
+    tema: PRAIA,
+  },
+  {
+    id: 'neblina',
+    nome: 'Serra da Neblina',
+    sobre: 'Manhã fechada, sobe e desce',
+    pista: criarPista(
+      arredondar([
+        [0, -300, 70], [0, 220, 60], [150, 320, 60], [130, 480, 55], [300, 570, 70], [430, 430, 60], [370, 280, 55], [520, 180, 60],
+        [650, 290, 60], [800, 180, 80], [740, -40, 70], [560, -60, 60], [480, -230, 60], [310, -170, 60], [180, -390, 80],
+      ]),
+    ),
+    tema: MANHA,
   },
 ]

@@ -2,6 +2,8 @@
 import * as THREE from 'three'
 import { criarCarro, type NomeDoEstilo, type Pintura } from './carro3d'
 import { criarCenario } from './cenario'
+import { criarChuva, criarEspelho } from './chuva'
+import { criarCinema } from './cinema'
 import type { Participante } from './corrida'
 import { anguloMaximo, type Carro } from './fisica'
 import { criarLinha } from './linha'
@@ -38,8 +40,16 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   sol.shadow.normalBias = 0.05
   cena.add(luz, sol, sol.target)
   // Farol do jogador, só nas pistas à noite
-  const farol = new THREE.SpotLight(0xfff0d8, 900, 95, 0.42, 0.7, 1.6)
+  const farol = new THREE.SpotLight(0xfff0d8, 95, 95, 0.42, 0.7, 0.8)
   cena.add(farol, farol.target)
+
+  // Imagem completa: reflexo, clarão e cor de cinema. O celular fica com a leve
+  let completa = !toque
+  const espelho = criarEspelho()
+  const cinema = criarCinema(desenhista, cena, camera)
+  const chuva = criarChuva(toque ? 700 : 4200)
+  chuva.malha.visible = false
+  cena.add(chuva.malha)
 
   let mundo = new THREE.Group()
   let relevo!: ReturnType<typeof criarRelevo>
@@ -56,6 +66,8 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       o.geometry.dispose()
       for (const m of [o.material].flat() as THREE.MeshLambertMaterial[]) {
         m.map?.dispose()
+        m.emissiveMap?.dispose()
+        m.normalMap?.dispose()
         m.dispose()
       }
       if (o instanceof THREE.InstancedMesh) o.dispose()
@@ -83,7 +95,9 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     farol.visible = tema.noite
 
     relevo = criarRelevo(pista, tema.relevo)
-    criarCenario(mundo, circuito, relevo)
+    criarCenario(mundo, circuito, relevo, espelho)
+    chuva.malha.visible = tema.chuva
+    cinema.usar(tema.filme)
     linha = criarLinha(pista, relevo)
     mundo.add(ceu, linha.malha)
     cena.add(mundo)
@@ -111,13 +125,20 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     const l = window.innerWidth
     const a = window.innerHeight
     desenhista.setSize(l, a, false)
+    cinema.redimensionar(l, a)
+    const tela = desenhista.getDrawingBufferSize(new THREE.Vector2())
+    espelho.redimensionar(tela.x, tela.y)
     camera.aspect = l / a
     camera.updateProjectionMatrix()
   }
   redimensionar()
 
-  /** Aparelho sofrendo: primeiro menos nitidez, depois sem sombras. */
+  /** Aparelho sofrendo: primeiro a imagem leve, depois menos nitidez e, por fim, sem sombras. */
   function aliviar() {
+    if (completa) {
+      completa = false
+      return true
+    }
     if (nitidez > 1) {
       nitidez = 1
       desenhista.setPixelRatio(nitidez)
@@ -255,7 +276,20 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
       farol.position.copy(carro.position).addScaledVector(cima, 0.75).addScaledVector(frente, 1.9)
       farol.target.position.copy(carro.position).addScaledVector(frente, 30).addScaledVector(cima, -0.6)
     }
-    desenhista.render(cena, camera)
+    if (chuva.malha.visible) {
+      const [sen, cos] = [Math.sin(c.direcao), Math.cos(c.direcao)]
+      const anda = vista === 'corrida' ? 1 : 0
+      chuva.atualizar(camera.position, (c.u * sen + c.v * cos) * anda, (c.u * cos - c.v * sen) * anda, dt)
+      espelho.uniformes.relogio.value += dt
+      espelho.uniformes.ligado.value = completa ? 1 : 0
+      if (completa) {
+        chuva.malha.visible = false
+        espelho.desenhar(desenhista, cena, camera)
+        chuva.malha.visible = true
+      }
+    }
+    if (completa) cinema.desenhar()
+    else desenhista.render(cena, camera)
   }
 
   return {
@@ -273,6 +307,11 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     aproximar(passo: number) {
       volta.zoom = THREE.MathUtils.clamp(volta.zoom * Math.exp(passo * 0.001), 0.62, 1.5)
       volta.mexeu = performance.now()
+    },
+    /** Troca entre a imagem completa e a leve; sem valor, só informa qual está em uso. */
+    imagemCompleta(nova = completa) {
+      completa = nova
+      return completa
     },
     recomecar: () => {
       rumo = null

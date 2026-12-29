@@ -185,20 +185,191 @@ export function caatinga() {
   })
 }
 
-/** Fachadas de prédio: paredes escuras e janelas, algumas acesas. */
-export function janelas() {
-  const t = textura(256, 512, (g) => {
-    const r = sorteio(41)
-    g.fillStyle = '#10131f'
-    g.fillRect(0, 0, 256, 512)
-    for (let y = 0; y < 32; y++)
-      for (let x = 0; x < 8; x++) {
-        const acesa = r() < 0.4
-        g.fillStyle = acesa ? ['#ffd48a', '#ffe9c4', '#bcd8ff', '#ffbf6b'][Math.floor(r() * 4)]! : '#1a2033'
-        g.globalAlpha = acesa ? 0.45 + r() * 0.55 : 1
-        g.fillRect(x * 32 + 6, y * 16 + 4, 20, 8)
-        g.globalAlpha = 1
+/** Um coqueiro e uma moita de praia, lado a lado. */
+export function coqueiros() {
+  return textura(1024, 1024, (g) => {
+    const r = sorteio(27)
+    g.lineCap = 'round'
+    // Tronco fino e torto, com anéis
+    const tronco = (t: number) => [250 + Math.sin(t * 2.2) * 46, 1024 - t * 740] as const
+    for (let i = 0; i <= 150; i++) {
+      const [x, y] = tronco(i / 150)
+      const meia = 17 - (i / 150) * 7
+      const m = g.createLinearGradient(x - meia, 0, x + meia, 0)
+      m.addColorStop(0, '#4c3f30')
+      m.addColorStop(0.6, i % 6 < 2 ? '#7d6a52' : '#9a866b')
+      m.addColorStop(1, '#6b5a45')
+      g.fillStyle = m
+      g.fillRect(x - meia, y - 6, meia * 2, 7)
+    }
+    const [cx, cy] = tronco(1)
+    // Folhas compridas que caem nas pontas, com as palhas penduradas
+    for (let f = 0; f < 17; f++) {
+      const a = -Math.PI / 2 + (f / 16 - 0.5) * 4.6 + (r() - 0.5) * 0.2
+      const l = 190 + r() * 60
+      const luz = 20 + r() * 12 + (Math.cos(a) > 0 ? 6 : 0)
+      for (let k = 0; k < 46; k++) {
+        const t = k / 46
+        const x = cx + Math.cos(a) * l * t
+        const y = cy + Math.sin(a) * l * t * 0.8 + t * t * 150
+        for (const lado of [-1, 1]) {
+          g.strokeStyle = `hsl(${74 + r() * 24},${36 + r() * 14}%,${luz + r() * 9}%)`
+          g.lineWidth = 3.4
+          g.beginPath()
+          g.moveTo(x, y)
+          g.lineTo(x + Math.cos(a) * 16 + lado * 9 * Math.abs(Math.sin(a)), y + (1 - t * 0.4) * 46 * (lado > 0 ? 1 : 0.45))
+          g.stroke()
+        }
       }
+    }
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = i % 2 ? '#6d7a2c' : '#8a6a34'
+      g.beginPath()
+      g.ellipse(cx - 24 + r() * 48, cy + 14 + r() * 20, 13, 16, 0, 0, 7)
+      g.fill()
+    }
+    // Moita baixa e larga
+    for (let i = 0; i < 6500; i++) {
+      const a = r() * Math.PI
+      const d = Math.sqrt(r())
+      const x = 768 + Math.cos(a) * d * 235
+      const y = 1022 - Math.sin(a) * d * 420 * (0.85 + 0.15 * Math.sin(a * 9))
+      g.fillStyle = `hsl(${78 + r() * 30},${30 + r() * 18}%,${17 + (1022 - y) / 24 + r() * 10}%)`
+      g.beginPath()
+      g.ellipse(x, y, 4 + r() * 8, 3 + r() * 5, r() * 3, 0, 7)
+      g.fill()
+    }
+  })
+}
+
+/** Fachadas: tijolo ou reboco manchado, com molduras. As janelas acesas vão em outra imagem, que brilha. */
+export function fachadas() {
+  const [l, a] = [1024, 2048]
+  const r = sorteio(41)
+  const luz = document.createElement('canvas')
+  luz.width = l
+  luz.height = a
+  const b = luz.getContext('2d')!
+  b.fillStyle = '#000'
+  b.fillRect(0, 0, l, a)
+  const cor = textura(l, a, (g) => {
+    g.fillStyle = '#6a5d58'
+    g.fillRect(0, 0, l, a)
+    // Tijolos, fiada por fiada
+    for (let y = 0; y < a; y += 8)
+      for (let x = -((y / 8) % 2) * 10; x < l; x += 20) {
+        g.fillStyle = `hsl(${12 + r() * 14},${18 + r() * 16}%,${26 + r() * 15}%)`
+        g.fillRect(x, y, 19, 7)
+      }
+    // Sujeira e ferrugem que escorrem com a água
+    for (let i = 0; i < 260; i++) {
+      const [x, y, alto] = [r() * l, r() * a, 40 + r() * 160]
+      const m = g.createLinearGradient(0, y, 0, y + alto)
+      m.addColorStop(0, i % 3 ? '#1412126b' : '#7a3a1666')
+      m.addColorStop(1, '#00000000')
+      g.fillStyle = m
+      g.fillRect(x, y, 2 + r() * 9, alto)
+    }
+    for (let y = 0; y < 32; y++) {
+      // Laje de cada andar
+      g.fillStyle = '#8b8580'
+      g.fillRect(0, y * 64, l, 5)
+      for (let x = 0; x < 8; x++) {
+        const [px, py] = [x * 128 + 26, y * 64 + 14]
+        g.fillStyle = '#a39c94'
+        g.fillRect(px - 4, py - 4, 84, 44)
+        g.fillStyle = '#10151f'
+        g.fillRect(px, py, 76, 34)
+        if (r() < 0.36) {
+          const tom = ['#ffd08a', '#ffe2b8', '#a9ccff', '#ffb765'][Math.floor(r() * 4)]!
+          b.globalAlpha = 0.35 + r() * 0.65
+          b.fillStyle = tom
+          b.fillRect(px, py, 76, 34)
+          // Cortina, móvel ou alguém na janela
+          b.globalAlpha = 0.55
+          b.fillStyle = '#000'
+          const c = r()
+          if (c < 0.45) b.fillRect(px + (c < 0.2 ? 0 : 50), py, 26, 34)
+          else if (c < 0.7) b.fillRect(px, py, 76, 6 + r() * 14)
+          else b.fillRect(px + 12 + r() * 40, py + 14, 10, 20)
+          b.globalAlpha = 1
+        }
+        g.fillStyle = '#4b4742'
+        g.fillRect(px + 36, py, 3, 34)
+        b.fillStyle = '#000'
+        b.fillRect(px + 36, py, 3, 34)
+        g.fillStyle = '#b5aea5'
+        g.fillRect(px - 7, py + 38, 90, 5)
+      }
+    }
+  })
+  const brilho = new THREE.CanvasTexture(luz)
+  brilho.colorSpace = THREE.SRGBColorSpace
+  brilho.anisotropy = 8
+  return { cor: repetir(cor), luz: repetir(brilho) }
+}
+
+const LETREIROS: [string, string, string][] = [
+  ['ORBE MOTORES', '#22d3ee', '#04141c'], ['HOTEL COMETA', '#ff4d8d', '#1c0410'], ['CINE ECLIPSE', '#ffb020', '#1c1002'], ['PIZZA SATURNO', '#ff5a36', '#1c0703'],
+  ['CAFÉ NEBULOSA', '#b388ff', '#0f0620'], ['RÁDIO QUASAR', '#4ade80', '#04160a'], ['PNEUS PULSAR', '#ffe14d', '#1a1602'], ['GP ÓRBITA', '#7dd3fc', '#041220'],
+]
+export const TOTAL_DE_LETREIROS = LETREIROS.length
+/** Letreiros de néon, um embaixo do outro. Marcas inventadas. */
+export function letreiros() {
+  return textura(1024, 2048, (g) => {
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    LETREIROS.forEach(([nome, cor, fundo], i) => {
+      const y = i * 256
+      g.shadowBlur = 0
+      g.fillStyle = fundo
+      g.fillRect(0, y, 1024, 256)
+      g.save()
+      g.beginPath()
+      g.rect(0, y, 1024, 256)
+      g.clip()
+      g.shadowColor = cor
+      g.strokeStyle = cor
+      g.lineWidth = 9
+      g.shadowBlur = 30
+      g.strokeRect(24, y + 24, 976, 208)
+      g.font = 'italic 800 112px sans-serif'
+      g.fillStyle = cor
+      g.fillText(nome, 512, y + 134, 900)
+      g.shadowBlur = 0
+      g.fillStyle = '#ffffffb8'
+      g.fillText(nome, 512, y + 134, 900)
+      g.restore()
+    })
+  })
+}
+
+/** Lojas no térreo: vitrines acesas com toldo. */
+export function vitrines() {
+  const t = textura(1024, 128, (g) => {
+    const r = sorteio(19)
+    g.fillStyle = '#0b0d14'
+    g.fillRect(0, 0, 1024, 128)
+    for (let i = 0; i < 8; i++) {
+      const x = i * 128
+      const tom = [38, 200, 330, 48, 170, 20, 265, 42][i]!
+      const m = g.createLinearGradient(0, 34, 0, 122)
+      m.addColorStop(0, `hsl(${tom},42%,66%)`)
+      m.addColorStop(1, `hsl(${tom},38%,30%)`)
+      g.fillStyle = m
+      g.fillRect(x + 8, 34, 112, 86)
+      for (let k = 0; k < 9; k++) {
+        g.fillStyle = `hsla(${r() * 360},40%,${8 + r() * 20}%,0.8)`
+        const alto = 14 + r() * 40
+        g.fillRect(x + 10 + r() * 96, 120 - alto, 6 + r() * 12, alto)
+      }
+      g.fillStyle = '#05060a'
+      for (const p of [8, 62, 116]) g.fillRect(x + p, 34, 4, 86)
+      for (let k = 0; k < 7; k++) {
+        g.fillStyle = k % 2 ? '#c9c2b6' : `hsl(${tom},55%,34%)`
+        g.fillRect(x + 4 + k * 17.2, 14, 17.2, 18)
+      }
+    }
   })
   return repetir(t)
 }
