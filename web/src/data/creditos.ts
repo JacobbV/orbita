@@ -191,6 +191,13 @@ export const IMAGENS_IA: Credito[] = [
     uso: 'Forca e seu card na sala de jogos',
   },
   {
+    nome: 'Esquadrão Órbita (naves, chefe e planeta)',
+    autor: 'Gerado com IA no SpriteCook',
+    link: 'https://www.spritecook.ai/terms',
+    licenca: 'Termos do SpriteCook: quem gera pode usar, reproduzir e distribuir a imagem; uso comercial em todos os planos',
+    uso: 'Esquadrão Órbita e seu card na sala de jogos',
+  },
+  {
     nome: 'Cenários do Caça-bugs (masmorra, caverna, espaço, gelo e selva)',
     autor: 'Gerado com IA no Gemini (Google)',
     link: 'https://policies.google.com/terms',

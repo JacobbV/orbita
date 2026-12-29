@@ -111,6 +111,16 @@ export function Nave({ nivel, pausado, aoTerminar, sorteio = Math.random }: { ni
     let quadro = 0
     let ultimo = performance.now()
     let acumulado = 0
+    // O desenho interno acompanha o tamanho real na tela, para os pixels não saírem esticados.
+    const ajustar = (c: CanvasRenderingContext2D) => {
+      const tela = c.canvas
+      const largura = Math.min(1920, Math.round(tela.clientWidth * window.devicePixelRatio)) || 480
+      if (tela.width !== largura) {
+        tela.width = largura
+        tela.height = Math.round((largura * 9) / 16)
+      }
+      c.setTransform(tela.width / 480, 0, 0, tela.height / 270, 0, 0)
+    }
     const ciclo = (agora: number) => {
       acumulado += Math.min(0.1, Math.max(0, (agora - ultimo) / 1000))
       ultimo = agora
@@ -119,7 +129,10 @@ export function Nave({ nivel, pausado, aoTerminar, sorteio = Math.random }: { ni
         if (!paradoRef.current) passo(e, entrada.current, 1 / 60, sorteio)
         acumulado -= 1 / 60
       }
-      if (ctx && arte) pintar(ctx, e, arte, calmo)
+      if (ctx && arte) {
+        ajustar(ctx)
+        pintar(ctx, e, arte, calmo)
+      }
       const aviso = e.tAviso > 0 ? e.aviso : ''
       setPlacar((p) => (p.pontos === e.pontos && p.escudo === e.escudo && p.aviso === aviso ? p : { pontos: e.pontos, escudo: e.escudo, aviso }))
       if (e.fim) {

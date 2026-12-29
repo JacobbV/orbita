@@ -1,19 +1,15 @@
-// Desenho do Esquadrão Órbita: arte original em pixel, feita por código.
+// Desenho do Esquadrão Órbita. Naves, chefe e planeta: imagens de IA (SpriteCook) em
+// public/sprites/nave/; fundo e estação reaproveitados da Forca. O resto é código.
 import { mira, multiplicador, NIVEIS_DA_NAVE, ONDAS, posicaoDaParte, projetar, type Estado } from '../../nave'
 
-const W = 480
-const H = 270
+const BASE = `${import.meta.env.BASE_URL}sprites/`
+const carregar = (caminho: string) => { const i = new Image(); i.src = BASE + caminho; return i }
+const pronta = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0
 const C = { fundo: '#0b0e1f', casco: '#161b33', borda: '#2a3160', ciano: '#22d3ee', claro: '#a5f3fc', violeta: '#a78bfa', amarelo: '#fbbf24', rosa: '#f472b6', vinho: '#9d306e', texto: '#e5e7f5', suave: '#9ca3c7', contorno: '#1b1530' }
 const sorte = (a: number, b: number) => a + Math.random() * (b - a)
 const limitar = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 type Cor = string
-function folha(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  return [c, c.getContext('2d') as CanvasRenderingContext2D]
-}
 function reta(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, cor: Cor) {
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
@@ -32,71 +28,6 @@ function poli(g: CanvasRenderingContext2D, pts: Array<[number, number]>, cor: Co
 }
 function caixa(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cor: Cor, borda: Cor = C.contorno) { g.fillStyle = borda; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = cor; g.fillRect(x, y, w, h); }
 
-/* nave do aluno; inclina de -2 (esquerda) a 2 (direita) */
-function fazerNave(inc: number) {
-  const [c, g] = folha(132, 72), x = 66, y = 34;
-  for (const m of [-1, 1] as const) {
-    const d = m * inc * 4; // a asa do lado da curva desce
-    poli(g, [[x + m * 8, y - 8], [x + m * 56, y + 14 + d], [x + m * 58, y + 22 + d], [x + m * 10, y + 16]], '#46528c');
-    poli(g, [[x + m * 8, y - 8], [x + m * 56, y + 14 + d], [x + m * 38, y + 12 + d * 0.7], [x + m * 8, y]], '#7886c4');
-    reta(g, x + m * 22, y + 4 + d * 0.3, x + m * 48, y + 16 + d * 0.8, C.ciano);
-    caixa(g, x + m * 57 - 3, y + 2 + d, 6, 22, C.suave);
-    g.fillStyle = C.rosa; g.fillRect(x + m * 57 - 3, y + 5 + d, 6, 2);
-    poli(g, [[x + m * 7, y - 6], [x + m * 17, y - 26 + d * 0.3], [x + m * 20, y - 24 + d * 0.3], [x + m * 13, y + 4]], '#606caa');
-    poli(g, [[x + m * 4, y + 6], [x + m * 7, y + 4], [x + m * 15, y + 4], [x + m * 18, y + 9], [x + m * 18, y + 17], [x + m * 14, y + 21], [x + m * 8, y + 21], [x + m * 4, y + 16]], C.borda);
-    caixa(g, x + m * 11 - 4, y + 9, 8, 8, C.ciano, '#0e7490');
-    g.fillStyle = C.texto; g.fillRect(x + m * 11 - 2, y + 11, 4, 4);
-  }
-  poli(g, [[x - 9, y + 8], [x - 7, y - 16], [x, y - 30], [x + 7, y - 16], [x + 9, y + 8], [x, y + 14]], C.suave);
-  poli(g, [[x - 2, y - 20], [x + 1, y - 27], [x + 1, y + 8], [x - 5, y + 6]], '#c3c7e0', null);
-  poli(g, [[x - 4, y - 10], [x + inc, y - 22], [x + 4, y - 10], [x, y - 3]], C.ciano);
-  return c;
-}
-function fazerDrone(cor: Cor, escuro: Cor) {
-  const [c, g] = folha(72, 40), x = 36, y = 19, s = 2;
-  for (const m of [-1, 1] as const) {
-    poli(g, [[x + m * 4 * s, y - s], [x + m * 15 * s, y - 7 * s], [x + m * 17 * s, y + 6 * s], [x + m * 13 * s, y + 2 * s], [x + m * 4 * s, y + 3 * s]], escuro);
-    reta(g, x + m * 5 * s, y, x + m * 14 * s, y - 5 * s, cor);
-    caixa(g, x + m * 16 * s - 2, y - 3 * s, 4, 10 * s, cor);
-  }
-  poli(g, [[x - 10, y - 6], [x, y - 14], [x + 10, y - 6], [x + 10, y + 6], [x, y + 12], [x - 10, y + 6]], cor);
-  poli(g, [[x - 9, y - 6], [x, y - 13], [x + 2, y - 12], [x - 7, y - 3]], '#ffffff55', null);
-  caixa(g, x - 4, y - 4, 8, 6, C.amarelo); g.fillStyle = C.contorno; g.fillRect(x - 1, y - 3, 2, 4);
-  return c;
-}
-function fazerChefe() {
-  const [c, g] = folha(176, 96), x = 88, y = 46;
-  poli(g, [[x - 30, y - 30], [x + 30, y - 30], [x + 46, y], [x + 30, y + 34], [x - 30, y + 34], [x - 46, y]], '#4c3a86');
-  poli(g, [[x - 30, y - 30], [x + 30, y - 30], [x + 36, y - 18], [x - 36, y - 18]], C.violeta, null);
-  for (const m of [-1, 1] as const) {
-    poli(g, [[x + m * 40, y - 12], [x + m * 84, y - 30], [x + m * 80, y + 26], [x + m * 40, y + 12]], '#322862');
-    reta(g, x + m * 46, y - 8, x + m * 78, y - 22, C.rosa);
-    for (let i = 0; i < 4; i++) caixa(g, x + m * (48 + i * 8) - 1, y + 4, 3, 3, C.amarelo);
-  }
-  // anel com setas: o desenho do laço
-  for (let a = 0; a < 60; a++) { const t = (a / 60) * 6.283; if (a % 20 > 2) { g.fillStyle = C.rosa; g.fillRect(Math.round(x + Math.cos(t) * 24) - 1, Math.round(y + 2 + Math.sin(t) * 24) - 1, 3, 3); } }
-  for (let i = 0; i < 3; i++) { const t = (i / 3) * 6.283; const px = x + Math.cos(t) * 24, py = y + 2 + Math.sin(t) * 24, tx = -Math.sin(t), ty = Math.cos(t); poli(g, [[px + tx * 8, py + ty * 8], [px - ty * 6, py + tx * 6], [px + ty * 6, py - tx * 6]], C.rosa); }
-  return c;
-}
-function fazerFundo() {
-  const [c, g] = folha(W, H);
-  g.fillStyle = C.fundo; g.fillRect(0, 0, W, H);
-  const nebulosas: Array<[number, number, number, Cor]> = [[110, 70, 90, '#121430'], [130, 82, 60, '#19183c'], [395, 60, 80, '#18122e'], [400, 52, 45, '#24183e']]
-  for (const [cx, cy, r, cor] of nebulosas) {
-    g.fillStyle = cor;
-    for (let y = -r / 2; y < r / 2; y++) for (let x = -r; x < r; x++) { const q = (x / r) ** 2 + (y / (r / 2)) ** 2; if (q < 0.7 || (q < 1 && (x + y) & 1)) g.fillRect(cx + x, cy + y, 1, 1); }
-  }
-  return c;
-}
-function fazerPlaneta() {
-  const r = 46, [c, g] = folha(r * 2 + 64, r * 2 + 2), cx = r + 32, cy = r + 1;
-  for (let y = -r; y <= r; y++) {
-    const l = Math.floor(Math.sqrt(r * r - y * y));
-    for (let x = -l; x <= l; x++) { const s = (x + y) / r; let cor = s < -0.5 ? '#7c5cc8' : s < 0.2 ? '#6046aa' : s < 0.8 ? '#423280' : '#2a2256'; if (((y + 200) / 7 | 0) % 3 === 0) cor = s < 0.2 ? '#54399a' : '#2e2360'; g.fillStyle = cor; g.fillRect(cx + x, cy + y, 1, 1); }
-  }
-  reta(g, cx - 74, cy + 17, cx + 74, cy - 17, C.amarelo); reta(g, cx - 72, cy + 19, cx + 72, cy - 14, '#b4781e');
-  return c;
-}
 type Ctx = CanvasRenderingContext2D
 function escrever(ctx: Ctx, t: string, x: number, y: number, cor: string, tam = 8, al: CanvasTextAlign = 'center') {
   ctx.font = `${tam}px 'Orbita Pixel Acentos', 'Press Start 2P', monospace`
@@ -107,7 +38,8 @@ function escrever(ctx: Ctx, t: string, x: number, y: number, cor: string, tam = 
   ctx.fillStyle = cor
   ctx.fillText(t, x, y)
 }
-function sprite(ctx: Ctx, img: HTMLCanvasElement, x: number, y: number, e: number) {
+function sprite(ctx: Ctx, img: HTMLImageElement, x: number, y: number, e: number) {
+  if (!pronta(img)) return
   const w = Math.round(img.width * e)
   const h = Math.round(img.height * e)
   ctx.drawImage(img, Math.round(x - w / 2), Math.round(y - h / 2), w, h)
@@ -131,12 +63,13 @@ function cantos(ctx: Ctx, x: number, y: number, r: number, cor: string) {
 
 export function criarArte() {
   return {
-    naves: [-2, -1, 0, 1, 2].map(fazerNave),
-    drone: fazerDrone(C.rosa, C.vinho),
-    zigue: fazerDrone(C.violeta, '#4c3a86'),
-    chefe: fazerChefe(),
-    fundo: fazerFundo(),
-    planeta: fazerPlaneta(),
+    nave: carregar('nave/nave.png'),
+    drone: carregar('nave/drone.png'),
+    zigue: carregar('nave/zigue.png'),
+    chefe: carregar('nave/chefe.png'),
+    planeta: carregar('nave/planeta.png'),
+    estacao: carregar('forca/estacao.png'),
+    fundo: carregar('forca/nebulosa.png'),
     estrelas: Array.from({ length: 110 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() * 3 + 0.3 })),
     antes: 0,
   }
@@ -152,8 +85,11 @@ export function pintar(ctx: Ctx, J: Estado, arte: ArteDaNave, calmo: boolean) {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   if (J.tremor > 0 && !calmo) ctx.translate(Math.round(sorte(-3, 3)), Math.round(sorte(-3, 3)));
-  ctx.drawImage(arte.fundo, 0, 0);
-  ctx.drawImage(arte.planeta, Math.round(300 - nx * 0.08), Math.round(28 - ny * 0.06));
+  // A nebulosa fica escurecida para os inimigos aparecerem bem no centro.
+  ctx.fillStyle = C.fundo; ctx.fillRect(0, 0, 480, 270);
+  if (pronta(arte.fundo)) { ctx.globalAlpha = 0.38; ctx.drawImage(arte.fundo, 0, 0, 480, 270); ctx.globalAlpha = 1; }
+  if (pronta(arte.planeta)) ctx.drawImage(arte.planeta, Math.round(318 - nx * 0.08), Math.round(40 - ny * 0.06));
+  if (pronta(arte.estacao)) { ctx.globalAlpha = 0.6; ctx.drawImage(arte.estacao, Math.round(Math.min(0, -4 - nx * 0.04)), Math.round(128 - ny * 0.05), 64, 48); ctx.globalAlpha = 1; }
   for (const s of arte.estrelas) {
     const x = 240 + (s.x * 260 - nx * 0.2) / s.z, y = 112 + (s.y * 150 - ny * 0.2) / s.z;
     ctx.fillStyle = s.z < 1 ? C.texto : s.z < 2 ? C.suave : '#5a608c';
@@ -171,17 +107,20 @@ export function pintar(ctx: Ctx, J: Estado, arte: ArteDaNave, calmo: boolean) {
   }
   const c = J.chefe;
   if (c && c.partes.some((q) => q.nucleo && q.vida > 0)) {
-    const p = projetar(c), e = 1.7 / c.z; sprite(ctx, arte.chefe, p.x, p.y, e);
+    const p = projetar(c), e = 2.3 / c.z; sprite(ctx, arte.chefe, p.x, p.y - 33 / c.z, e);
     if (c.z < 2.2) {
       const torres = c.partes.filter((q) => !q.nucleo && q.vida > 0);
       for (const q of c.partes) {
         const { x, y } = posicaoDaParte(c, q);
-        if (q.nucleo) { if (!torres.length) { caixa(ctx, Math.round(x) - 6, Math.round(y) - 6, 12, 12, c.pisca > 0 ? C.texto : (agora * 4 | 0) % 2 ? C.amarelo : '#f97316'); } else caixa(ctx, Math.round(x) - 6, Math.round(y) - 6, 12, 12, C.borda); }
-        else if (q.vida > 0) caixa(ctx, Math.round(x) - 7, Math.round(y) - 7, 14, 14, c.pisca > 0 ? C.texto : C.rosa);
+        // Só cantoneiras sobre os canhões e o núcleo, para a arte aparecer.
+        const X = Math.round(x), Y = Math.round(y), aceso = (agora * 4 | 0) % 2
+        if (q.nucleo) { if (!torres.length) cantos(ctx, X, Y, 11, c.pisca > 0 ? C.texto : aceso ? C.amarelo : '#f97316') }
+        else if (q.vida > 0) cantos(ctx, X, Y, 10, c.pisca > 0 ? C.texto : C.rosa)
+        else { ctx.fillStyle = '#1b1530d0'; ctx.fillRect(X - 9, Y - 7, 18, 14); ctx.fillStyle = aceso ? '#f97316' : C.amarelo; ctx.fillRect(X - 3, Y - 2, 3, 3); ctx.fillRect(X + 3, Y + 1, 2, 2) }
       }
     }
   }
-  for (const e of [...J.inimigos].sort((a, b) => b.z - a.z)) { const p = projetar(e); ctx.globalAlpha = e.pisca > 0 ? 0.4 : 1; sprite(ctx, e.tipo === 'zigue' ? arte.zigue : arte.drone, p.x, p.y, 2.2 / e.z); ctx.globalAlpha = 1; }
+  for (const e of [...J.inimigos].sort((a, b) => b.z - a.z)) { const p = projetar(e); ctx.globalAlpha = e.pisca > 0 ? 0.4 : 1; sprite(ctx, e.tipo === 'zigue' ? arte.zigue : arte.drone, p.x, p.y, 2 / e.z); ctx.globalAlpha = 1; }
   for (const i of J.itens) { const p = projetar(i), t = Math.max(7, Math.round(16 / i.z)), cor = { escudo: C.ciano, duplo: C.amarelo, missil: C.violeta }[i.tipo]; caixa(ctx, Math.round(p.x - t / 2), Math.round(p.y - t / 2), t, t, cor); escrever(ctx, { escudo: '+', duplo: '2', missil: 'F' }[i.tipo], p.x, p.y - 3, C.texto, 6); }
   for (const b of J.balas) { if (b.espera > 0) continue; const r = Math.max(2, Math.round(6 / b.z)); caixa(ctx, Math.round(b.x) - r, Math.round(b.y) - r, r * 2, r * 2, C.rosa, '#7c2457'); ctx.fillStyle = C.texto; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 2); }
   for (const r of J.raios) { const a = r.t, b = Math.min(1, r.t + 0.35), px = (k: number) => r.x0 + (r.x1 - r.x0) * k, py = (k: number) => r.y0 + (r.y1 - r.y0) * k; reta(ctx, px(a), py(a), px(b), py(b), C.claro); reta(ctx, px(a) + 1, py(a), px(b) + 1, py(b), C.ciano); }
@@ -193,8 +132,9 @@ export function pintar(ctx: Ctx, J: Estado, arte: ArteDaNave, calmo: boolean) {
   if (!(J.contagem > 0 && !J.venceu) && !(J.fim && !J.venceu)) {
     ctx.save(); ctx.translate(Math.round(n.x), Math.round(n.y));
     if (n.giro > 0) ctx.scale(Math.cos((1 - n.giro / 0.55) * 6.283), 1);
-    for (const lado of [-11, 11]) { const l = 12 + ((agora * 30 + lado) % 5); poli(ctx, [[lado - 4, 14], [lado + 4, 14], [lado, 14 + l]], C.ciano, null); poli(ctx, [[lado - 2, 14], [lado + 2, 14], [lado, 8 + l]], C.texto, null); }
-    sprite(ctx, arte.naves[Math.round(n.inc) + 2]!, 0, 2, 1); ctx.restore();
+    ctx.rotate(n.inc * 0.09);
+    for (const lado of [-13, 13]) { const l = 9 + ((agora * 30 + lado) % 6); poli(ctx, [[lado - 3, 33], [lado + 3, 33], [lado, 33 + l]], C.ciano, null); poli(ctx, [[lado - 1, 33], [lado + 2, 33], [lado, 29 + l]], C.texto, null); }
+    sprite(ctx, arte.nave, 0, 2, 1); ctx.restore();
   }
   for (const b of J.brilhos) { ctx.fillStyle = [C.amarelo, '#f97316', C.rosa, C.claro][b.cor]!; const s = b.t > 0.3 ? 3 : 2; ctx.fillRect(Math.round(b.x), Math.round(b.y), s, s); }
   ctx.restore();
