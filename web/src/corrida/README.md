@@ -18,6 +18,12 @@
 - Batida forte tira a aderência dos dois carros por até 0,6 s: dá para jogar o outro para fora, e ser jogado.
 - Níveis Fácil, Médio e Difícil: `NIVEIS` em `corrida.ts`. Cada piloto tem ritmo e agressividade próprios. Valores são palpite, ajustar depois de jogar.
 
+## Telas
+- Menu "GP Órbita" (nome ainda é sugestão), pausa (P, Esc ou botão; sozinha ao sair da aba) e chegada com classificação, voltas e dica.
+- Ajudas: Iniciante (linha guia e freio automático), Linha guia (padrão) e Sem ajudas. Nenhuma muda a direção aprovada.
+- Pontos: por lugar (500 a 110), vezes o nível (1, 1,5 ou 2), mais 50 por volta sem sair do asfalto; Iniciante vale 80% e Sem ajudas 110%. Em `resultado.ts`.
+- Recordes ficam só no aparelho. O ranking da turma entra com a publicação em Órbita > Jogos.
+
 ## Carros
 - Quatro estilos (Esportivo, GT, Hatch, Protótipo) em `carro3d.ts`, todos a partir do mesmo modelo livre. Por enquanto mudam só a aparência, não a direção.
 - `modelo.bin` é gerado por `scripts/carro-realista.mjs`, com uma versão detalhada (perto) e uma simples (longe).
@@ -26,6 +32,6 @@
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
 2. Direção (aprovada; não mexer sem pedir).
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe e Frente.
-4. Adversários e carros 3D (em teste; o visual do carro foi aprovado em 28/12).
-5. Telas.
+4. Adversários e carros 3D (aprovada).
+5. Telas (em teste).
 6. Outras pistas, som e publicação.

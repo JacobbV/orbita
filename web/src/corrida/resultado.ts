@@ -1,0 +1,82 @@
+// Pontos, dica do fim da corrida e recordes guardados no aparelho.
+import type { Nivel } from './corrida'
+
+export const AJUDAS = {
+  iniciante: { nome: 'Iniciante', texto: 'Linha guia no chão e freio automático antes das curvas.', vale: 0.8, linha: true, freio: true },
+  linha: { nome: 'Linha guia', texto: 'A linha mostra o caminho: verde acelera, vermelho freia.', vale: 1, linha: true, freio: false },
+  nenhuma: { nome: 'Sem ajudas', texto: 'Só você e o carro. Vale 10% mais pontos.', vale: 1.1, linha: false, freio: false },
+} as const
+export type Ajuda = keyof typeof AJUDAS
+
+const POR_LUGAR = [500, 380, 290, 220, 160, 110]
+const POR_NIVEL: Record<Nivel, number> = { facil: 1, medio: 1.5, dificil: 2 }
+const POR_VOLTA_LIMPA = 50
+
+/** Volta limpa é a que não sai do asfalto. */
+export function pontuar(lugar: number, nivel: Nivel, voltasLimpas: number, ajuda: Ajuda) {
+  return Math.round(((POR_LUGAR[lugar - 1] ?? 0) * POR_NIVEL[nivel] + voltasLimpas * POR_VOLTA_LIMPA) * AJUDAS[ajuda].vale)
+}
+
+/** Número (a partir de 1) da curva mais próxima antes ou logo depois de `s`. */
+export function curvaEm(s: number, comecos: number[], volta: number) {
+  let melhor = 0
+  let menor = Infinity
+  comecos.forEach((c, i) => {
+    const d = (s - c + 40 + volta) % volta
+    if (d < menor) {
+      menor = d
+      melhor = i + 1
+    }
+  })
+  return melhor
+}
+
+/** `saidas`: em que curvas o carro saiu do asfalto, na ordem. */
+export function dica(saidas: number[], lugar: number, voltas: number[]) {
+  if (saidas.length > 0) {
+    const vezes = new Map<number, number>()
+    for (const c of saidas) vezes.set(c, (vezes.get(c) ?? 0) + 1)
+    const [curva, n] = [...vezes].sort((a, b) => b[1] - a[1])[0]!
+    return `na curva ${curva} o carro saiu da pista${n > 1 ? ` ${n} vezes` : ''}. Freie um pouco antes.`
+  }
+  if (lugar === 1) return 'corrida limpa e em primeiro! Tente um nível acima.'
+  // A primeira volta sai parada da largada, por isso fica fora da conta
+  const embaladas = voltas.slice(1)
+  if (Math.max(...embaladas) - Math.min(...embaladas) > 3) return 'suas voltas variaram bastante. Repita o ritmo da mais rápida.'
+  return 'você não saiu da pista. Agora freie um pouco mais tarde e acelere mais cedo na saída.'
+}
+
+export interface Corrida { pontos: number; tempo: number; lugar: number; nivel: Nivel }
+export interface Recordes { volta: number | null; corridas: Corrida[] }
+
+const CHAVE = 'corrida-realista:serra'
+let memoria: Recordes = { volta: null, corridas: [] }
+
+export function lerRecordes(): Recordes {
+  try {
+    const r = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Recordes | null
+    if (r && Array.isArray(r.corridas)) memoria = r
+  } catch {
+    // Navegador sem armazenamento: vale só enquanto a página estiver aberta
+  }
+  return memoria
+}
+
+/** Guarda a corrida entre as cinco melhores e diz se houve recorde. */
+export function guardar(corrida: Corrida, melhorVolta: number) {
+  const antes = lerRecordes()
+  const recorde = {
+    volta: antes.volta === null || melhorVolta < antes.volta,
+    pontos: corrida.pontos > (antes.corridas[0]?.pontos ?? 0),
+  }
+  memoria = {
+    volta: recorde.volta ? melhorVolta : antes.volta,
+    corridas: [...antes.corridas, corrida].sort((a, b) => b.pontos - a.pontos || a.tempo - b.tempo).slice(0, 5),
+  }
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(memoria))
+  } catch {
+    // Sem armazenamento: fica na memória
+  }
+  return recorde
+}

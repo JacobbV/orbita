@@ -18,7 +18,7 @@ export interface Participante {
   chegada: number | null
   /** Segundos que ainda faltam para os pneus firmarem depois de uma batida. */
   abalo: number
-  /** Cabeça do piloto do computador; `null` é o jogador. */
+  /** Cabeça do piloto do computador; `null` é o jogador, até ele chegar. */
   piloto: Piloto | null
 }
 
@@ -55,6 +55,19 @@ const PILOTOS = [
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const SOLTO: Comandos = { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }
+
+/** Faixa da pista mais rápida em `s`: perto do lado de dentro da curva. */
+export const linhaIdeal = (pista: Pista, s: number) => limitar(-pista.curvatura(s + 25) * 420, -3, 3)
+
+/** Velocidade (m/s) com que dá para passar em `s` e ainda frear para as próximas curvas. */
+export function velocidadeSegura(pista: Pista, s: number, habilidade: number) {
+  let limite = 62
+  for (let d = 0; d < 170; d += 10) {
+    const naCurva = Math.sqrt((15 * habilidade ** 2) / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
+    limite = Math.min(limite, Math.sqrt(naCurva ** 2 + 2 * 7.5 * habilidade * d))
+  }
+  return limite * (0.93 + 0.07 * habilidade)
+}
 
 export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () => number = Math.random) {
   const montar = (lugar: number, nome: string, piloto: Piloto | null): Participante => {
@@ -100,14 +113,8 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     const { s, piloto } = p
     const m = piloto!
     const habilidade = m.habilidade + 0.03 * Math.sin(estado.tempo / 11 + m.fase)
-    // Fica mais perto do lado de dentro da curva; na reta, na faixa de cada um
-    let faixa = limitar(-pista.curvatura(s + 25) * 420, -3, 3) + m.faixa * 1.6
-    let limite = 62
-    for (let d = 0; d < 170; d += 10) {
-      const naCurva = Math.sqrt((15 * habilidade ** 2) / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
-      limite = Math.min(limite, Math.sqrt(naCurva ** 2 + 2 * 7.5 * habilidade * d))
-    }
-    limite *= 0.93 + 0.07 * habilidade
+    let faixa = linhaIdeal(pista, s) + m.faixa * 1.6
+    let limite = velocidadeSegura(pista, s, habilidade)
     const reta = Math.abs(pista.curvatura(s + 20)) < 0.004
 
     m.folego = Math.max(0, m.folego - dt)
@@ -168,7 +175,11 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
     p.andou += ((onde.s - p.s + pista.volta * 1.5) % pista.volta) - pista.volta / 2
     p.s = onde.s
     p.lado = onde.lado
-    if (p.chegada === null && p.andou >= pista.volta * VOLTAS) p.chegada = estado.tempo
+    if (p.chegada === null && p.andou >= pista.volta * VOLTAS) {
+      p.chegada = estado.tempo
+      // Depois da chegada, o computador leva o carro do jogador com calma
+      p.piloto ??= { habilidade: 0.7, agressividade: 0, fase: 0, faixa: 0, lado: 0, toque: 0, folego: 0, parado: 0 }
+    }
     if (!p.piloto) return
     // Piloto do computador que ficou preso volta para o meio da pista
     p.piloto.parado = Math.abs(p.carro.u) < 2 ? p.piloto.parado + dt : 0
@@ -186,7 +197,7 @@ export function criarCorrida(pista: Pista, nivel: Nivel = 'medio', sortear: () =
       return
     }
     estado.tempo += dt
-    jogador.comandos = comandos
+    if (!jogador.piloto) jogador.comandos = comandos
     for (const p of participantes) if (p.piloto) pilotar(p, dt)
     for (const p of participantes) andar(p, dt)
     for (let i = 0; i < participantes.length; i++)

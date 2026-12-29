@@ -17,10 +17,6 @@ button{font:inherit;color:inherit;background:#0b0e1fcc;border:1px solid #2a3160;
 #botoes{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:8px}
 #lugar{font-size:34px;font-weight:700;line-height:1}#lugar::after{content:' de 6';font-size:15px;font-weight:400;color:#9ca3c7}
 #contagem{position:fixed;top:26%;width:100%;text-align:center;font-size:96px;font-weight:800;text-shadow:0 4px 18px #000;pointer-events:none}
-#fim{left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;padding:18px 24px;width:max-content;max-width:90vw}
-#fim[hidden]{display:none}
-#resultado{font-size:26px;font-weight:700;margin-bottom:12px}
-#fim button{background:#22d3ee;color:#0b0e1f;border:0;font-weight:700}
 #numero{font-size:13px;font-weight:700;color:#22d3ee}
 #mapa{right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:150px;height:150px;padding:6px;pointer-events:none}
 #painel{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;min-width:104px}
@@ -42,32 +38,67 @@ button{font:inherit;color:inherit;background:#0b0e1fcc;border:1px solid #2a3160;
 .toque #velocidade{font-size:24px}
 .toque #aviso{top:34%}
 @media (orientation:portrait){.toque #painel{top:134px;left:50%}#botoes{flex-direction:column}.toque #mapa{top:auto;right:auto;left:10px;top:176px}}
-#escolha{display:none;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,94vw);padding:14px;grid-template-columns:repeat(3,1fr);gap:8px 14px;text-align:center}
-#escolha small{display:block;color:#9ca3c7;font-size:13px;margin-bottom:4px}
-.linha{display:flex;align-items:center;gap:4px}
-.linha b,#cor{flex:1;min-width:0}
+.tela{position:fixed;display:none;flex-direction:column;gap:10px;background:#0b0e1fe6;border-radius:16px;padding:18px;max-height:calc(100dvh - 20px);overflow-y:auto;touch-action:pan-y}
+[data-tela=menu] #menu,[data-tela=pausa] #pausa,[data-tela=fim] #fim{display:flex}
+body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal),:is([data-tela=menu],[data-tela=fim]) :is(#topo,#mapa){display:none!important}
+#menu,#fim{width:min(400px,46vw);top:50%;transform:translateY(-50%)}
+#menu{left:max(14px,env(safe-area-inset-left))}
+#fim{right:max(14px,env(safe-area-inset-right))}
+#pausa{width:min(320px,88vw);left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.tela h1{font-size:36px;font-style:italic;font-weight:800;line-height:1}
+.tela p,.tela small,.tela summary{color:#b4bad8;font-size:14px}
+.cartao{display:flex;align-items:center;gap:14px;border:1px solid #22d3ee;background:#123542;border-radius:12px;padding:8px 14px}
+.cartao svg{width:64px;height:52px;flex:none}
+.cartao small{display:block}
+.linha{display:grid;grid-template-columns:92px 44px 1fr 44px;align-items:center;gap:6px;text-align:center}
+.linha small{text-align:left}
+.linha button{padding:0!important;font-size:20px!important}
 #cor{height:30px;border-radius:8px;border:2px solid #e5e7f5}
-.linha button{min-width:44px;padding:0;font-size:20px}
-#largar{grid-column:1/-1;background:#22d3ee;color:#0b0e1f;border:0;font-weight:700;font-size:18px}
-.no-box #escolha{display:grid}
-.no-box :is(#topo,#botoes,#mapa,#painel,#teclas,#aviso,#volante,.pedal,#fim){display:none!important}
-@media (max-width:560px){#escolha{grid-template-columns:1fr}.linha b{font-size:17px}#escolha small{margin-bottom:0}}
-#fim button+button{background:none;color:#e5e7f5;border:1px solid #9ca3c7;margin-left:8px}
+.tela .forte{background:#22d3ee;color:#0b0e1f;border:0;font-weight:700;font-size:18px;min-height:50px;flex:none;position:sticky;bottom:0;z-index:1;box-shadow:0 10px 0 8px #0b0e1f}
+.tela summary{cursor:pointer;min-height:32px;line-height:32px}
+#listaRecordes{list-style:none;font-size:14px;line-height:1.7}
+.placar{display:flex;align-items:end;justify-content:space-between}
+#seuTempo{font-size:28px;font-weight:700}
+#pontos{font-size:20px;font-weight:700;color:#fbbf24}
+#recorde{color:#4ade80;font-weight:700}
+#recorde:empty{display:none}
+.tela table{border-collapse:collapse;width:100%}
+.tela td{padding:3px 8px}
+.tela td:last-child{text-align:right}
+.eu{background:#123542;font-weight:700}
+#suasVoltas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#suasVoltas div{background:#1b2246;border-radius:8px;padding:6px 10px}
+#suasVoltas small{display:block}
+#suasVoltas .melhor b{color:#4ade80}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-height:480px){.tela{gap:6px;padding:12px}.tela h1{font-size:26px}.tela .forte{min-height:44px}#menu>p{display:none}.tela td{padding:1px 8px}.linha b{font-size:15px}}
+@media (orientation:portrait){#menu,#fim{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;max-height:66dvh}}
 #falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
 #falha[hidden]{display:none}
 </style>
 </head>
-<body class="no-box">
+<body data-tela="menu">
 <canvas id="pista"></canvas>
 <div class="c" id="topo"><div id="lugar">6º</div><div id="numero">Volta 1</div><div id="tempo">0:00,00</div><div id="voltas"></div><div id="fluidez">medindo…</div></div>
-<div id="botoes"><button id="camera">Câmera: Atrás</button><button id="box">Trocar carro</button><button id="recomecar">Recomeçar</button><button id="telacheia">Tela cheia</button></div>
+<div id="botoes"><button id="camera">Câmera: Atrás</button><button id="pausar">Pausa</button></div>
 <svg class="c" id="mapa" aria-label="Mapa da pista"><polygon fill="none" stroke="#e5e7f5" stroke-width="20" stroke-linejoin="round"/></svg>
 <div id="aviso"></div>
-<div class="c" id="escolha"><div><small>Carro</small><div class="linha"><button id="estiloAntes" aria-label="Carro anterior">‹</button><b id="estilo"></b><button id="estiloDepois" aria-label="Próximo: Carro">›</button></div></div><div><small>Cor</small><div class="linha"><button id="corAntes" aria-label="Cor anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Próximo: Cor">›</button></div></div><div><small>Adversários</small><div class="linha"><button id="nivelAntes" aria-label="Adversários anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Próximo: Adversários">›</button></div></div><button id="largar">Largar</button></div>
+<div class="tela" id="menu"><h1>GP Órbita</h1><p>Direção realista: freie antes da curva, acelere na saída.</p>
+<div class="cartao"><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#fbbf24" stroke-width="34" stroke-linejoin="round"/></svg><div><b>Autódromo da Serra</b><small>2,9 km, 3 voltas</small><small id="melhorVolta"></small></div></div>
+<div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><b id="estilo"></b><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
+<div class="linha"><small>Cor</small><button id="corAntes" aria-label="Cor: anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Cor: próximo">›</button></div>
+<div class="linha"><small>Adversários</small><button id="nivelAntes" aria-label="Adversários: anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Adversários: próximo">›</button></div>
+<div class="linha"><small>Ajudas</small><button id="ajudaAntes" aria-label="Ajudas: anterior">‹</button><b id="ajuda"></b><button id="ajudaDepois" aria-label="Ajudas: próximo">›</button></div>
+<small id="sobreAjuda"></small>
+<button class="forte" id="largar">Correr</button>
+<details><summary>Suas melhores corridas</summary><ul id="listaRecordes"></ul></details></div>
+<div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><button id="recomecar">Recomeçar a corrida</button><button id="telacheia">Tela cheia</button><button id="sair">Voltar ao menu</button></div>
+<div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small>Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
+<table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
+<button class="forte" id="denovo">Correr de novo</button><button id="trocar">Voltar ao menu</button></div>
 <div id="contagem"></div>
-<div class="c" id="fim" hidden><div id="resultado"></div><button id="denovo">Correr de novo</button><button id="trocar">Trocar carro</button></div>
 <div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div></div>
-<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> câmera · <b>R</b> recomeça</div>
+<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> câmera · <b>R</b> recomeça · <b>P</b> pausa</div>
 <svg id="volante" viewBox="0 0 150 150" aria-label="Volante"><circle cx="75" cy="75" r="64" fill="#0b0e1f73" stroke="#e5e7f5" stroke-width="13"/><path d="M14 72H136M75 78V136" stroke="#e5e7f5" stroke-width="12"/><circle cx="75" cy="76" r="20" fill="#22d3ee"/><path d="M69 11H81" stroke="#22d3ee" stroke-width="13"/></svg>
 <div class="pedal" id="frear">Freio</div>
 <div class="pedal" id="acelerar">Acelerar</div>
