@@ -53,6 +53,11 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 .linha{display:grid;grid-template-columns:92px 44px 1fr 44px;align-items:center;gap:6px;text-align:center}
 .linha small{text-align:left}
 .linha button{padding:0!important;font-size:20px!important}
+#tipo{display:block;text-align:center;font-size:12px}
+#dicaGiro{position:fixed;display:none;right:16px;bottom:14px;color:#e5e7f5;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none}
+[data-tela=menu] #dicaGiro{display:block}
+[data-tela=menu] #pista,[data-tela=fim] #pista{cursor:grab}
+@media (orientation:portrait){#dicaGiro{bottom:auto;top:calc(12px + env(safe-area-inset-top))}}
 #cor{height:30px;border-radius:8px;border:2px solid #e5e7f5}
 .tela .forte{background:#22d3ee;color:#0b0e1f;border:0;font-weight:700;font-size:18px;min-height:50px;flex:none;position:sticky;bottom:0;z-index:1;box-shadow:0 10px 0 8px #0b0e1f}
 .tela summary{cursor:pointer;min-height:32px;line-height:32px}
@@ -85,7 +90,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 <div id="aviso"></div>
 <div class="tela" id="menu"><h1>GP Órbita</h1><p>Direção realista: freie antes da curva, acelere na saída.</p>
 <div class="cartao"><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#fbbf24" stroke-width="34" stroke-linejoin="round"/></svg><div><b>Autódromo da Serra</b><small>2,9 km, 3 voltas</small><small id="melhorVolta"></small></div></div>
-<div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><b id="estilo"></b><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
+<div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><div><b id="estilo"></b><small id="tipo"></small></div><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
 <div class="linha"><small>Cor</small><button id="corAntes" aria-label="Cor: anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Cor: próximo">›</button></div>
 <div class="linha"><small>Adversários</small><button id="nivelAntes" aria-label="Adversários: anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Adversários: próximo">›</button></div>
 <div class="linha"><small>Ajudas</small><button id="ajudaAntes" aria-label="Ajudas: anterior">‹</button><b id="ajuda"></b><button id="ajudaDepois" aria-label="Ajudas: próximo">›</button></div>
@@ -96,6 +101,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 <div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small>Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
 <table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
 <button class="forte" id="denovo">Correr de novo</button><button id="trocar">Voltar ao menu</button></div>
+<div id="dicaGiro">Arraste para girar o carro</div>
 <div id="contagem"></div>
 <div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div></div>
 <div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> câmera · <b>R</b> recomeça · <b>P</b> pausa</div>

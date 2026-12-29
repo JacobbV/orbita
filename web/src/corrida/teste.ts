@@ -79,6 +79,7 @@ function iniciar() {
     const estilo = estilos[escolha.estilo]!
     cena.montarCarros([...DELES, { estilo, pintura }])
     el('estilo').textContent = ESTILOS[estilo].nome
+    el('tipo').textContent = ESTILOS[estilo].tipo
     el('cor').style.background = `linear-gradient(135deg, ${hexa(pintura.cor)} 60%, ${hexa(pintura.desenho ? pintura.cor2 : pintura.cor)} 60%)`
     el('nivel').textContent = NIVEIS[niveis[escolha.nivel]!].nome
     const ajuda = AJUDAS[ajudas[escolha.ajuda]!]
@@ -163,6 +164,18 @@ function iniciar() {
   for (const id of ['pausar', 'continuar']) el(id).addEventListener('click', pausar)
   mostrarEscolha()
   mostrarRecordes()
+
+  // Arrastar com o mouse ou o dedo gira o carro; a rodinha aproxima
+  const pista = el('pista')
+  pista.addEventListener('pointerdown', (e) => {
+    if (tela === 'menu' || tela === 'fim') pista.setPointerCapture(e.pointerId)
+  })
+  pista.addEventListener('pointermove', (e) => {
+    if (e.isPrimary && pista.hasPointerCapture(e.pointerId)) cena.girar(e.movementX, e.movementY)
+  })
+  pista.addEventListener('wheel', (e) => {
+    if (tela === 'menu' || tela === 'fim') cena.aproximar(e.deltaY)
+  }, { passive: true })
 
   function trocarCamera() {
     el('camera').textContent = `Câmera: ${cena.trocarCamera()}`

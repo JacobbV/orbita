@@ -25,7 +25,9 @@
 - Recordes ficam só no aparelho. O ranking da turma entra com a publicação em Órbita > Jogos.
 
 ## Carros
-- Quatro estilos (Esportivo, GT, Hatch, Protótipo) em `carro3d.ts`, todos a partir do mesmo modelo livre. Por enquanto mudam só a aparência, não a direção.
+- Marca própria "Orbe" (planeta com órbita) e quatro modelos: Perseu (Esportivo), Andrômeda (GT), Meteoro (Hatch) e Kepler (Protótipo). Nomes são sugestão. Trocar a cor não troca o modelo.
+- Cada modelo tem rodas, grade, faróis, lanternas e placa próprios, em `identidade.ts`. A carroceria dos quatro ainda parte do mesmo modelo livre (`carro3d.ts`) e só muda a aparência, não a direção.
+- No menu e na chegada, arrastar com o mouse ou o dedo gira o carro; a roda do mouse aproxima.
 - `modelo.bin` é gerado por `scripts/carro-realista.mjs`, com uma versão detalhada (perto) e uma simples (longe).
 
 ## Etapas
@@ -33,5 +35,5 @@
 2. Direção (aprovada; não mexer sem pedir).
 3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe e Frente.
 4. Adversários e carros 3D (aprovada).
-5. Telas (em teste).
-6. Outras pistas, som e publicação.
+5. Telas (aprovada).
+6. Identidade dos carros (em teste). Depois: outras pistas, som, ranking e publicação.

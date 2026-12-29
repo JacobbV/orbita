@@ -60,6 +60,8 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
   }
 
   let rumo: number | null = null
+  /** Câmera em volta do carro, no menu e na chegada: a pessoa pode girar. */
+  const volta = { giro: 0.75, altura: 0.16, zoom: 1, mexeu: -Infinity }
   let modo = 0
   const cima = new THREE.Vector3()
   const frente = new THREE.Vector3()
@@ -126,12 +128,14 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     else camera.setViewOffset(l, alt, l * (vista === 'menu' ? -0.2 : 0.21), 0, l, alt)
     if (vitrine) {
       // A câmera passeia devagar em volta do carro
-      const a = c.direcao + 0.75 + Math.sin(performance.now() / 5000) * 0.5
-      const d = camera.aspect < 1 ? 11 : 8
+      if (performance.now() - volta.mexeu > 5000) volta.giro += dt * 0.12
+      const a = c.direcao + volta.giro
+      const longe = (camera.aspect < 1 ? 11 : 8) * volta.zoom
+      const d = longe * Math.cos(volta.altura)
       const x = c.x + Math.sin(a) * d
       const z = c.z + Math.cos(a) * d
       camera.up.set(0, 1, 0)
-      camera.position.set(x, Math.max(carro.position.y, relevo.altura(x, z)) + 1.7, z)
+      camera.position.set(x, Math.max(carro.position.y + 0.55 + longe * Math.sin(volta.altura), relevo.altura(x, z) + 0.35), z)
       camera.fov = 48
       camera.updateProjectionMatrix()
       camera.lookAt(c.x, carro.position.y + 0.55, c.z)
@@ -202,6 +206,16 @@ export function criarCena(tela: HTMLCanvasElement, toque: boolean) {
     montarCarros,
     redimensionar,
     aliviar,
+    /** Gira a câmera do menu e da chegada: valores em pixels arrastados. */
+    girar(dx: number, dy: number) {
+      volta.giro -= dx * 0.009
+      volta.altura = THREE.MathUtils.clamp(volta.altura + dy * 0.006, 0, 1.25)
+      volta.mexeu = performance.now()
+    },
+    aproximar(passo: number) {
+      volta.zoom = THREE.MathUtils.clamp(volta.zoom * Math.exp(passo * 0.001), 0.62, 1.5)
+      volta.mexeu = performance.now()
+    },
     recomecar: () => {
       rumo = null
     },
