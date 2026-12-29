@@ -29,7 +29,8 @@ export interface Ouvido {
   derrapando: boolean
   freando: boolean
   naGrama: boolean
-  chovendo: boolean
+  /** De 0 (seco) a 3 (muito forte). */
+  chovendo: number
   raspando: boolean
   /** Câmera de dentro: a lataria abafa o som. */
   dentro: boolean
@@ -284,8 +285,16 @@ export function criarSom(ctx: BaseAudioContext) {
       pneu.volume.gain.setTargetAtTime(canto, t, 0.06)
       pneuAgudo.volume.gain.setTargetAtTime(canto * 0.5, t, 0.06)
       terra.volume.gain.setTargetAtTime(k.naGrama ? 0.9 * proximo * limitar(Math.abs(k.u) / 15, 0, 1) : 0, t, 0.05)
-      chuva.volume.gain.setTargetAtTime(k.chovendo ? 0.05 + rapido * 0.05 : 0, t, 0.3)
+      chuva.volume.gain.setTargetAtTime(k.chovendo ? (0.05 + rapido * 0.05) * [0, 0.5, 1, 1.9][k.chovendo]! : 0, t, 0.3)
       metal.volume.gain.setTargetAtTime(k.raspando ? 0.35 * proximo * limitar(Math.abs(k.u) / 20, 0, 1) : 0, t, 0.03)
+    },
+    /** Trovão: um estalo, se o raio foi perto, e o ronco que rola e vai sumindo. */
+    trovao(atraso: number) {
+      const t = ctx.currentTime + atraso
+      const perto = limitar(1.3 - atraso / 3, 0.25, 1)
+      if (atraso < 1.4) sopro('bandpass', 1500, 0.5, 0.5 * perto, 0.35, t, 300)
+      sopro('lowpass', 260, 0.5, 1.5 * perto, 1.9, t + 0.05, 60)
+      for (let i = 0; i < 4; i++) sopro('lowpass', 120 + Math.random() * 90, 0.7, perto * (0.9 - i * 0.17), 1.1, t + 0.5 + i * (0.4 + Math.random() * 0.3), 50)
     },
     /** Batida: um baque grave e o estalo da lata. `forca` em m/s. */
     bater(forca: number) {

@@ -2,6 +2,7 @@
 // pneus que perdem aderência quando são exigidos demais.
 // Convenção: `direcao` 0 aponta para +z; valores crescentes viram para a esquerda.
 
+import type { Chuva } from './clima'
 import { esquentar, garraDoEixo, pesoNaEsquerda, PRONTO, type Quatro } from './pneu'
 
 /** O que muda de um carro para outro. */
@@ -44,8 +45,14 @@ export interface Carro {
   desgaste: number
   /** Temperatura de cada pneu, em °C: frente esquerda, frente direita, trás esquerda, trás direita. */
   calor: Quatro
-  /** Pneu de chuva: trabalha mais frio. */
-  chuva: boolean
+  /** Quanto chove na pista. O pneu de chuva trabalha mais frio. */
+  chuva: Chuva
+  /** Água embaixo dos pneus (0 a 1). */
+  agua: number
+  /** Aquaplanagem (0 a 1): o pneu sobe na água, e volante e freio quase não respondem. */
+  boia: number
+  /** Freio fundo no molhado (0 a 1): a roda da frente vai travando. */
+  trava: number
   /** Ar mais fino atrás de outro carro (0 a 1): segura menos e deixa embalar. */
   vacuo: number
   /** Marcha na mão: o carro só troca quando mandam. */
@@ -71,9 +78,19 @@ const EIXO_TRAS = 1.4
 const ENTRE_EIXOS = EIXO_FRENTE + EIXO_TRAS
 const G = 9.81
 export const ASFALTO = 1.15
-/** Asfalto na chuva. */
+/** Asfalto na chuva média. */
 export const MOLHADO = 1
 export const GRAMA = 0.8
+/** Daqui para baixo não é mais asfalto. */
+const FOFO = 0.86
+/** Pelo clima: a partir de que velocidade o pneu sobe na água (m/s)... */
+const BOIA_DESDE = [99, 50, 40, 31] as const
+/** ...quanto o freio segura, quão rápido a roda trava por segundo e quanto a trava atrapalha... */
+const FREIO = [1, 0.9, 0.81, 0.69] as const
+const TRAVA = [0, 0.5, 0.75, 1.6] as const
+const PRESA = [0, 0.3, 0.55, 1] as const
+/** ...e até quanto o pé fundo na curva solta a traseira. */
+const TRASEIRA = [0, 0.08, 0.17, 0.34] as const
 const RE_MAXIMA = 18 // m/s, cerca de 65 km/h
 const RE_FORCA = 8500
 const ARRASTO = 0.42
@@ -92,7 +109,7 @@ export const RPM_MIN = 900
 export const RPM_MAX = 7500
 
 export function novoCarro(x = 0, z = 0, direcao = 0, jeito: Jeito = JEITOS.esportivo): Carro {
-  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, calor: [PRONTO, PRONTO, PRONTO, PRONTO], chuva: false, vacuo: 0, manual: false, embalo: 0, jeito }
+  return { x, z, direcao, u: 0, v: 0, giro: 0, marcha: 1, rpm: RPM_MIN, troca: 0, derrapando: false, solto: 0, desgaste: 0, calor: [PRONTO, PRONTO, PRONTO, PRONTO], chuva: 0, agua: 0, boia: 0, trava: 0, vacuo: 0, manual: false, embalo: 0, jeito }
 }
 
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
@@ -102,7 +119,7 @@ const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(
  * no chão conforme a velocidade sobe. Na grama e logo depois de uma batida não existe.
  */
 export function aderenciaNaCurva(aderencia: number, velocidade: number) {
-  if (aderencia < MOLHADO) return aderencia
+  if (aderencia < FOFO) return aderencia
   return aderencia * (1.4 + 0.5 * Math.min(1, (velocidade / 50) ** 2))
 }
 
@@ -151,7 +168,7 @@ export const pneuGasto = (c: Carro) => 1 - 0.14 * c.desgaste
 export function pneuNoCalor(c: Carro) {
   const parte = pesoNaEsquerda(c.u * c.giro)
   const [a, b, d, e] = c.calor
-  return { frente: garraDoEixo(a, b, parte, c.chuva), tras: garraDoEixo(d, e, parte, c.chuva) }
+  return { frente: garraDoEixo(a, b, parte, c.chuva > 0), tras: garraDoEixo(d, e, parte, c.chuva > 0) }
 }
 /** Quanto sobra de aderência com o gasto e a temperatura juntos. */
 export function pneuAgora(c: Carro) {
@@ -164,12 +181,13 @@ const pneu = (angulo: number) => -Math.sin(1.4 * Math.atan(9 * angulo))
 
 function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const { massa, potencia, marchas, curva, escapa } = c.jeito
-  const molhado = aderencia >= MOLHADO && aderencia < ASFALTO
+  const molhado = c.chuva > 0 && aderencia > FOFO
   // Com velocidade, a derrapagem continua sozinha depois que o freio de mão é solto
   const veloz = Math.hypot(c.u, c.v) > 5
   if (k.freioDeMao && veloz) c.solto = Math.min(1, c.solto + 2 * escapa * dt)
-  // Na chuva, pisar fundo com o volante virado solta um pouco a traseira
-  else if (molhado && c.marcha > 0 && c.u > 7 && k.acelerador > 0.85 && Math.abs(k.volante) > 0.5 && c.solto < 0.15 * escapa) c.solto += 0.5 * escapa * dt
+  // Na chuva, pisar fundo ou travar a roda com o volante virado solta a traseira
+  else if (molhado && c.marcha > 0 && c.u > 7 && (k.acelerador > 0.85 || c.trava > 0.8) && Math.abs(k.volante) > 0.5 && c.solto < (TRASEIRA[c.chuva] + 0.12 * c.boia) * escapa)
+    c.solto += (0.3 + 0.12 * c.chuva) * escapa * dt
   else c.solto = Math.max(0, c.solto - (veloz && (Math.abs(c.v) > 2 || Math.abs(c.giro) > 1.2) ? 0.35 : 3) * dt)
   // Ainda está escorregando: a eletrônica só volta a segurar o carro no fim
   const solta = Math.min(1, c.solto * 2.5)
@@ -181,6 +199,12 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const re = c.marcha < 0
   const motor = re ? k.freio : k.acelerador
   const freio = re ? k.acelerador : k.freio
+
+  // Aquaplanagem: precisa de água embaixo e de velocidade. Tirar o pé devolve o chão aos pneus
+  const sobe = molhado ? c.agua * limitar((Math.abs(c.u) - BOIA_DESDE[c.chuva]) / 13, 0, 1) : 0
+  c.boia += (sobe - c.boia) * Math.min(1, (sobe > c.boia ? 7 : 4) * dt)
+  c.trava = molhado && freio > 0.85 && Math.abs(c.u) > 9 ? Math.min(1, c.trava + TRAVA[c.chuva] * dt) : Math.max(0, c.trava - 4 * dt)
+  const presa = PRESA[c.chuva] * limitar((c.trava - 0.35) / 0.65, 0, 1)
 
   // Câmbio automático
   c.troca = Math.max(0, c.troca - dt)
@@ -208,8 +232,8 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const calor = pneuNoCalor(c)
   // O volante alivia pelo eixo mais fraco: o carro vira menos, mas não escapa
   const gasto = pneuGasto(c) * Math.min(calor.frente, calor.tras)
-  const maxFrente = aderencia * cargaFrente * pneuGasto(c) * calor.frente
-  const maxTras = aderencia * cargaTras * pneuGasto(c) * calor.tras
+  const maxFrente = aderencia * cargaFrente * pneuGasto(c) * calor.frente * (1 - 0.55 * c.boia)
+  const maxTras = aderencia * cargaTras * pneuGasto(c) * calor.tras * (1 - 0.42 * c.boia)
 
   const forcaDaMarcha = re ? RE_FORCA : (14_000 - (c.marcha - 1) * 1700) * (massa / MASSA)
   let tracao = 0
@@ -226,14 +250,14 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
     if (re) tracao = -tracao
   }
   const sentido = c.u > 0.05 ? 1 : c.u < -0.05 ? -1 : 0
-  const pinca = -sentido * freio * c.jeito.freio * (massa / MASSA) * (molhado ? 0.84 : 1)
+  const pinca = -sentido * freio * c.jeito.freio * (massa / MASSA) * (molhado ? FREIO[c.chuva] : 1) * (1 - 0.2 * presa)
   let freioFrente = pinca * 9500
   let freioTras = pinca * 4500
   freioFrente = limitar(freioFrente, -maxFrente, maxFrente)
   if (k.freioDeMao) freioTras = -sentido * maxTras * 0.85
   freioTras = limitar(freioTras, -maxTras, maxTras)
 
-  let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u) * gasto * curva * (molhado ? aderencia / ASFALTO : 1)
+  let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u) * gasto * curva * (molhado ? aderencia / ASFALTO : 1) * (1 - 0.7 * c.boia) * (1 - 0.6 * presa)
   // Contraesterço: escorregando, as rodas podem apontar para onde o carro está indo
   const deriva = Math.atan2(c.v, Math.max(Math.abs(c.u), 3))
   if (delta * deriva > 0) delta += -k.volante * solta * Math.min(0.5, Math.abs(deriva))
@@ -268,7 +292,7 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   c.v *= mistura < 1 ? 0.85 + 0.15 * mistura : 1
   // Controle de estabilidade: fora do freio de mão, o carro segue o volante sem rodar
   if (!k.freioDeMao) {
-    const limite = (curva * aderenciaNaCurva(aderencia, c.u) * gasto * G) / Math.max(Math.abs(c.u), 1)
+    const limite = (curva * aderenciaNaCurva(aderencia, c.u) * gasto * (1 - 0.6 * c.boia) * G) / Math.max(Math.abs(c.u), 1)
     c.giro += (limitar(giroSimples, -limite, limite) - c.giro) * Math.min(1, 6 * dt * (1 - solta))
     c.v *= Math.exp(-4 * dt * (1 - solta))
   }

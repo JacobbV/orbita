@@ -8,6 +8,7 @@ import { LARGADA, NOMES } from './corrida'
 import { comecosDeCurva, MEIA } from './curvas'
 import type { Quebravel } from './estragoDaPista'
 import { LARGURA, MURETA, type Pista } from './pista'
+import { acharPostes, entrePostes, naGaragem } from './postes'
 import { AGUA, sorteio, type Relevo } from './relevo'
 import { materialDoFeixe, molhar, type Espelho } from './chuva'
 import { arvores, asfalto, asfaltoRelevo, asperezaDe, caatinga, capim, coqueiros, fachadas, grama, letreiros, relevoDe, textura, TOTAL_DE_LETREIROS, vitrines } from './texturas'
@@ -381,8 +382,6 @@ function construir(cena: THREE.Object3D, pista: Pista, relevo: Relevo, obra: Aut
   cena.add(hastes)
 }
 
-/** Distância entre postes: perto de 36 m, com um número par deles para a volta fechar certinho. */
-const entrePostes = (pista: Pista) => pista.volta / (2 * Math.round(pista.volta / 72))
 /** Quanto a luz dos postes clareia o chão em `s` e `lado` (0 a 1). */
 function luzDoPoste(pista: Pista, s: number, lado: number) {
   const vao = entrePostes(pista)
@@ -391,12 +390,9 @@ function luzDoPoste(pista: Pista, s: number, lado: number) {
   return Math.exp(-(((s - i * vao) / 11) ** 2) - ((lado - poste) / 10) ** 2)
 }
 
-/** Trecho em que o prédio dos boxes fica no lugar da mureta. */
-const naGaragem = (s: number) => s > BOXES.vaga - BOXES.entre * 1.5 && s < BOXES.vaga + BOXES.entre * (BOXES.vagas + 0.5)
-
 function iluminar(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
-  const vao = entrePostes(pista)
-  const n = Math.round(pista.volta / vao)
+  const postes = acharPostes(pista, relevo)
+  const n = postes.length
   const metal = new THREE.MeshLambertMaterial({ color: 0x4a4f5c })
   const hastes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 9, 6).translate(0, 4.5, 0), metal, n)
   const bracos = new THREE.InstancedMesh(new THREE.BoxGeometry(5, 0.12, 0.14).translate(-2.5, 9, 0), metal, n)
@@ -407,20 +403,14 @@ function iluminar(cena: THREE.Object3D, pista: Pista, relevo: Relevo) {
   )
   const feixes = new THREE.InstancedMesh(new THREE.ConeGeometry(4.6, 8.8, 20, 1, true).translate(-4.8, 4.5, 0), materialDoFeixe(0xffd9a0, 0.2), n)
   const molde = new THREE.Object3D()
-  for (let i = 0; i < n; i++) {
-    const sinal = i % 2 ? 1 : -1
-    // Na frente das garagens, a luz vem do prédio
-    if (sinal > 0 && naGaragem(i * vao)) {
-      for (const m of [hastes, bracos, lampadas, feixes]) m.setMatrixAt(i, molde.matrix.makeScale(0, 0, 0))
-      continue
-    }
-    const p = pista.ponto(i * vao, sinal * (MURETA + 1.8))
-    molde.position.set(p.x, relevo.alturaDaPista(p.x, p.z), p.z)
-    // O braço aponta para dentro da pista
-    molde.rotation.y = p.direcao + (sinal > 0 ? Math.PI : 0)
-    molde.updateMatrix()
+  postes.forEach((p, i) => {
+    if (p) {
+      molde.position.set(p.x, p.y, p.z)
+      molde.rotation.y = p.giro
+      molde.updateMatrix()
+    } else molde.matrix.makeScale(0, 0, 0)
     for (const m of [hastes, bracos, lampadas, feixes]) m.setMatrixAt(i, molde.matrix)
-  }
+  })
   feixes.renderOrder = 4
   cena.add(hastes, bracos, lampadas, feixes)
 }

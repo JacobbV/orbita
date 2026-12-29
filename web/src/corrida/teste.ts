@@ -3,7 +3,8 @@ import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabe
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { CAMERAS, criarCena, DENTRO, TV } from './cena'
 import { BOXES, foraDoAsfalto, naFaixa, perto, TROCA } from './boxes'
-import { CIRCUITOS } from './circuitos'
+import { CIRCUITOS, comClima, temClima } from './circuitos'
+import { CLIMAS, type Chuva } from './clima'
 import { criarPainel } from './painel'
 import { COR_DO_PNEU, estadoDoPneu } from './pneu'
 import { CASTIGO, COMPLETOS, criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS_LONGA, type Nivel } from './corrida'
@@ -71,7 +72,7 @@ function mostrarJeito(j: Jeito) {
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
-  const escolha = { modo: 0, pista: 0, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0, cambio: lerCambio() }
+  const escolha = { modo: 0, pista: 0, clima: 2, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0, cambio: lerCambio() }
   const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
@@ -178,8 +179,11 @@ function iniciar() {
     el('sobreAjuda').textContent = ajuda.texto
   }
 
+  /** A pista escolhida, no clima escolhido. No campeonato a chuva é sempre a média. */
+  const qualCircuito = () => comClima(CIRCUITOS[escolha.pista]!, escolha.modo === CAMPEONATO ? 2 : (escolha.clima as Chuva))
+
   /** A corrida longa tem recordes só dela. */
-  const idDoRecorde = () => circuito.id + (escolha.modo === LONGA ? '-longa' : '')
+  const idDoRecorde = () => (circuito.recorde ?? circuito.id) + (escolha.modo === LONGA ? '-longa' : '')
 
   function mostrarRecordes() {
     const r = lerRecordes(idDoRecorde())
@@ -231,7 +235,8 @@ function iniciar() {
     el('largar').textContent = !noCampeonato ? 'Correr' : feitas > 0 ? `Correr a etapa ${feitas + 1}` : 'Começar o campeonato'
     el('zerar').hidden = feitas === 0
     el('zerar').textContent = 'Começar outro campeonato'
-    if (circuito === CIRCUITOS[escolha.pista]) {
+    el('linhaDoClima').hidden = !temClima(CIRCUITOS[escolha.pista]!) || noCampeonato
+    if (circuito === qualCircuito()) {
       recomecar()
       mostrarRecordes()
     } else escolherPista()
@@ -393,7 +398,7 @@ function iniciar() {
     grade = corrida.classificacao().map((p) => p.nome)
     el('nomeDoTempo').textContent = 'Sua volta'
     el('seuTempo').textContent = tempo(volta)
-    el('recorde').textContent = guardarVolta(circuito.id, volta) ? 'Volta mais rápida até hoje!' : ''
+    el('recorde').textContent = guardarVolta(circuito.recorde ?? circuito.id, volta) ? 'Volta mais rápida até hoje!' : ''
     mostrarClassificacao()
     mostrarFim('grade', `Larga em ${grade.indexOf('Você') + 1}º`, 'Ir para a corrida')
   }
@@ -449,7 +454,9 @@ function iniciar() {
   })
 
   function escolherPista() {
-    circuito = CIRCUITOS[escolha.pista]!
+    circuito = qualCircuito()
+    el('clima').textContent = CLIMAS[circuito.tema.chuva].nome
+    el('sobreClima').textContent = CLIMAS[circuito.tema.chuva].texto
     const { pista } = circuito
     curvas = comecosDeCurva(pista).map((c) => c.s)
     voltas = criarCronometro(pista.volta, LARGADA)
@@ -470,6 +477,7 @@ function iniciar() {
   for (const [id, qual, total, passo] of [
     ['modoAntes', 'modo', MODOS.length, -1], ['modoDepois', 'modo', MODOS.length, 1],
     ['pistaAntes', 'pista', CIRCUITOS.length, -1], ['pistaDepois', 'pista', CIRCUITOS.length, 1],
+    ['climaAntes', 'clima', CLIMAS.length, -1], ['climaDepois', 'clima', CLIMAS.length, 1],
     ['estiloAntes', 'estilo', estilos.length, -1], ['estiloDepois', 'estilo', estilos.length, 1],
     ['corAntes', 'cor', CORES.length + 1, -1], ['corDepois', 'cor', CORES.length + 1, 1],
     ['ajudaAntes', 'ajuda', ajudas.length, -1], ['ajudaDepois', 'ajuda', ajudas.length, 1],
@@ -480,7 +488,7 @@ function iniciar() {
   ] as const) {
     el(id).addEventListener('click', () => {
       escolha[qual] = (escolha[qual] + passo + total) % total
-      if (qual === 'pista') escolherPista()
+      if (qual === 'pista' || qual === 'clima') mostrarModo()
       else if (qual === 'modo') mostrarModo()
       else if (qual === 'camera') usarCamera(escolha.camera)
       else if (qual === 'cambio') mostrarCambio()
@@ -695,6 +703,8 @@ function iniciar() {
       dentro: noReplay ? CAMERAS_DO_REPLAY[rep.camera]!.qual === DENTRO || rep.ritmo > 0 : escolha.camera === DENTRO,
       outros: [...outros.values()],
     })
+    const atraso = cena.trovao()
+    if (atraso !== null) som.trovao(atraso)
     if (tela !== 'corrida' && !(noReplay && rep.tocando && dt > 0 && !olho)) return
     const agora = performance.now()
     if (jogador.impacto > 0.8 && agora - ultimaBatida > 180) {
@@ -946,7 +956,8 @@ function iniciar() {
     const pneus = 1 - carro.desgaste
     barra.style.width = `${pneus * 100}%`
     barra.style.background = pneus > 0.6 ? '#4ade80' : pneus > 0.3 ? '#fbbf24' : '#f87171'
-    const { calor, chuva } = carro
+    const { calor } = carro
+    const chuva = carro.chuva > 0
     quatroPneus.forEach((r, i) => r.setAttribute('fill', COR_DO_PNEU[estadoDoPneu(calor[i]!, chuva)]))
     graus.textContent = `${Math.round((calor[0] + calor[1] + calor[2] + calor[3]) / 4)}°`
     const estados = calor.map((t) => estadoDoPneu(t, chuva))
@@ -962,8 +973,8 @@ function iniciar() {
     // Aparece com folga e some com folga, para o aviso não piscar
     noVacuo = carro.vacuo > (noVacuo ? 0.2 : 0.45)
     const box = sozinho || tela !== 'corrida' ? '' : falarDosBoxes(jogador)
-    el('aviso').textContent = box || (naGrama ? 'Na grama' : carro.derrapando ? 'Derrapando' : noVacuo ? 'No vácuo' : estados.includes('demais') ? 'Pneu quente demais' : carro.u > 5 && estados.every((e) => e === 'frio') ? 'Pneus frios' : '')
-    el('aviso').classList.toggle('vacuo', !!box || (!naGrama && !carro.derrapando))
+    el('aviso').textContent = box || (naGrama ? 'Na grama' : carro.boia > 0.35 ? 'Aquaplanando: tire o pé' : carro.trava > 0.6 && carro.chuva > 1 ? 'Roda travando: alivie o freio' : carro.derrapando ? 'Derrapando' : noVacuo ? 'No vácuo' : estados.includes('demais') ? 'Pneu quente demais' : carro.u > 5 && estados.every((e) => e === 'frio') ? 'Pneus frios' : '')
+    el('aviso').classList.toggle('vacuo', !!box || (!naGrama && !carro.derrapando && carro.boia <= 0.35 && (carro.trava <= 0.6 || carro.chuva < 2)))
     if (tela === 'corrida' && jogador.trocando > 0)
       for (const quando of [0.86, 0.36]) if (jogador.trocando / TROCA <= quando && trocandoAntes / TROCA > quando) som?.pistola()
     trocandoAntes = jogador.trocando

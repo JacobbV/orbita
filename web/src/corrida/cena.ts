@@ -15,6 +15,7 @@ import { criarLinha } from './linha'
 import type { Circuito } from './circuitos'
 import { criarEstouro, criarFaiscas } from './fogo'
 import { MURETA } from './pista'
+import { acharPostes, criarLuzDosPostes, entrePostes } from './postes'
 import { criarPecas } from './pecas'
 import { criarMarcas, criarNuvens } from './rastros'
 import { criarReflexo, EM_VOLTA } from './reflexo'
@@ -22,6 +23,8 @@ import { criarRelevo } from './relevo'
 import { arrasto, criarDiscos, criarSuspensao, criarTremor, pisoEm } from './sentir'
 import { criarSol, SO_NA_TELA } from './sombra'
 import { criarCeu } from './texturas'
+import { criarTempestade } from './tempestade'
+import type { Chuva } from './clima'
 import { criarPostos, postoDe, type Posto } from './tv'
 
 /** O que a câmera mostra: o carro no menu, a corrida, o carro depois da chegada ou a foto. */
@@ -65,6 +68,9 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   // Farol do jogador, só nas pistas à noite
   const farol = new THREE.SpotLight(0xfff0d8, 95, 95, 0.42, 0.7, 0.8)
   cena.add(farol, farol.target)
+  const postesAcesos = criarLuzDosPostes(toque)
+  cena.add(...postesAcesos.luzes.flatMap((l) => [l, l.target]))
+  const tempestade = criarTempestade()
 
   // Imagem completa: reflexo, clarão e cor de cinema. O celular fica com a leve
   let completa = !toque
@@ -72,8 +78,8 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   const espelho = criarEspelho()
   const reflexo = criarReflexo(desenhista)
   const cinema = criarCinema(desenhista, cena, camera)
-  const chuva = criarChuva(toque ? 700 : 4200)
-  chuva.malha.visible = false
+  const chuva = criarChuva(toque ? 1300 : 9000)
+  chuva.clima(0)
   cena.add(chuva.malha)
 
   const marcas = criarMarcas(toque ? 900 : 4000)
@@ -88,7 +94,8 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   const tremor = criarTremor()
   // Quem pediu menos movimento no aparelho fica com a câmera parada
   const semTremor = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  let molhada = false
+  let molhada: Chuva = 0
+  let luzDoCeu = 1
 
   let rumo: number | null = null
   let postos: Posto[] = []
@@ -133,7 +140,7 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
     neblina.far = tema.neblina.longe
     luz.color.set(tema.luz.ceu)
     luz.groundColor.set(tema.luz.chao)
-    luz.intensity = tema.luz.forca
+    luz.intensity = luzDoCeu = tema.luz.forca
     sol.direcao.set(...tema.sol).normalize()
     sol.pintar(tema.corDoSol, tema.forcaDoSol)
     reflexo.recomecar()
@@ -142,7 +149,10 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
     relevo = criarRelevo(pista, tema.relevo)
     const quebravel = criarCenario(mundo, circuito, relevo, espelho, !toque)
     estragoDaPista = criarEstragoDaPista(mundo, pista, relevo, tema, quebravel, toque)
-    chuva.malha.visible = tema.chuva
+    postesAcesos.montar(tema.noite ? acharPostes(pista, relevo) : [], entrePostes(pista))
+    chuva.clima(tema.chuva)
+    espelho.clima(tema.chuva)
+    tempestade.recomecar()
     cinema.usar(tema.filme)
     molhada = tema.chuva
     nuvens.clima(tema)
@@ -258,7 +268,7 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
         if (Math.random() < porSegundo * dt) nuvens.soltar(tipo, local.x, local.y + 0.05, local.z, vx * leva, vz * leva, Math.min(1, alto))
       }
       if (terra) solta('poeira', r.frente || rapido < 4 ? 0 : rapido * 1.2, 0.3 + rapido / 32, 0.4)
-      else if (molhada) solta('agua', r.frente || rapido < 9 ? 0 : 34, rapido / 55 + forca * 0.4, 0.55)
+      else if (molhada) solta('agua', rapido < 9 || (r.frente && c.agua < 0.7) ? 0 : [0, 13, 30, 52][molhada]! * (0.6 + 0.8 * c.agua), (rapido / 55 + forca * 0.4) * (0.65 + 0.2 * molhada), 0.55)
       else if (forca > 0.35) solta('fumaca', 42 * forca, forca, 0.22)
     })
   }
@@ -557,6 +567,14 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
     if (linha.malha.visible) linha.atualizar(eu.s, c.u)
     ceu.position.set(camera.position.x, 0, camera.position.z)
     sol.seguir(carro.position, c.direcao)
+    postesAcesos.seguir(eu.s)
+    if (molhada === 3) {
+      const raio = tempestade.avancar(dt, c.direcao, semTremor)
+      ;(ceu.material.uniforms['raio']!.value as THREE.Vector4).copy(raio.desenho)
+      luz.intensity = luzDoCeu * (1 + 1.5 * raio.desenho.w)
+      sol.direcao.copy(raio.direcao)
+      sol.clarao(1.7 * raio.desenho.w)
+    }
     if (farol.visible) {
       farol.position.copy(carro.position).addScaledVector(cima, 0.75).addScaledVector(frente, 1.9)
       farol.target.position.copy(carro.position).addScaledVector(frente, 30).addScaledVector(cima, -0.6)
@@ -568,7 +586,7 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
       chuva.malha.visible = cai
       cabine.grupo.visible = dentro
     } else reflexo.desligar()
-    EM_VOLTA.gotas.value = molhada && bonita ? 1 + ((EM_VOLTA.gotas.value + dt) % 600) : 0
+    EM_VOLTA.gotas.value = molhada > 0 && bonita ? 1 + ((EM_VOLTA.gotas.value + dt) % 600) : 0
     if (chuva.malha.visible) {
       const [sen, cos] = [Math.sin(c.direcao), Math.cos(c.direcao)]
       const anda = vista === 'corrida' && modo !== TV ? 1 : 0
@@ -638,6 +656,8 @@ export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
     },
     /** Onde está a câmera, para o som do replay. */
     ouvinte: () => camera.position,
+    /** Segundos até o trovão do último raio chegar, uma vez só; nulo sem raio novo. */
+    trovao: () => tempestade.trovao(),
     montarPista,
     montarCarros,
     placa,

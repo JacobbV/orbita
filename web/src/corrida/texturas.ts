@@ -409,13 +409,21 @@ export function criarCeu(tema: Tema) {
         disco: c(tema.ceu.disco),
         corDaNuvem: c(tema.ceu.nuvem),
         estrelas: { value: tema.ceu.estrelas },
+        /** Chovendo, as nuvens fecham o céu. */
+        fechado: { value: tema.chuva / 3 },
+        /** Raio: para que lado, desenho sorteado, força do risco e do clarão nas nuvens. */
+        raio: { value: new THREE.Vector4() },
       },
       vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
-        varying vec3 d; uniform vec3 sol, horizonte, meio, alto, brilho, disco, corDaNuvem; uniform float estrelas;
+        varying vec3 d; uniform vec3 sol, horizonte, meio, alto, brilho, disco, corDaNuvem; uniform float estrelas, fechado; uniform vec4 raio;
         float s(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float r(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(s(i), s(i+vec2(1,0)), f.x), mix(s(i+vec2(0,1)), s(i+vec2(1,1)), f.x), f.y); }
+        // Linha quebrada: anda reta e vira de repente
+        float quebra(float x, float qual){ float i = floor(x); return mix(s(vec2(i, qual)), s(vec2(i + 1.0, qual)), x - i) - 0.5; }
+        float torto(float h, float qual){ return quebra(h * 11.0, qual) * 0.13 + quebra(h * 37.0, qual + 3.0) * 0.045 + quebra(h * 110.0, qual + 7.0) * 0.014; }
+        float fio(float longe, float grosso){ return smoothstep(grosso, grosso * 0.2, longe) + 0.16 * exp(-longe * 70.0); }
         void main(){
           vec3 n = normalize(d);
           float h = max(n.y, 0.0);
@@ -432,8 +440,23 @@ export function criarCeu(tema: Tema) {
           cor += disco * smoothstep(0.99965, 0.99985, perto);
           vec2 p = n.xz / (n.y + 0.12) * vec2(1.1, 2.4);
           float nuvem = r(p) * 0.5 + r(p * 2.3 + 4.0) * 0.3 + r(p * 5.1) * 0.2;
-          nuvem = smoothstep(0.5, 0.85, nuvem) * smoothstep(0.02, 0.16, n.y);
+          nuvem = smoothstep(0.5 - 0.35 * fechado, 0.85 - 0.1 * fechado, nuvem) * smoothstep(0.02, 0.16, n.y);
           cor = mix(cor, corDaNuvem + pow(perto, 8.0) * brilho * vec3(0.7, 0.95, 2.0), nuvem * 0.6);
+          if (raio.w > 0.001) {
+            float lado = atan(n.x, n.z) - raio.x; lado = atan(sin(lado), cos(lado));
+            // As nuvens acendem em volta do raio
+            cor += vec3(0.42, 0.5, 0.8) * raio.w * exp(-lado * lado * 2.2) * (0.12 + nuvem) * smoothstep(-0.05, 0.3, h);
+            float tronco = torto(h, raio.y);
+            float risco = fio(abs(lado - tronco), 0.0042) * step(h, 0.6);
+            // Dois galhos que nascem do tronco e somem no caminho
+            for (int i = 0; i < 2; i++) {
+              float q = float(i); float nasce = 0.42 - q * 0.13 + 0.06 * s(vec2(raio.y, q));
+              float desce = nasce - h;
+              float galho = torto(nasce, raio.y) + (q * 2.0 - 1.0) * desce * 0.9 + torto(h * 1.4, raio.y + 20.0 + q) * smoothstep(0.0, 0.04, desce);
+              risco += fio(abs(lado - galho), 0.0024) * 0.55 * step(0.0, desce) * smoothstep(0.2, 0.04, desce);
+            }
+            cor += vec3(3.4, 3.8, 5.2) * risco * raio.z;
+          }
           gl_FragColor = vec4(cor, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

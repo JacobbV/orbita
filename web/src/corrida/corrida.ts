@@ -1,6 +1,7 @@
 // A corrida: grade de largada, adversários do computador, batidas e posições.
 import { FRIO, PRONTO, type Quatro } from './pneu'
-import { ASFALTO, GRAMA, INERCIA, JEITOS, MOLHADO, novoCarro, pneuAgora, simular, type Carro, type Comandos, type Jeito } from './fisica'
+import { ADERENCIA, aguaEm } from './clima'
+import { GRAMA, INERCIA, JEITOS, novoCarro, pneuAgora, simular, type Carro, type Comandos, type Jeito } from './fisica'
 import { BOXES, caminhoDosBoxes, foraDoAsfalto, LIMITE_DOS_BOXES, naFaixa, perto, TROCA, vagaDe } from './boxes'
 import { bateu, consertar, golpear, novoEstrago, type Estrago } from './estrago'
 import { encostarNaMureta, MURETA, type Pista } from './pista'
@@ -89,7 +90,7 @@ export const linhaIdeal = (pista: Pista, s: number) => limitar(-pista.curvatura(
 /** Velocidade (m/s) com que dá para passar em `s` e ainda frear para as próximas curvas. */
 export function velocidadeSegura(pista: Pista, s: number, habilidade: number) {
   let limite = 66
-  const chao = pista.molhada ? MOLHADO / ASFALTO : 1
+  const chao = ADERENCIA[pista.chuva] / ADERENCIA[0]
   for (let d = 0; d < 170; d += 10) {
     const naCurva = Math.sqrt((15 * chao * habilidade ** 2 * (1 + 0.8 * Math.abs(pista.inclinacao(s + d)))) / Math.max(Math.abs(pista.curvatura(s + d)), 0.0005))
     limite = Math.min(limite, Math.sqrt(naCurva ** 2 + 2 * 7.5 * chao * habilidade * d))
@@ -133,7 +134,7 @@ export function criarCorrida(
         ...novoCarro(p.x, p.z, p.direcao, longa ? { ...jeito, gasto: jeito.gasto * GASTO_LONGA } : jeito),
         // Na grade o pneu está frio; na classificação já deu a volta de aquecimento
         calor: pneuNovo(classificando ? PRONTO : FRIO),
-        chuva: pista.molhada,
+        chuva: pista.chuva,
       },
       comandos: { ...SOLTO },
       andou: -antes,
@@ -301,7 +302,9 @@ export function criarCorrida(
     if (passarNosBoxes(p, dt)) return
     const tomba = pista.inclinacao(p.s)
     // Na curva inclinada, o peso do carro aperta os pneus
-    const chao = foraDoAsfalto(pista, p.s, p.lado) ? GRAMA : (pista.molhada ? MOLHADO : ASFALTO) * (1 + 0.8 * Math.abs(tomba))
+    const fora = foraDoAsfalto(pista, p.s, p.lado)
+    p.carro.agua = fora ? 0 : aguaEm(pista.chuva, p.carro.x, p.carro.z)
+    const chao = fora ? GRAMA : ADERENCIA[pista.chuva] * (1 + 0.8 * Math.abs(tomba))
     simular(p.carro, p.comandos, p.abalo > 0 ? Math.min(chao, ABALADO) : chao, dt)
     p.abalo = Math.max(0, p.abalo - dt)
     // e puxa para o lado de baixo

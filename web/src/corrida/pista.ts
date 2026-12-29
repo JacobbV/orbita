@@ -1,6 +1,8 @@
 // Traçado da pista. Coordenadas no chão: x e z, em metros. `lado` é o
 // afastamento do eixo: positivo para a direita de quem corre.
 
+import type { Chuva } from './clima'
+
 export const LARGURA = 14
 /** Distância do eixo da pista até a mureta. */
 export const MURETA = 19
@@ -21,8 +23,8 @@ export interface Pista {
   localizar(p: Ponto): { s: number; lado: number }
   /** Quanto a pista tomba em `s`: metros que sobe a cada metro para a direita. Zero fora das curvas inclinadas. */
   inclinacao(s: number): number
-  /** Debaixo de chuva: o pneu segura menos. */
-  molhada: boolean
+  /** Quanto chove: molhada, o pneu segura menos. */
+  chuva: Chuva
 }
 
 /** Curva inclinada: onde começa e termina, em metros, e quanto tomba. */
@@ -54,7 +56,7 @@ function suavizar(pontos: readonly (readonly [number, number])[]) {
   return fino
 }
 
-export function criarPista(pontos: readonly (readonly [number, number])[], inclinadas: readonly Inclinada[] = [], molhada = false): Pista {
+export function criarPista(pontos: readonly (readonly [number, number])[], inclinadas: readonly Inclinada[] = [], chuva: Chuva = 0): Pista {
   const fino = suavizar(pontos)
   const acumulado = [0]
   for (let i = 1; i <= fino.length; i++) {
@@ -130,7 +132,7 @@ export function criarPista(pontos: readonly (readonly [number, number])[], incli
     }
     return 0
   }
-  return { volta, ponto, localizar, curvatura, inclinacao, molhada }
+  return { volta, ponto, localizar, curvatura, inclinacao, chuva }
 }
 
 /**

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { BOXES, foraDoAsfalto, LIMITE_DOS_BOXES, naFaixa, perto, vagaDe } from './boxes'
 import { bater, CASTIGO, criarCorrida, NIVEIS, VOLTAS, type Nivel } from './corrida'
 import { CIRCUITOS } from './circuitos'
-import { ASFALTO, JEITOS, MOLHADO, novoCarro, simular, type Comandos } from './fisica'
+import { ADERENCIA, type Chuva } from './clima'
+import { ASFALTO, JEITOS, novoCarro, simular, type Comandos } from './fisica'
 import { LARGURA, SERRA } from './pista'
 import { sorteio } from './relevo'
 
@@ -177,34 +178,34 @@ describe('cada carro com seu jeito', () => {
       for (let i = 0; i < 60 * 25; i++) simular(c, SOBE, ASFALTO, 1 / 60)
       return c.u
     }
-    const freada = (qual: keyof typeof JEITOS, chao = ASFALTO) => {
-      const c = novoCarro(0, 0, 0, JEITOS[qual])
+    const freada = (qual: keyof typeof JEITOS, chuva: Chuva = 0) => {
+      const c = { ...novoCarro(0, 0, 0, JEITOS[qual]), chuva }
       c.u = 45
       c.marcha = 5
-      for (let i = 0; i < 60 * 10 && c.u > 1; i++) simular(c, { ...PARADO, freio: 1 }, chao, 1 / 60)
+      for (let i = 0; i < 60 * 10 && c.u > 1; i++) simular(c, { ...PARADO, freio: 1 }, ADERENCIA[chuva], 1 / 60)
       return c.z
     }
     expect(reta('gt')).toBeGreaterThan(reta('esportivo') + 2)
     expect(reta('hatch')).toBeLessThan(reta('esportivo') - 2)
     expect(freada('hatch')).toBeLessThan(freada('esportivo') - 2)
     expect(freada('gt')).toBeGreaterThan(freada('esportivo') + 2)
-    // Na chuva todos freiam mais longe
-    expect(freada('esportivo', MOLHADO)).toBeGreaterThan(freada('esportivo') + 5)
+    // Quanto mais chove, mais longe freia
+    for (const chuva of [1, 2, 3] as const) expect(freada('esportivo', chuva)).toBeGreaterThan(freada('esportivo', (chuva - 1) as Chuva) + 2)
   })
 
   it('na chuva o carro abre mais a curva, mas não roda sozinho', () => {
-    const curva = (chao: number) => {
-      const c = novoCarro()
+    const curva = (chuva: Chuva) => {
+      const c = { ...novoCarro(), chuva }
       c.u = 30
       c.marcha = 4
       let atravessou = 0
       for (let i = 0; i < 120; i++) {
-        simular(c, { ...PARADO, volante: 1, acelerador: 0.9 }, chao, 1 / 60)
+        simular(c, { ...PARADO, volante: 1, acelerador: 0.8 }, ADERENCIA[chuva], 1 / 60)
         atravessou = Math.max(atravessou, Math.abs(Math.atan2(c.v, c.u)))
       }
       return { virou: Math.abs(c.direcao), atravessou }
     }
-    const [seco, molhado] = [curva(ASFALTO), curva(MOLHADO)]
+    const [seco, molhado] = [curva(0), curva(2)]
     expect(molhado.virou).toBeLessThan(seco.virou * 0.95)
     expect(molhado.atravessou).toBeLessThan(0.6)
   })

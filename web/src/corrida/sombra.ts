@@ -58,6 +58,7 @@ export function criarSol(toque: boolean) {
   }
   const direcao = new THREE.Vector3()
   let quadro = 0
+  let semSombra = false
   const levar = (l: THREE.DirectionalLight, x: number, y: number, z: number, adiante: number, sen: number, cos: number, salto: number) => {
     // Anda em saltos, para a borda da sombra não tremer
     l.target.position.set(Math.round((x + sen * adiante) / salto) * salto, y, Math.round((z + cos * adiante) / salto) * salto)
@@ -70,13 +71,16 @@ export function criarSol(toque: boolean) {
       for (const l of luzes) {
         l.color.set(cor)
         l.intensity = forca
+        l.castShadow = forca > 0 && !semSombra
       }
+      // Sem lua, a primeira luz fica apagada, à espera de um raio
+      if (luzes[1]) luzes[1].visible = luzes[1].castShadow
       quadro = 0
     },
     seguir(lugar: THREE.Vector3, rumo: number) {
       const [sen, cos] = [Math.sin(rumo), Math.cos(rumo)]
       const longe = luzes[1]
-      if (!longe) return levar(perto, lugar.x, lugar.y, lugar.z, 25, sen, cos, 6)
+      if (!longe?.visible) return levar(perto, lugar.x, lugar.y, lugar.z, 25, sen, cos, 6)
       levar(perto, lugar.x, lugar.y, lugar.z, 7, sen, cos, 2)
       // A sombra larga muda pouco: basta desenhar um quadro sim e outro não
       if (quadro++ % 2) return
@@ -84,7 +88,12 @@ export function criarSol(toque: boolean) {
       longe.shadow.needsUpdate = true
     },
     ligada: () => perto.castShadow,
+    /** Clarão de um raio, na noite sem lua. */
+    clarao(forca: number) {
+      perto.intensity = forca
+    },
     apagar() {
+      semSombra = true
       for (const l of luzes) l.castShadow = false
       if (luzes[1]) luzes[1].visible = false
     },

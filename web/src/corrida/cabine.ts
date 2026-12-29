@@ -162,7 +162,7 @@ export function criarCabine(completa: boolean) {
     g.fillRect(332, 178, 140 * (1 - c.desgaste), 10)
     // Os quatro pneus, cada um com a cor da sua temperatura
     c.calor.forEach((t, i) => {
-      g.fillStyle = COR_DO_PNEU[estadoDoPneu(t, c.chuva)]
+      g.fillStyle = COR_DO_PNEU[estadoDoPneu(t, c.chuva > 0)]
       g.fillRect(480 + (i % 2) * 14, 156 + (i > 1 ? 20 : 0), 10, 16)
     })
     mostrador.needsUpdate = true

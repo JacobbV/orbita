@@ -44,19 +44,22 @@ export interface Estilo {
   dados: string
 }
 
-/** Gotas de chuva: entortam só o verniz, como água em cima da pintura. De longe somem. */
+/**
+ * Gotas de chuva: entortam só o verniz, como água em cima da pintura. Cada gota calcula o próprio
+ * lado inclinado; quando ela fica pequena demais para a tela, some aos poucos em vez de piscar.
+ */
 const GOTAS = `
   float deLonge = length(vViewPosition);
-  if (gotas > 0.0 && deLonge < 13.0) {
+  if (gotas > 0.0 && deLonge < 14.0) {
     vec3 paraCima = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
-    float emCima = smoothstep(0.55, 0.8, paraCima.y);
-    vec2 noLado = vec2(abs(vLugar.x) > 0.7 ? vLugar.z : vLugar.x, vLugar.y);
-    float agua = max(gota(vLugar.xz * 34.0, 0.0), gota(vLugar.zx * 61.0 + 3.0, 0.0) * 0.6) * emCima + gota(noLado * vec2(40.0, 28.0), 1.2) * (1.0 - emCima);
-    agua *= 0.013 * smoothstep(13.0, 6.0, deLonge);
-    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
-    vec3 a = cross(py, clearcoatNormal), b = cross(clearcoatNormal, px);
-    float tamanho = dot(px, a);
-    clearcoatNormal = normalize(abs(tamanho) * clearcoatNormal - sign(tamanho) * (dFdx(agua) * a + dFdy(agua) * b));
+    float emCima = smoothstep(0.45, 0.8, paraCima.y);
+    bool naLateral = abs(vLugar.x) > 0.7;
+    vec2 noLado = vec2(naLateral ? vLugar.z : vLugar.x, vLugar.y);
+    vec2 deitada = gota(vLugar.xz * 24.0, 1.0) + gota(vLugar.xz * 47.0 + 3.0, 0.8);
+    vec2 emPe = gota(noLado * vec2(27.0, 22.0), 0.8) * 0.8 + fio(noLado);
+    vec3 torce = vec3(deitada.x, 0.0, deitada.y) * emCima;
+    torce += (naLateral ? vec3(0.0, emPe.y, emPe.x) : vec3(emPe.x, emPe.y, 0.0)) * (1.0 - emCima);
+    clearcoatNormal = normalize(clearcoatNormal + normalize(normalMatrix * (torce + vec3(0.0, 0.00001, 0.0))) * length(torce) * 0.62);
   }`
 
 export const ESTILOS = {
@@ -297,16 +300,29 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         uniform vec3 primeira, segunda, freio, re;
         uniform float oco;
         ${perto ? `uniform samplerCube emVolta; uniform float forcaEmVolta, temEmVolta, gotas;
-        // Altura da água em um pedaço da lataria: cada casa tem uma gota que nasce, cresce e escorre
-        float gota(vec2 p, float corre) {
-          float coluna = sorteDe(vec2(floor(p.x), 5.0));
-          p.y += gotas * corre * (0.4 + 1.6 * coluna * coluna);
+        uniform mat3 normalMatrix;
+        // Inclinação da gota em um pedaço da lataria: cada casa tem uma, que nasce, cresce e seca devagar
+        vec2 gota(vec2 p, float cheia) {
           vec2 c = floor(p); float r = sorteDe(c), r2 = sorteDe(c + 4.7);
-          float vida = fract(gotas * 0.12 + r);
-          vec2 d = fract(p) - 0.5 - (vec2(r2, sorteDe(c + 9.1)) - 0.5) * 0.35;
-          d.y *= 1.0 - 0.35 * step(0.01, corre);
-          float raio = mix(0.12, 0.32, r2) * smoothstep(0.0, 0.08, vida) * smoothstep(1.0, 0.85, vida) * step(0.35, r);
-          return sqrt(max(0.0, 1.0 - dot(d, d) / max(raio * raio, 0.0001))) * raio;
+          float vida = fract(gotas * 0.045 + r);
+          float raio = mix(0.16, 0.36, r2) * smoothstep(0.0, 0.25, vida) * smoothstep(1.0, 0.75, vida);
+          vec2 d = fract(p) - 0.5 - (vec2(r2, sorteDe(c + 9.1)) - 0.5) * 0.28;
+          float ponto = max(fwidth(p.x), fwidth(p.y));
+          float l = length(d);
+          float dentro = smoothstep(raio + ponto * 0.7, raio - ponto * 0.7, l) * step(0.3, r) * step(0.02, raio);
+          return d / max(raio, 0.05) * dentro * cheia * smoothstep(0.24, 0.07, ponto);
+        }
+        // Fio de água que escorre pela lateral, com a gota na ponta e o rastro atrás
+        vec2 fio(vec2 p) {
+          float x = p.x * 7.0; float c = floor(x); float r = sorteDe(vec2(c, 5.0));
+          float corre = p.y * 0.9 + gotas * (0.1 + 0.22 * r) + r * 9.0;
+          float casa = fract(corre);
+          float meio = (r - 0.5) * 0.5 + 0.1 * sin(p.y * 17.0 + r * 40.0) + 0.05 * sin(p.y * 43.0 + r * 9.0);
+          float d = fract(x) - 0.5 - meio;
+          float largo = mix(0.035, 0.09, smoothstep(0.12, 0.0, casa)) * smoothstep(0.0, 0.012, casa) * smoothstep(0.75, 0.2, casa);
+          float ponto = fwidth(x);
+          float dentro = smoothstep(largo + ponto * 0.7, largo - ponto * 0.7, abs(d)) * step(0.35, r) * step(0.004, largo);
+          return vec2(d / max(largo, 0.03), 0.0) * dentro * smoothstep(0.12, 0.04, ponto);
         }` : ''}
         ${FUNCOES}
         // Dentro da peça de luz vale de -1 a 1 nos dois sentidos; fora passa disso

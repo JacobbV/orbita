@@ -1,5 +1,6 @@
 // As pistas do jogo: traçado, nome e o clima de cada uma.
 import type { Filme } from './cinema'
+import { CLIMAS, type Chuva } from './clima'
 import { arredondar, criarPista, SERRA, type Pista } from './pista'
 
 export interface Tema {
@@ -18,12 +19,14 @@ export interface Tema {
   plantas: { quais: 'mata' | 'caatinga' | 'coqueiros'; arvores: number; capim: number }
   /** Pista à noite, com postes, prédios e faróis. */
   noite: boolean
-  /** Pista molhada: só em pista plana, por causa do reflexo. */
-  chuva: boolean
+  /** Quanto chove. Só em pista plana, por causa do reflexo. */
+  chuva: Chuva
   filme: Filme
 }
 
 export interface Circuito {
+  /** Nome em que os recordes ficam guardados, quando não é o da pista. */
+  recorde?: string
   id: 'serra' | 'sertao' | 'cidade' | 'litoral' | 'neblina'
   nome: string
   /** Terra do mundo do jogo onde a pista fica. */
@@ -53,7 +56,7 @@ const TARDE: Tema = {
   chao: { fundo: '#6f8242', matiz: 62, seco: 0xe0c08a, verde: 0xb5b47c, longe: 0x6f7550 },
   plantas: { quais: 'mata', arvores: 2600, capim: 7000 },
   noite: false,
-  chuva: false,
+  chuva: 0,
   filme: { clarao: [0.22, 0.6, 1.1], sombras: [0.47, 0.5, 0.56], luzes: [0.57, 0.52, 0.45], contraste: 0.25, saturacao: 1 },
 }
 
@@ -77,31 +80,32 @@ const DIA: Tema = {
   chao: { fundo: '#a08264', matiz: 28, seco: 0xecd0ac, verde: 0xc9b48e, longe: 0xa89070 },
   plantas: { quais: 'caatinga', arvores: 1500, capim: 3600 },
   noite: false,
-  chuva: false,
+  chuva: 0,
   filme: { clarao: [0.12, 0.5, 1.4], sombras: [0.52, 0.5, 0.5], luzes: [0.56, 0.52, 0.45], contraste: 0.3, saturacao: 0.95 },
 }
 
 const NOITE: Tema = {
   relevo: { ondas: 0, morros: 30 },
+  // Nuvem carregada: não há lua. Quem ilumina são os postes, os prédios e os faróis
   sol: [0.45, 0.6, 0.5],
   corDoSol: 0x9db4e8,
-  forcaDoSol: 0.7,
-  luz: { ceu: 0x7f8fc4, chao: 0x5a5048, forca: 1.7 },
+  forcaDoSol: 0,
+  luz: { ceu: 0x7f8fc4, chao: 0x5a5048, forca: 1.75 },
   reflexo: 1.6,
   neblina: { cor: 0x141a2e, perto: 60, longe: 760 },
   ceu: {
     horizonte: [0.13, 0.12, 0.2],
     meio: [0.03, 0.04, 0.1],
     alto: [0.006, 0.01, 0.035],
-    brilho: [0.1, 0.12, 0.2],
-    disco: [3, 3.1, 3.4],
+    brilho: [0, 0, 0],
+    disco: [0, 0, 0],
     nuvem: [0.1, 0.1, 0.15],
     estrelas: 0,
   },
   chao: { fundo: '#5c6b45', matiz: 70, seco: 0x8f8c80, verde: 0x808a70, longe: 0x5a6058 },
   plantas: { quais: 'mata', arvores: 420, capim: 2200 },
   noite: true,
-  chuva: true,
+  chuva: 2,
   filme: { clarao: [0.26, 0.6, 1], sombras: [0.45, 0.51, 0.57], luzes: [0.55, 0.52, 0.48], contraste: 0.45, saturacao: 1.12 },
 }
 
@@ -125,7 +129,7 @@ const PRAIA: Tema = {
   chao: { fundo: '#a59a62', matiz: 52, seco: 0xf0deb4, verde: 0xb4c283, longe: 0x8fa365 },
   plantas: { quais: 'coqueiros', arvores: 1500, capim: 3800 },
   noite: false,
-  chuva: false,
+  chuva: 0,
   filme: { clarao: [0.16, 0.6, 1.3], sombras: [0.47, 0.51, 0.55], luzes: [0.55, 0.52, 0.46], contraste: 0.3, saturacao: 1.05 },
 }
 
@@ -149,9 +153,52 @@ const MANHA: Tema = {
   chao: { fundo: '#56703c', matiz: 82, seco: 0xb2b890, verde: 0x93a878, longe: 0x64784f },
   plantas: { quais: 'mata', arvores: 3600, capim: 6500 },
   noite: false,
-  chuva: false,
+  chuva: 0,
   filme: { clarao: [0.22, 0.8, 1.25], sombras: [0.47, 0.51, 0.54], luzes: [0.54, 0.51, 0.47], contraste: 0.3, saturacao: 0.88 },
 }
+
+/** Noite limpa: a lua baixa ilumina de verdade e aparece no céu. */
+const LUAR: Tema = {
+  ...NOITE,
+  sol: [0.55, 0.36, 0.75],
+  corDoSol: 0xb9c9f2,
+  forcaDoSol: 0.75,
+  luz: { ...NOITE.luz, forca: 1.35 },
+  neblina: { cor: 0x12162a, perto: 160, longe: 1250 },
+  ceu: { ...NOITE.ceu, brilho: [0.1, 0.12, 0.2], disco: [3, 3.1, 3.4], nuvem: [0.05, 0.055, 0.09], estrelas: 1 },
+  chuva: 0,
+}
+const NOITES: readonly Tema[] = [
+  LUAR,
+  { ...NOITE, chuva: 1, neblina: { ...NOITE.neblina, perto: 90, longe: 980 } },
+  NOITE,
+  { ...NOITE, chuva: 3, neblina: { cor: 0x1b2136, perto: 25, longe: 470 }, ceu: { ...NOITE.ceu, nuvem: [0.055, 0.06, 0.1] } },
+]
+
+const cidade = (chuva: Chuva): Circuito => ({
+  id: 'cidade',
+  nome: 'Circuito da Cidade',
+  terra: 'Neonar',
+  sobre: ['Noite de lua, asfalto seco', 'Noite de garoa, asfalto úmido', 'Noite de chuva, asfalto escorrega', 'Temporal: cuidado com as poças'][chuva]!,
+  // A chuva média é a da pista original: o recorde dela continua valendo
+  ...(chuva === 2 ? {} : { recorde: `cidade-${CLIMAS[chuva].id}` }),
+  pista: criarPista(
+    arredondar([
+      [0, -210, 55], [0, 320, 50], [225, 320, 48], [235, 150, 48], [430, 140, 48], [430, 400, 60],
+      [650, 400, 60], [700, -40, 60], [450, -50, 48], [440, -220, 50],
+    ]),
+    [],
+    chuva,
+  ),
+  tema: NOITES[chuva]!,
+})
+const CIDADE = cidade(2)
+const prontas: Partial<Record<Chuva, Circuito>> = { 2: CIDADE }
+
+/** Pistas em que dá para escolher o clima. */
+export const temClima = (c: Circuito) => c.id === 'cidade'
+/** A mesma pista em outro clima. */
+export const comClima = (c: Circuito, chuva: Chuva) => (temClima(c) ? (prontas[chuva] ??= cidade(chuva)) : c)
 
 export const CIRCUITOS: readonly Circuito[] = [
   { id: 'serra', nome: 'Autódromo da Serra', terra: 'Cedralta', sobre: 'Fim de tarde, curvas em S', pista: SERRA, tema: TARDE },
@@ -169,21 +216,7 @@ export const CIRCUITOS: readonly Circuito[] = [
     ),
     tema: DIA,
   },
-  {
-    id: 'cidade',
-    nome: 'Circuito da Cidade',
-    terra: 'Neonar',
-    sobre: 'Noite de chuva, asfalto escorrega',
-    pista: criarPista(
-      arredondar([
-        [0, -210, 55], [0, 320, 50], [225, 320, 48], [235, 150, 48], [430, 140, 48], [430, 400, 60],
-        [650, 400, 60], [700, -40, 60], [450, -50, 48], [440, -220, 50],
-      ]),
-      [],
-      true,
-    ),
-    tema: NOITE,
-  },
+  CIDADE,
   {
     id: 'litoral',
     nome: 'Circuito do Litoral',

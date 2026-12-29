@@ -123,3 +123,14 @@
 - **Temperatura** (`pneu.ts`): cada pneu tem a sua, em °C. Curva esquenta o lado de fora, freada esquenta a frente, escorregar esquenta muito; vento e chuva esfriam. Faixa boa de 72 a 108 °C (pneu de chuva: 42 a 78). Frio perde até 7% da aderência e fervendo até 10%; o volante alivia junto, para o carro abrir a curva em vez de rodar. Larga a 45 °C e chega à faixa boa na primeira volta. Vale também para os adversários. Os números são palpite.
 - **Suspensão** (`sentir.ts`): uma mola por roda. A carroceria é o plano apoiado nas quatro, cada roda sobe e desce com o chão embaixo dela e a de trás sente o calombo depois da frente. Só desenho; o peso que passa para o lado de fora entra na conta do pneu.
 - **Painel:** quatro pneus coloridos (azul frio, verde bom, amarelo quente, vermelho demais) e a média em graus, também no painel de dentro. O replay guarda a temperatura.
+- **Sem placa de vídeo** (`semPlaca` em `nitidez.ts`): o menu avisa e a página já abre na versão leve. **Capa:** fica na tela até clicar em Iniciar; `capa.jpg` é a prévia do link e `capa-grande.jpg`, a tela.
+
+## Clima da Cidade e luz da noite (combo 15)
+- **Clima** (`clima.ts`): seco com lua, chuva fraca, média (a original) e muito forte. Muda aderência, freio, poças, neblina, respingo, som e recordes, que são separados. No campeonato é sempre a média.
+- **Poças:** o desenho e a física usam a mesma tabela, então a poça que se vê é a que faz o carro boiar.
+- **Aquaplanagem** (`boia`): precisa de poça e de velocidade, acima de 180, 144 e 112 km/h conforme a chuva. O volante e o freio quase somem; tirar o pé devolve. **Freio travando** (`trava`): segurar o freio fundo trava a roda da frente; dar toques evita. **Pé fundo na curva** solta a traseira, cada vez mais.
+- **Luz com dono:** na chuva não existe mais luz de lua. Os três postes mais perto do carro (`postes.ts`) iluminam e fazem sombra de verdade. No seco a lua aparece no céu e a luz vem dela.
+- **Faróis e lanternas:** o brilho tem a forma da lâmpada e só se espalha de longe. A lanterna ilumina o asfalto atrás do carro.
+- **Raios** (`tempestade.ts`): na chuva muito forte, um a cada 7 a 18 s, com até dois lampejos e o trovão depois. Quem pede menos movimento no aparelho vê um clarão fraco.
+- **Gotas:** maiores e mais calmas; longe da câmera somem em vez de piscar. Não há gota no para-brisa visto de dentro.
+- Números de boiar, travar e soltar a traseira são palpite: ajustar depois de o Jacó correr.

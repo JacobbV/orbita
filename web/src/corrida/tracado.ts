@@ -1,6 +1,6 @@
 // Traçado de corrida: o caminho mais aberto que cabe na pista. Entra por fora, encosta por dentro no
 // meio da curva e sai por fora, sempre virando aos poucos. Diz também a velocidade certa em cada ponto.
-import { ASFALTO, MOLHADO } from './fisica'
+import { ADERENCIA } from './clima'
 import { LARGURA, type Pista } from './pista'
 
 /** Até onde a linha chega do eixo: sobra a metade do carro e um palmo. */
@@ -50,7 +50,7 @@ export function tracar(pista: Pista, habilidade = 0.88): Tracado {
   const lado = abrir(pista)
   const n = lado.length
   const passo = pista.volta / n
-  const chao = pista.molhada ? MOLHADO / ASFALTO : 1
+  const chao = ADERENCIA[pista.chuva] / ADERENCIA[0]
   const p = Array.from(lado, (l, i) => pista.ponto(i * passo, l))
   const segura = Float64Array.from(p, (b, i) => {
     // Curva medida em 24 metros, para um ponto torto não virar uma freada

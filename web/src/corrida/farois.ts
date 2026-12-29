@@ -60,11 +60,10 @@ export function criarFarois({ luzes }: Estilo, forma: THREE.BufferGeometry) {
     const material = new THREE.SpriteMaterial({ ...comum, map: uvDoHalo })
     const pares = [-1, 1].map((l) => {
       const halo = new THREE.Sprite(material)
-      halo.scale.setScalar(frente ? 1.7 : 1.4)
       grupo.add(halo)
       return { halo, onde: new THREE.Vector3(l * luz[0], luz[1], z) }
     })
-    return { frente, material, pares }
+    return { frente, material, pares, peca: [luz[2], luz[3]] as const }
   })
 
   // A mancha dos faróis no asfalto
@@ -76,6 +75,24 @@ export function criarFarois({ luzes }: Estilo, forma: THREE.BufferGeometry) {
   chao.color.setRGB(0.24, 0.22, 0.18)
   const noChao = new THREE.Mesh(mancha, chao)
   grupo.add(noChao)
+
+  // O vermelho das lanternas que cai no asfalto, logo atrás do carro
+  const vermelho = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -6,
+    uniforms: { cor: { value: new THREE.Color() } },
+    vertexShader: 'varying vec2 p; void main(){ p = vec2(uv.x * 2.0 - 1.0, uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // Nasce embaixo do para-choque, larga como o carro, e some para trás
+    fragmentShader: `uniform vec3 cor; varying vec2 p;
+      void main(){ float d = p.y; gl_FragColor = vec4(cor * exp(-p.x * p.x * 5.0) * smoothstep(0.0, 0.22, d) * pow(max(1.0 - d, 0.0), 2.0) * smoothstep(1.0, 0.7, abs(p.x)), 1.0); }`,
+  })
+  const atras = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5).rotateX(-Math.PI / 2).translate(0, 0.09, 0), vermelho)
+  atras.geometry.rotateY(Math.PI).translate(0, 0, halos[1]!.pares[0]!.onde.z - 1.6)
+  grupo.add(atras)
 
   // Feixe de luz no ar, um em cada farol
   const cone = new THREE.ConeGeometry(1.5, 11, 18, 1, true).translate(0, -5.5, 0).rotateX(-Math.PI / 2 + 0.03)
@@ -97,13 +114,19 @@ export function criarFarois({ luzes }: Estilo, forma: THREE.BufferGeometry) {
     atualizar(camera: THREE.Camera, freando: boolean) {
       grupo.updateWorldMatrix(true, false)
       grupo.worldToLocal(olho.copy(camera.position))
-      for (const { frente, material, pares } of halos) {
+      vermelho.uniforms['cor']!.value.setRGB(freando ? 0.42 : 0.06, freando ? 0.022 : 0.003, freando ? 0.014 : 0.002)
+      for (const { frente, material, pares, peca } of halos) {
         rumo.copy(olho).sub(pares[0]!.onde).normalize()
-        const k = Math.max(0, frente ? rumo.z : -rumo.z) ** 1.5
+        // De perto o brilho fica do tamanho e da forma da lâmpada; de longe a luz se espalha no olho
+        const d = olho.distanceTo(pares[0]!.onde)
+        const abre = Math.min(frente ? 2.2 : 1.2, d * (frente ? 0.024 : 0.013))
+        const longe = THREE.MathUtils.smoothstep(d, 5, 45)
+        const k = Math.max(0, frente ? rumo.z : -rumo.z) ** 1.5 * (0.3 + 0.7 * longe)
         if (frente) material.color.setRGB(1.5 * k, 1.6 * k, 1.8 * k)
         else material.color.setRGB((freando ? 2.6 : 0.7) * k, (freando ? 0.22 : 0.05) * k, (freando ? 0.16 : 0.04) * k)
         for (const { halo, onde } of pares) {
           halo.visible = k > 0.01
+          halo.scale.set(peca[0] * 2.7 + abre, peca[1] * 7 + abre, 1)
           // Um pouco na direção da câmera, para a lataria não cortar o brilho
           halo.position.copy(onde).addScaledVector(rumo.copy(olho).sub(onde).normalize(), 0.45)
         }
