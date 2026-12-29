@@ -1,7 +1,7 @@
 // Página de teste da corrida: controles, painel e laço do jogo.
 import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabela } from './campeonato'
 import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
-import { CAMERAS, criarCena } from './cena'
+import { CAMERAS, criarCena, DENTRO } from './cena'
 import { comecosDeCurva } from './cenario'
 import { CIRCUITOS } from './circuitos'
 import { criarCorrida, LARGADA, NIVEIS, NOMES, velocidadeSegura, VOLTAS, type Nivel } from './corrida'
@@ -91,6 +91,8 @@ function iniciar() {
   function usarCamera(qual: number) {
     escolha.camera = qual
     cena.usarCamera(qual)
+    // De dentro, o painel do carro já mostra velocidade, marcha e pneus
+    document.body.classList.toggle('dentro', qual === DENTRO)
     el('camera').textContent = `Câmera: ${CAMERAS[qual]} (C)`
     for (const id of ['nomeDaCamera', 'cameraNaPausa']) el(id).textContent = CAMERAS[qual]!
   }
@@ -417,6 +419,7 @@ function iniciar() {
       estilo: estilos[escolha.estilo]!,
       trocando: c.troca > 0,
       vacuo: c.vacuo,
+      dentro: escolha.camera === DENTRO,
       outros: [...outros.values()],
     })
     if (tela !== 'corrida') return

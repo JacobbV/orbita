@@ -38,7 +38,7 @@ const desenho = () =>
 let mapa: THREE.Texture | null = null
 
 /** Acha na carroceria a profundidade em que a peça de luz está. */
-function profundidade(forma: THREE.BufferGeometry, [x, y]: readonly number[], frente: boolean) {
+export function profundidade(forma: THREE.BufferGeometry, [x, y]: readonly number[], frente: boolean) {
   const p = forma.getAttribute('position')
   let z = 0
   for (let i = 0; i < p.count; i++)

@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import dadosEsportivo from './carros/esportivo.bin?url&inline'
 import dadosGt from './carros/gt.bin?url&inline'
 import dadosHatch from './carros/hatch.bin?url&inline'
-import { criarFarois } from './farois'
+import { criarFarois, profundidade } from './farois'
+import { criarFogo } from './fogo'
 import { criarAdesivos, FUNCOES, type Alturas } from './identidade'
 import { textura } from './texturas'
 
@@ -26,6 +27,8 @@ export interface Estilo {
   alturas: Alturas
   /** Faróis e lanternas, em metros: distância do meio, altura, metade da largura, metade da altura e quanto sobe para fora. */
   luzes: { farol: Luz; freio: Luz }
+  /** Saídas do escapamento: distância do meio e altura. */
+  escape: [number, number]
   dados: string
 }
 
@@ -34,16 +37,19 @@ export const ESTILOS = {
     nome: 'Perseu', tipo: 'Esportivo', cor: 0x0a4fd0, dados: dadosEsportivo,
     alturas: { frente: 0.64, tras: 0.89, placa: 0.58, placaFrente: 0.45, nome: 0.73 },
     luzes: { farol: [0.655, 0.6, 0.18, 0.032, 0.22], freio: [0.6, 0.79, 0.19, 0.02, 0] },
+    escape: [0.55, 0.31],
   },
   gt: {
     nome: 'Andrômeda', tipo: 'GT', cor: 0x9c0f16, dados: dadosGt,
     alturas: { frente: 0.8, tras: 0.85, placa: 0.62, placaFrente: 0.4, nome: 0.64 },
     luzes: { farol: [0.73, 0.678, 0.2, 0.03, 0.1], freio: [0.7, 0.885, 0.16, 0.022, 0] },
+    escape: [0.55, 0.32],
   },
   hatch: {
     nome: 'Meteoro', tipo: 'Hatch', cor: 0xf0c808, dados: dadosHatch,
     alturas: { frente: 0.68, tras: 0.96, placa: 0.79, placaFrente: 0.48, nome: 0.68 },
     luzes: { farol: [0.65, 0.69, 0.13, 0.034, 0.1], freio: [0.62, 0.87, 0.2, 0.045, 0] },
+    escape: [0.52, 0.3],
   },
 } satisfies Record<string, Estilo>
 export type NomeDoEstilo = keyof typeof ESTILOS
@@ -114,7 +120,8 @@ function modelo(estilo: NomeDoEstilo) {
     }
     return prontas
   }
-  const novo = { raio: indice.raio, rodas: indice.rodas, corpo: niveis(indice.corpo, true), roda: niveis(indice.roda, false) }
+  const novo: Modelo = { raio: indice.raio, rodas: indice.rodas, corpo: niveis(indice.corpo, true), roda: niveis(indice.roda, false) }
+  novo.corpo[0]!.forma.computeBoundingBox()
   prontos.set(estilo, novo)
   return novo
 }
@@ -126,10 +133,15 @@ const RELEVO = THREE.ShaderChunk.normal_fragment_maps.replace(
 )
 const comum = (n: Nivel) => ({ map: n.cor, roughnessMap: n.mat, metalnessMap: n.mat, normalMap: n.rel, roughness: 1, metalness: 1 })
 
+/** Altura em que começam as janelas de cada carro. */
+const alturaDoVidro: Record<NomeDoEstilo, number> = { esportivo: 0.9, gt: 1, hatch: 1 }
+
 const peca = ([x, y, l, a, sobe]: Luz) => `naPeca(vec2(${x.toFixed(3)}, ${y.toFixed(3)}), vec2(${l.toFixed(3)}, ${a.toFixed(3)}), ${sobe.toFixed(3)})`
 
-function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenho }: Pintura, freio: THREE.Color, re: THREE.Color) {
-  const m = new THREE.MeshStandardMaterial({ ...comum(nivel), shadowSide: THREE.DoubleSide })
+function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenho }: Pintura, freio: THREE.Color, re: THREE.Color, perto: boolean, oco: THREE.IUniform<number>) {
+  // De perto, uma camada de verniz lisa por cima da cor, como na pintura de verdade
+  const base = { ...comum(nivel), shadowSide: THREE.DoubleSide }
+  const m = perto ? new THREE.MeshPhysicalMaterial({ ...base, clearcoat: 1, clearcoatRoughness: 0.06 }) : new THREE.MeshStandardMaterial(base)
   const conta = [
     '0.0',
     'step(0.07, abs(vLugar.x)) * step(abs(vLugar.x), 0.27) * step(0.3, vLugar.y)',
@@ -138,7 +150,7 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
   ][desenho]!
   const { luzes }: Estilo = ESTILOS[estilo]
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re } })
+    Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re }, oco })
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLugar = position;')
@@ -147,10 +159,13 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
       .replace('#include <common>', `#include <common>
         varying vec3 vLugar;
         uniform vec3 primeira, segunda, freio, re;
+        uniform float oco;
         ${FUNCOES}
         // Dentro da peça de luz vale de -1 a 1 nos dois sentidos; fora passa disso
         vec2 naPeca(vec2 c, vec2 m, float sobe) { float x = abs(vLugar.x) - c.x; return vec2(x, vLugar.y - c.y - x * sobe) / m; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        // Visto de dentro, some o miolo do carro: sobram capô, portas e espelhos
+        if (oco > 0.5 && vLugar.z < 1.22 && abs(vLugar.x) < 0.87) discard;
         float pintado = texture2D(roughnessMap, vRoughnessMapUv).r;
         vec3 original = diffuseColor.rgb;
         float fresta = texture2D(normalMap, vNormalMapUv).b;
@@ -163,24 +178,37 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         float claro = lente * max(dentro(ret(f, vec2(0.0, -0.62), vec2(0.9, 0.16), 0.02)), dentro(ret(vec2(abs(f.x - 0.2), f.y), vec2(0.35, 0.25), vec2(0.13, 0.3), 0.1)));
         float branco = atras * dentro(ret(t, vec2(-0.72, 0.0), vec2(0.18, 0.5), 0.05));
         float vermelho = atras * (1.0 - branco);
+        // Vidro: o que é escuro, sem pintura e fica na altura das janelas
+        float vidro = (1.0 - pintado) * (1.0 - max(lente, atras)) * smoothstep(${(alturaDoVidro[estilo] - 0.03).toFixed(2)}, ${(alturaDoVidro[estilo] + 0.03).toFixed(2)}, vLugar.y) * step(abs(vLugar.z), 1.75)
+          * smoothstep(0.2, 0.06, max(original.r, max(original.g, original.b)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.145, 0.165), vidro);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), lente);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.004, 0.004), atras);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.2, pintado), 0.12, max(lente, atras));')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.3, pintado);')
-      .replace('#include <normal_fragment_maps>', RELEVO)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.2, pintado), 0.12, max(lente, atras));\nroughnessFactor = mix(roughnessFactor, 0.05, vidro);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, 0.3, pintado), 0.85, vidro);')
+      .replace('#include <normal_fragment_maps>', `vec3 lisa = normal;\n${RELEVO}\nnormal = normalize(mix(normal, lisa, vidro));`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= max(pintado, vidro);\n#endif')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += claro * vec3(1.5, 1.7, 2.0) + freio * vermelho * vec3(2.2, 0.4, 0.35) + re * branco;')
   }
-  m.customProgramCacheKey = () => `carro ${estilo} ${desenho}`
+  m.customProgramCacheKey = () => `carro ${estilo} ${desenho} ${perto}`
   return m
 }
 
-const dasRodas = new Map<Nivel, THREE.Material>()
-function materialDaRoda(n: Nivel) {
-  let m = dasRodas.get(n)
-  if (!m) dasRodas.set(n, (m = new THREE.MeshStandardMaterial(comum(n))))
+/** `calor`: brilho do disco de freio, que fica no fundo da roda, atrás dos raios. */
+function materialDaRoda(n: Nivel, raio: number, calor: THREE.IUniform<number>) {
+  const m = new THREE.MeshStandardMaterial(comum(n))
   m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', RELEVO)
+    Object.assign(s.uniforms, { calor, raio: { value: raio } })
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLugar;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLugar = position;')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLugar;\nuniform float calor, raio;')
+      .replace('#include <normal_fragment_maps>', RELEVO)
+      .replace('#include <emissivemap_fragment>', `
+        float r = length(vLugar.yz) / raio;
+        float disco = smoothstep(0.05, 0.035, vLugar.x) * step(-0.09, vLugar.x) * smoothstep(0.24, 0.3, r) * smoothstep(0.66, 0.6, r);
+        totalEmissiveRadiance += disco * calor * calor * vec3(3.2, 0.42 + 0.5 * calor, 0.06);`)
   }
+  m.customProgramCacheKey = () => 'roda'
   return m
 }
 
@@ -188,17 +216,18 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
   const feito = modelo(estilo)
   const lanterna = new THREE.Color(0x4a0a0a)
   const luzDeRe = new THREE.Color(0x8a9099)
+  const oco = { value: 0 }
   const carro = new THREE.Group()
   const carroceria = new THREE.Group()
   const trocas: { malha: THREE.Mesh; niveis: { forma: THREE.BufferGeometry; material: THREE.Material }[] }[] = []
-  function peca(dono: THREE.Object3D, niveis: Nivel[], material: (n: Nivel) => THREE.Material) {
-    const prontas = niveis.map((n) => ({ forma: n.forma, material: material(n) }))
+  function peca(dono: THREE.Object3D, niveis: Nivel[], material: (n: Nivel, perto: boolean) => THREE.Material) {
+    const prontas = niveis.map((n, i) => ({ forma: n.forma, material: material(n, i === 0) }))
     const malha = new THREE.Mesh(prontas[1]!.forma, prontas[1]!.material)
     malha.castShadow = true
     dono.add(malha)
     trocas.push({ malha, niveis: prontas })
   }
-  peca(carroceria, feito.corpo, (n) => materialDoCorpo(estilo, n, pintura, lanterna, luzDeRe))
+  peca(carroceria, feito.corpo, (n, perto) => materialDoCorpo(estilo, n, pintura, lanterna, luzDeRe, perto, oco))
   carroceria.add(criarAdesivos(ESTILOS[estilo].nome, feito.corpo[0]!.forma, ESTILOS[estilo].alturas))
   carro.add(carroceria)
 
@@ -206,12 +235,20 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
   const farois = criarFarois(ESTILOS[estilo], feito.corpo[0]!.forma)
   carro.add(farois.grupo)
 
+  const { escape } = ESTILOS[estilo]
+  const fundo = profundidade(feito.corpo[0]!.forma, escape, false)
+  const fogo = criarFogo([-1, 1].map((l) => new THREE.Vector3(l * escape[0], escape[1], fundo - 0.12)))
+  carroceria.add(fogo.grupo)
+
+  /** Calor dos discos: na frente e atrás. */
+  const calor = [{ value: 0 }, { value: 0 }]
+  const dasRodas = calor.map((c) => feito.roda.map((n) => materialDaRoda(n, feito.raio, c)))
   const rodas: { eixo: THREE.Group; roda: THREE.Group; frente: boolean }[] = []
   for (const [x, y, z] of feito.rodas) {
     const eixo = new THREE.Group()
     const roda = new THREE.Group()
     const lado = new THREE.Group()
-    peca(lado, feito.roda, materialDaRoda)
+    peca(lado, feito.roda, (_, perto) => dasRodas[z > 0 ? 0 : 1]![perto ? 0 : 1]!)
     // A roda é feita para o lado esquerdo: a direita é a mesma, virada
     if (x < 0) lado.rotation.y = Math.PI
     roda.add(lado)
@@ -243,6 +280,10 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     carroceria,
     rodas,
     raio: feito.raio,
+    teto: feito.corpo[0]!.forma.boundingBox!.max.y,
+    calor,
+    oco,
+    fogo,
     lanterna,
     luzDeRe,
     farois,

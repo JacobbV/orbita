@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { novoCarro, simular, type Comandos } from './fisica'
 import { LARGURA } from './pista'
-import { arrasto, criarSuspensao, criarTremor, pisoEm } from './sentir'
+import { criarDiscos, arrasto, criarSuspensao, criarTremor, pisoEm } from './sentir'
+import { criarEstouro } from './fogo'
 
 const nada: Comandos = { volante: 0, acelerador: 0, freio: 0, freioDeMao: false }
 /** Anda com o carro e com a suspensão pelo tempo pedido. */
@@ -64,5 +65,30 @@ describe('sentir o carro', () => {
     expect(maior('terra')).toBeGreaterThan(maior('zebra'))
     expect(maior('asfalto', 20)).toBeLessThan(0.02)
     expect([pisoEm(0), pisoEm(-LARGURA / 2), pisoEm(LARGURA)]).toEqual(['asfalto', 'zebra', 'terra'])
+  })
+})
+
+describe('discos e escapamento', () => {
+  const andando = (u: number) => ({ ...novoCarro(), u, marcha: 5 })
+  it('a freada forte esquenta mais a frente, e depois o disco esfria', () => {
+    const d = criarDiscos()
+    for (let i = 0; i < 60; i++) d.avancar(andando(50), { volante: 0, acelerador: 0, freio: 1, freioDeMao: false }, 1 / 60)
+    expect(d.frente).toBeGreaterThan(0.6)
+    expect(d.tras).toBeLessThan(d.frente)
+    for (let i = 0; i < 600; i++) d.avancar(andando(40), { volante: 0, acelerador: 1, freio: 0, freioDeMao: false }, 1 / 60)
+    expect(d.frente).toBeLessThan(0.1)
+  })
+  it('o fogo sai ao tirar o pé em giro alto, e não em giro baixo', () => {
+    const contar = (rpm: number) => {
+      const e = criarEstouro()
+      let n = 0
+      for (let i = 0; i < 60; i++) {
+        e.avancar(rpm, false, i < 5, 1 / 60)
+        if (e.forca > 0) n++
+      }
+      return n
+    }
+    expect(contar(6500)).toBeGreaterThan(3)
+    expect(contar(3000)).toBe(0)
   })
 })

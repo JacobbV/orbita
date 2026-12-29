@@ -31,6 +31,8 @@ export interface Ouvido {
   naGrama: boolean
   chovendo: boolean
   raspando: boolean
+  /** Câmera de dentro: a lataria abafa o som. */
+  dentro: boolean
   /** Força do vácuo (0 a 1). */
   vacuo: number
   /** O adversário mais perto de cada modelo. */
@@ -52,7 +54,10 @@ export function criarSom(ctx: BaseAudioContext) {
   const teto = ctx.createDynamicsCompressor()
   teto.threshold.value = -14
   teto.ratio.value = 8
-  geral.connect(teto).connect(ctx.destination)
+  const lataria = ctx.createBiquadFilter()
+  lataria.type = 'lowpass'
+  lataria.frequency.value = 20_000
+  geral.connect(lataria).connect(teto).connect(ctx.destination)
   const chiado = ruido(ctx)
 
   function camada(tipo: BiquadFilterType, frequencia: number, q: number) {
@@ -240,6 +245,7 @@ export function criarSom(ctx: BaseAudioContext) {
       }
       for (const [chave, p] of prontos) if (chave.startsWith('outro') && !perto.has(chave)) p.tocar(900, 0, 0, 0)
 
+      lataria.frequency.setTargetAtTime(k.dentro ? 2600 : 20_000, t, 0.08)
       const giro = limitar((k.rpm - 900) / 6600, 0, 1)
       // Turbina: enche com o pé embaixo e solta o ar quando ele sai
       pressao += (k.forca * giro - pressao) * 0.05

@@ -23,6 +23,7 @@ button{font:inherit;color:inherit;background:#0b0e1fcc;border:1px solid #2a3160;
 #velocidade{font-size:34px;font-weight:700}
 #marcha{color:#fbbf24;font-weight:700}
 #pneus{display:flex;align-items:center;gap:6px;font-size:12px;color:#b4bad8}#pneus i{flex:1;height:6px;border-radius:3px;background:#2a3160;overflow:hidden}#pneus u{display:block;height:100%;background:#4ade80}
+.dentro #painel{display:none}
 #aviso.vacuo{color:#22d3ee}
 button:disabled{opacity:.35;cursor:default}
 [data-parte=grade] :is(#pontos,#suasVoltas,#melhorar),[data-parte=campeonato] :is(.placar,#recorde,#suasVoltas,#melhorar){display:none!important}
@@ -115,7 +116,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 <div id="dicaGiro">Arraste para girar o carro</div>
 <div id="contagem"></div>
 <div class="c" id="painel"><span id="velocidade">0</span> km/h<div id="marcha">1ª</div><div id="pneus"><small>Pneus</small><i><u></u></i></div></div>
-<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> ou <b>1 a 6</b> câmera · <b>M</b> som · <b>R</b> recomeça · <b>P</b> pausa</div>
+<div class="c" id="teclas"><b>↑ ou W</b> acelera · <b>↓ ou S</b> freia e dá ré · <b>← → ou A D</b> vira · <b>Espaço</b> freio de mão · <b>C</b> ou <b>1 a 7</b> câmera · <b>M</b> som · <b>R</b> recomeça · <b>P</b> pausa</div>
 <svg id="volante" viewBox="0 0 150 150" aria-label="Volante"><circle cx="75" cy="75" r="64" fill="#0b0e1f73" stroke="#e5e7f5" stroke-width="13"/><path d="M14 72H136M75 78V136" stroke="#e5e7f5" stroke-width="12"/><circle cx="75" cy="76" r="20" fill="#22d3ee"/><path d="M69 11H81" stroke="#22d3ee" stroke-width="13"/></svg>
 <div class="pedal" id="frear">Freio</div>
 <div class="pedal" id="acelerar">Acelerar</div>

@@ -2,7 +2,7 @@
 
 - **Nas palavras do Jacó:** "um outro jogo como aquele, só que realista". Também no computador, com teclado.
 - **Pergunta do protótipo:** dirigir é gostoso no computador e no celular (iPhone 11)?
-- **Controles:** setas ou WASD, Espaço (freio de mão), C ou 1 a 6 (câmera), M (som), P (pausa), R; no celular, volante e pedais.
+- **Controles:** setas ou WASD, Espaço (freio de mão), C ou 1 a 7 (câmera), M (som), P (pausa), R; no celular, volante e pedais.
 - **Manter:** a direção aprovada em 28/12; a sensação de física realista; a derrapagem no freio de mão.
 - **Evitar:** adversário batendo sem parar ("sem muita loucura"); derrapar com um toque no volante; ficar preso na grama; carro pesado demais nas curvas; velocidade sem limite.
 - **Foco:** o computador recebe todas as melhorias; o celular fica com uma versão leve (decisão de 29/12). Melhorias por combos de categoria.
@@ -52,10 +52,18 @@
 - Medidas de placas, emblemas, faróis e lanternas de cada um em `carro3d.ts`; marca e placas em `identidade.ts`.
 - No menu e na chegada, arrastar com o mouse ou o dedo gira o carro; a roda do mouse aproxima.
 
+## Carro de perto (combo 5)
+- Câmera de dentro (tecla 7), em `cabine.ts`: volante com as mãos, conta-giros, marcha, velocidade, pneu e luzes de troca. O capô e os espelhos de fora são do próprio carro. O painel é igual nos três.
+- Retrovisor de verdade na imagem completa, desenhado um quadro sim e outro não. Na imagem leve ele não mostra a pista.
+- De dentro, o som fica abafado.
+- Verniz na pintura (só no carro perto da câmera) e vidros que refletem o céu, em `carro3d.ts`.
+- Disco de freio vermelho depois de freada forte (`criarDiscos` em `sentir.ts`). Faísca na mureta e entre carros, e fogo no escapamento ao trocar de marcha ou tirar o pé, em `fogo.ts`.
+- Nada disso muda a direção.
+
 ## Etapas
 1. Teste de fluidez (feito; 180 quadros por segundo no computador).
 2. Direção (aprovada; não mexer sem pedir).
-3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente e Roda.
+3. Primeira pista completa: Autódromo da Serra, 2,9 km (feita). Câmeras: Atrás, Longe, Capô, De lado, De frente, Roda e Dentro.
 4. Adversários e carros 3D (aprovada).
 5. Telas (aprovada).
-6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.
+6. Identidade dos carros (feita), pistas e sons (em teste). Combo 1: câmeras, luzes, som por carro, batida e cavalo de pau (em teste). Combo 2: cidade molhada e duas pistas novas (em teste). Combo 3: suspensão, câmera que treme, fumaça, poeira, respingo e marca de pneu, em `sentir.ts` e `rastros.ts` (em teste; só desenho, a direção não mudou). Combo 4: corrida de verdade (em teste). Combo 5: carro de perto (em teste). As próximas ideias ficam na lista de ideias do projeto. Carros novos em 3D: três de seis. Depois: ranking e publicação.

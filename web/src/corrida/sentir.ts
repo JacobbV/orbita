@@ -103,3 +103,20 @@ export function criarTremor() {
     },
   }
 }
+
+/** Calor dos discos de freio (0 a 1), na frente e atrás: vermelho depois de uma freada forte. */
+export function criarDiscos() {
+  return {
+    frente: 0,
+    tras: 0,
+    avancar(c: Carro, k: Comandos, dt: number) {
+      const rapido = Math.abs(c.u)
+      const freando = c.marcha > 0 ? k.freio : 0
+      // Esquenta com a velocidade que o freio segura e esfria com o vento
+      const esfria = Math.exp(-dt * (0.42 + rapido * 0.006))
+      const ganho = freando * Math.min(1, rapido / 45) ** 1.5 * dt
+      this.frente = Math.min(1, (this.frente + ganho * 1.5) * esfria)
+      this.tras = Math.min(1, (this.tras + ganho * 0.8) * esfria)
+    },
+  }
+}
