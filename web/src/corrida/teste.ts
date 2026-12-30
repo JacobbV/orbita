@@ -15,7 +15,8 @@ import { guardarFoto } from './guardarFoto'
 import { MURETA } from './pista'
 import { AJUDAS, curvaEm, dica, guardar, guardarVolta, lerRecordes, pontuar, type Ajuda } from './resultado'
 import { criarGravacao } from './replay'
-import { criarMenu } from './menu'
+import { comprarCarro, faltaParaCarro, faltaParaServico, guardarCarreira, lerCarreira, melhorar, OFICINA, pintar, PRECO_DA_PINTURA, precoDoServico, premio, premioDoCampeonato, preparar, receber, VENDA, type Carreira, type Falta, type Servico } from './carreira'
+import { corridasAntigas, criarMenu } from './menu'
 import { comCorrida, guardarPerfil, lerPerfil, nivelDe } from './perfil'
 import { criarSonsDoMenu, type ToqueDoMenu } from './sonsDoMenu'
 import { criarSom, type Outro, type Som } from './som'
@@ -72,13 +73,17 @@ function mostrarJeito(j: Jeito) {
   for (const [nome, v] of Object.entries(medidas)) el(nome).style.width = `${Math.round(limitar(v, 0.08, 1) * 100)}%`
 }
 
+const creditos = (n: number) => `${n.toLocaleString('pt-BR')} cr`
+
 function iniciar() {
   let toque = window.matchMedia('(pointer: coarse)').matches
   document.body.classList.toggle('toque', toque)
   const escolha = { modo: 0, pista: 0, clima: 2, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0, cambio: lerCambio() }
-  const estilos = Object.keys(ESTILOS) as NomeDoEstilo[]
+  const estilos = Object.keys(VENDA) as NomeDoEstilo[]
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
+  /** Volta de teste com um carro que ainda não é seu: anda igual, mas não paga prêmio. */
+  let emTeste = false
   let tela: 'menu' | 'corrida' | 'pausa' | 'fim' | 'replay' | 'foto' = 'menu'
   /** O que aconteceu na corrida do jogador, para a tela de chegada. */
   let diario = novoDiario()
@@ -149,7 +154,7 @@ function iniciar() {
 
   function recomecar() {
     diario = novoDiario()
-    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: (escolha.modo === 1 || escolha.modo === CAMPEONATO) && !grade && tela !== 'menu', longa: escolha.modo === LONGA, jeitos: [...DELES.map((d) => JEITOS[d.estilo]), JEITOS[estilos[escolha.estilo]!]] })
+    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: (escolha.modo === 1 || escolha.modo === CAMPEONATO) && !grade && tela !== 'menu', longa: escolha.modo === LONGA, jeitos: [...DELES.map((d) => JEITOS[d.estilo]), meuJeito()] })
     gravacao = criarGravacao(corrida.participantes.length)
     volante = 0
     voltas.recomecar()
@@ -167,6 +172,59 @@ function iniciar() {
     for (const id of ['nomeDaCamera', 'cameraNaPausa']) el(id).textContent = CAMERAS[qual]!
   }
 
+  const meuJeito = () => preparar(JEITOS[estilos[escolha.estilo]!], lerCarreira().carros[estilos[escolha.estilo]!])
+  const meuNivel = () => nivelDe(lerPerfil().pontos).nivel
+  const carreira = () => lerCarreira(lerPerfil().pontos)
+
+  /** Volta ao carro e à pintura que são do jogador, quando ele sai da garagem sem comprar. */
+  function usarOMeu() {
+    const c = carreira()
+    const [estilo, cor] = [estilos.indexOf(c.atual), c.carros[c.atual]!.pintura]
+    if (escolha.estilo === estilo && escolha.cor === cor) return
+    Object.assign(escolha, { estilo, cor })
+    mostrarEscolha()
+  }
+  function mostrarSaldo() {
+    for (const e of document.querySelectorAll('.saldo')) e.textContent = creditos(carreira().creditos)
+  }
+  const oQueFalta = (f: NonNullable<Falta>) => ('nivel' in f ? `Libera no nível ${f.nivel}` : `Faltam ${creditos(f.creditos)}`)
+  /** Preço no botão; quando não dá, o botão diz o que falta e fica apagado. */
+  function vender(botao: HTMLElement, texto: string, falta: Falta) {
+    botao.textContent = falta ? oQueFalta(falta) : texto
+    botao.setAttribute('aria-disabled', String(falta !== null))
+  }
+  function mostrarGaragem() {
+    const estilo = estilos[escolha.estilo]!
+    const c = carreira()
+    const meu = c.carros[estilo]
+    mostrarSaldo()
+    el('dono').textContent = meu ? 'Seu carro' : creditos(VENDA[estilo].preco)
+    el('oficina').hidden = !meu
+    el('loja').hidden = !!meu
+    el('pintar').hidden = !meu || meu.pinturas.includes(escolha.cor)
+    if (!meu) return vender(el('comprarCarro'), `Comprar por ${creditos(VENDA[estilo].preco)}`, faltaParaCarro(c, estilo, meuNivel()))
+    vender(el('pintar'), `Pintar por ${creditos(PRECO_DA_PINTURA)}`, c.creditos < PRECO_DA_PINTURA ? { creditos: PRECO_DA_PINTURA - c.creditos } : null)
+    for (const qual of Object.keys(OFICINA) as Servico[]) {
+      const linha = el(`servico-${qual}`)
+      const preco = precoDoServico(meu, qual)
+      linha.querySelectorAll('i').forEach((i, n) => i.classList.toggle('feito', n < meu[qual]))
+      vender(linha.querySelector('button')!, preco ? creditos(preco) : 'No máximo', preco ? faltaParaServico(c, estilo, qual, meuNivel()) : null)
+      linha.querySelector('button')!.disabled = preco === null
+    }
+  }
+  /** Compra só se mudou alguma coisa; senão, o botão balança. */
+  function comprar(botao: HTMLElement, depois: Carreira) {
+    if (depois === carreira()) {
+      botao.classList.remove('nega')
+      void botao.offsetWidth
+      botao.classList.add('nega')
+      return
+    }
+    guardarCarreira(depois)
+    if (!mudo && contexto?.state === 'running') tocarNoMenu?.('comprar')
+    mostrarEscolha()
+  }
+
   function mostrarEscolha() {
     const estilo = estilos[escolha.estilo]!
     const pintura: Pintura = CORES[escolha.cor - 1] ?? { cor: ESTILOS[estilo].cor, cor2: 0, desenho: 0 }
@@ -174,7 +232,8 @@ function iniciar() {
     el('estilo').textContent = ESTILOS[estilo].nome
     el('qualCarro').textContent = `${escolha.estilo + 1} de ${estilos.length}`
     el('tipo').textContent = `${ESTILOS[estilo].marca} · ${ESTILOS[estilo].tipo} · classe ${ESTILOS[estilo].classe}`
-    mostrarJeito(JEITOS[estilo])
+    mostrarJeito(meuJeito())
+    mostrarGaragem()
     el('sobreJeito').textContent = ESTILOS[estilo].jeito
     el('cor').style.background = `linear-gradient(135deg, ${hexa(pintura.cor)} 60%, ${hexa(pintura.desenho ? pintura.cor2 : pintura.cor)} 60%)`
     el('nivel').textContent = NIVEIS[niveis[escolha.nivel]!].nome
@@ -401,6 +460,7 @@ function iniciar() {
     el('nomeDoTempo').textContent = 'Sua volta'
     el('seuTempo').textContent = tempo(volta)
     el('recorde').textContent = guardarVolta(circuito.recorde ?? circuito.id, volta) ? 'Volta mais rápida até hoje!' : ''
+    el('premio').textContent = ''
     mostrarClassificacao()
     mostrarFim('grade', `Larga em ${grade.indexOf('Você') + 1}º`, 'Ir para a corrida')
   }
@@ -411,8 +471,12 @@ function iniciar() {
     const eu = linhas.findIndex((l) => l.nome === 'Você') + 1
     preencher(linhas.map((l) => ({ nome: l.nome, valor: `${l.pontos} pontos` })))
     const proxima = CIRCUITOS[c.etapas.length]
+    el('premio').textContent = ''
     if (proxima) mostrarFim('campeonato', `Etapa ${c.etapas.length} de ${CIRCUITOS.length}`, `Próxima: ${proxima.nome}`)
     else {
+      const ganhou = premioDoCampeonato(eu, c.nivel)
+      guardarCarreira(receber(carreira(), ganhou))
+      el('premio').textContent = `+${creditos(ganhou)} pelo campeonato`
       if (eu === 1) guardarPerfil({ ...lerPerfil(), titulos: lerPerfil().titulos + 1 })
       mostrarFim('campeonato', eu === 1 ? 'Você é campeão!' : `${eu}º no campeonato`, 'Fechar o campeonato')
     }
@@ -431,6 +495,9 @@ function iniciar() {
     const nivel = niveis[escolha.nivel]!
     const pontos = pontuar(lugar, nivel, diario.limpas, ajudas[escolha.ajuda]!)
     const recorde = guardar(idDoRecorde(), { pontos, tempo: total, lugar, nivel }, melhor)
+    const ganhou = emTeste ? 0 : premio(lugar, nivel, diario.limpas, corrida.longa)
+    guardarCarreira(receber(carreira(), ganhou))
+    el('premio').textContent = emTeste ? 'Volta de teste: compre o carro para ganhar prêmios.' : `+${creditos(ganhou)}`
     const antes = lerPerfil()
     const depois = guardarPerfil(comCorrida(antes, lugar, pontos))
     const subiu = nivelDe(depois.pontos).nivel
@@ -493,8 +560,35 @@ function iniciar() {
       escolha[qual] = (escolha[qual] + passo + total) % total
       if (qual === 'camera') usarCamera(escolha.camera)
       else if (qual === 'cambio') mostrarCambio()
-      else mostrarEscolha()
+      else {
+        const c = carreira()
+        const estilo = estilos[escolha.estilo]!
+        if (qual === 'estilo') {
+          escolha.cor = c.carros[estilo]?.pintura ?? 0
+          if (c.carros[estilo]) guardarCarreira({ ...c, atual: estilo })
+        }
+        // Pintura que já é dele fica valendo na hora; as outras só aparecem no carro
+        if (qual === 'cor' && c.carros[estilo]?.pinturas.includes(escolha.cor)) guardarCarreira(pintar(c, estilo, escolha.cor))
+        mostrarEscolha()
+      }
     })
+  }
+  el('comprarCarro').addEventListener('click', () => comprar(el('comprarCarro'), comprarCarro(carreira(), estilos[escolha.estilo]!, meuNivel())))
+  el('pintar').addEventListener('click', () => comprar(el('pintar'), pintar(carreira(), estilos[escolha.estilo]!, escolha.cor)))
+  el('experimentar').addEventListener('click', () => {
+    emTeste = true
+    escolha.modo = 0
+    mostrarModo()
+    menu.abrir('pista', 'entrar')
+  })
+  for (const qual of Object.keys(OFICINA) as Servico[]) {
+    const linha = document.createElement('div')
+    linha.id = `servico-${qual}`
+    linha.className = 'servico'
+    linha.innerHTML = `<b>${OFICINA[qual].nome}</b><span><i></i><i></i><i></i></span><button></button><small>${OFICINA[qual].texto}</small>`
+    linha.querySelector('button')!.setAttribute('aria-label', `Melhorar: ${OFICINA[qual].nome}`)
+    linha.querySelector('button')!.addEventListener('click', (e) => comprar(e.currentTarget as HTMLElement, melhorar(carreira(), estilos[escolha.estilo]!, qual, meuNivel())))
+    el('servicos').append(linha)
   }
   el('denovo').addEventListener('click', seguir)
   el('recomecar').addEventListener('click', correr)
@@ -532,11 +626,14 @@ function iniciar() {
   el('sairDaFoto').addEventListener('click', sairDaFoto)
   el('fecharRevelada').addEventListener('click', () => (el('revelada').hidden = true))
   for (const id of ['pausar', 'continuar']) el(id).addEventListener('click', pausar)
-  mostrarEscolha()
+  let tocarNoMenu: ((qual: ToqueDoMenu) => void) | null = null
+  // Antes do menu: ele também lê o perfil, que precisa das corridas antigas
+  lerPerfil(corridasAntigas)
+  escolha.estilo = -1
+  usarOMeu()
   escolherPista()
   mostrarModo()
   usarCamera(0)
-  let tocarNoMenu: ((qual: ToqueDoMenu) => void) | null = null
   const menu = criarMenu({
     escolha,
     campeonato: CAMPEONATO,
@@ -547,7 +644,12 @@ function iniciar() {
     toque: (qual) => {
       if (!mudo && contexto?.state === 'running') tocarNoMenu?.(qual)
     },
-    enquadrar: cena.enquadrarMenu,
+    enquadrar: (qual) => {
+      if (qual === 'inicio') emTeste = false
+      if (qual !== 'garagem' && !emTeste) usarOMeu()
+      mostrarSaldo()
+      cena.enquadrarMenu(qual)
+    },
     tempo,
     noMenu: () => tela === 'menu',
   })

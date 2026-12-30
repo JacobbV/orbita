@@ -80,7 +80,7 @@ body:not([data-tela=corrida]) :is(#botoes,#painel,#teclas,#aviso,#volante,.pedal
 #seuTempo{font-size:28px;font-weight:700}
 #pontos{font-size:20px;font-weight:700;color:#fbbf24}
 #recorde{color:#4ade80;font-weight:700}
-#recorde:empty{display:none}
+#recorde:empty,#premio:empty{display:none}#premio{font-size:22px;font-weight:800;color:#22d3ee}
 .tela table{border-collapse:collapse;width:100%}
 .tela td{padding:3px 8px}
 .tela td:last-child{text-align:right}
@@ -183,10 +183,17 @@ kbd{font:600 12px system-ui;border:1px solid #ffffff80;border-radius:4px;padding
 #menu ~ #dicaGiro,body:not([data-menu=garagem]):not([data-menu=inicio]) #dicaGiro{display:none}
 [data-tela=menu]:is([data-menu=garagem],[data-menu=inicio]) #dicaGiro{display:block!important}
 @media (orientation:portrait),(max-height:560px){html body[data-tela][data-menu] #dicaGiro{display:none!important}}
-@media (orientation:portrait){.quadro em{font-size:36px;right:16px}#quadroPerfil small{display:none}}
+@media (orientation:portrait){.marca{white-space:nowrap;font-size:24px}.piloto{gap:8px}.piloto small{font-size:12px;white-space:nowrap}.quadro em{font-size:36px;right:16px}#quadroPerfil small{display:none}}
 @media (min-aspect-ratio:1/1){#nomeDela small{white-space:nowrap}}
 @media (max-height:560px) and (orientation:landscape){.quadros{width:min(76vw,700px);grid-template-columns:1.5fr 1fr 1fr 1fr;grid-template-rows:1fr 1fr;max-height:270px}.quadro.grande{grid-column:span 1;grid-row:span 2}.quadro.grande>span{font-size:28px;left:22px}.quadro:not(.grande) small{display:none}.quadro>span{left:20px;right:8px;bottom:10px;font-size:13.5px}.quadro em{font-size:36px}
 #menu .voltar,#parte-pista h2{top:calc(14px + env(safe-area-inset-top));z-index:3}.voltar{left:calc(max(3vw,18px) + 160px)}#parte-pista h2{left:calc(max(3vw,18px) + 240px);top:calc(24px + env(safe-area-inset-top))}#menu h2{margin-top:0}#orbita{--lado:min(27vh,17vw)}#nomeDela{top:calc(36% + 13.5vh + 2px)}#climas{top:calc(36% + 13.5vh + 70px)}#menu .ir{padding:8px 44px 10px}.nomeDoCarro b{font-size:30px}.cracha .numeroDele{width:66px;height:58px;font-size:34px}#menu .corpo{max-height:calc(100dvh - 118px)}}
+#menu .saldo{color:#ffd21f;font-weight:800}
+.nomeDoCarro{position:relative}#dono{position:absolute;right:0;top:4px;background:#1b2246;color:#ffd21f;font-weight:700;font-size:14px;padding:4px 12px;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#menu .compra{border:0;border-radius:0;background:#ffd21f;color:#191400;font-weight:800;min-height:44px}#menu .compra[aria-disabled=true],.servico button[aria-disabled=true]{background:#2a3054!important;color:#c6cee6!important}
+#loja{display:grid;grid-template-columns:1.5fr 1fr;gap:8px}#loja[hidden],#oficina[hidden]{display:none}#loja button{border-radius:0}
+#servicos{display:grid;gap:10px;margin-top:8px}.servico{display:grid;grid-template-columns:62px 1fr 168px;align-items:center;column-gap:10px}.servico small{grid-column:1/3;grid-row:2;font-size:12.5px!important}.servico button{grid-column:3;grid-row:1/3;border:0;border-radius:0;background:#ffd21f;color:#191400;font-weight:800;font-size:14px}.servico button:disabled{opacity:1;background:#134e3a;color:#a7f3d0}
+.servico span{display:flex;gap:4px}.servico i{flex:1;height:9px;background:#2a3054;transform:skewX(-14deg)}.servico i.feito{background:#22d3ee}
+.nega{animation:nega .3s}@keyframes nega{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #falha{position:fixed;inset:0;background:#0b0e1f;display:grid;place-content:center;text-align:center;padding:24px}
 #falha[hidden]{display:none}
 .pares{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.pares button{margin:0;width:100%}
@@ -200,7 +207,7 @@ kbd{font:600 12px system-ui;border:1px solid #ffffff80;border-radius:4px;padding
 <svg class="c" id="mapa" aria-label="Mapa da pista"><polygon fill="none" stroke="#e5e7f5" stroke-width="20" stroke-linejoin="round"/></svg>
 <div id="aviso"></div>
 <div id="menu">
-<header><div class="marca">Órbita <b>GP</b></div><button class="piloto" data-abre="perfil" aria-label="Abrir o perfil"><span><b class="nomeDele"></b><small class="nivelDele"></small><span class="barraDele"><i></i></span></span><span class="numeroDele"></span></button></header>
+<header><div class="marca">Órbita <b>GP</b></div><button class="piloto" data-abre="perfil" aria-label="Abrir o perfil"><span><b class="nomeDele"></b><small><span class="nivelDele"></span> · <strong class="saldo"></strong></small><span class="barraDele"><i></i></span></span><span class="numeroDele"></span></button></header>
 <section id="parte-inicio"><p id="semPlaca" hidden><b>O jogo vai ficar lento neste navegador.</b> Ele está desenhando sem a placa de vídeo. No Chrome ou no Edge, abra Configurações, Sistema, ligue “Usar aceleração gráfica quando disponível” e abra o navegador de novo.</p>
 <div class="quadros">
 <button class="quadro grande" data-modo="0"><img id="imagemRapida" alt=""><span>Corrida rápida<small id="textoRapida"></small></span></button>
@@ -218,10 +225,12 @@ kbd{font:600 12px system-ui;border:1px solid #ffffff80;border-radius:4px;padding
 <div id="nomeDela"><button id="pistaDoLadoAntes" aria-label="Pista anterior">‹</button><div><b id="nomeDaPista"></b><small id="sobrePista"></small><small id="melhorVolta"></small></div><button id="pistaDoLadoDepois" aria-label="Próxima pista">›</button></div>
 <div id="climas"></div><small id="sobreClima"></small>
 <div class="base"><svg id="miniatura" aria-hidden="true"><polygon fill="none" stroke="#22d3ee" stroke-width="30" stroke-linejoin="round"/></svg><div class="meio"><small id="sobreModo"></small><button id="zerar" hidden>Começar outro campeonato</button><div class="linha"><small>Adversários</small><button id="nivelAntes" aria-label="Adversários: anterior">‹</button><b id="nivel"></b><button id="nivelDepois" aria-label="Adversários: próximo">›</button></div></div><button class="ir" id="largar">Correr</button></div></section>
-<section id="parte-garagem"><button class="voltar">‹ Voltar</button><h2>Garagem</h2><div class="corpo"><div class="nomeDoCarro"><b id="estilo"></b><small id="tipo"></small></div>
+<section id="parte-garagem"><button class="voltar">‹ Voltar</button><h2>Garagem</h2><div class="corpo"><div class="nomeDoCarro"><b id="estilo"></b><small id="tipo"></small><span id="dono"></span></div>
 <div class="linha"><small>Carro</small><button id="estiloAntes" aria-label="Carro: anterior">‹</button><span id="qualCarro"></span><button id="estiloDepois" aria-label="Carro: próximo">›</button></div>
-<div class="linha"><small>Cor</small><button id="corAntes" aria-label="Cor: anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Cor: próximo">›</button></div>
-<div id="jeito"><span>Reta<i><b id="reta"></b></i></span><span>Arranque<i><b id="arranque"></b></i></span><span>Curva<i><b id="curva"></b></i></span><span>Freio<i><b id="freio"></b></i></span></div><small id="sobreJeito"></small></div></section>
+<div class="linha"><small>Cor</small><button id="corAntes" aria-label="Cor: anterior">‹</button><div id="cor"></div><button id="corDepois" aria-label="Cor: próximo">›</button></div><button id="pintar" class="compra" hidden></button>
+<div id="jeito"><span>Reta<i><b id="reta"></b></i></span><span>Arranque<i><b id="arranque"></b></i></span><span>Curva<i><b id="curva"></b></i></span><span>Freio<i><b id="freio"></b></i></span></div><small id="sobreJeito"></small>
+<div id="loja"><button id="comprarCarro" class="compra"></button><button id="experimentar">Experimentar</button></div>
+<div id="oficina"><h3>Oficina</h3><div id="servicos"></div></div></div></section>
 <section id="parte-opcoes"><button class="voltar">‹ Voltar</button><h2>Opções</h2><div class="corpo">
 <div class="linha"><small>Ajudas</small><button id="ajudaAntes" aria-label="Ajudas: anterior">‹</button><b id="ajuda"></b><button id="ajudaDepois" aria-label="Ajudas: próximo">›</button></div><small id="sobreAjuda"></small>
 <div class="linha"><small>Marcha</small><button id="cambioAntes" aria-label="Marcha: anterior">‹</button><b id="cambio"></b><button id="cambioDepois" aria-label="Marcha: próximo">›</button></div><small id="sobreCambio"></small>
@@ -236,7 +245,7 @@ kbd{font:600 12px system-ui;border:1px solid #ffffff80;border-radius:4px;padding
 <small>Fica guardado só neste aparelho. Use um apelido, não o nome completo.</small></div></section>
 </div>
 <div class="tela" id="pausa"><h1>Pausa</h1><button class="forte" id="continuar">Continuar</button><div class="linha"><small>Câmera (C)</small><button id="cameraAntesPausa" aria-label="Câmera: anterior">‹</button><b id="cameraNaPausa"></b><button id="cameraDepoisPausa" aria-label="Câmera: próxima">›</button></div><div class="pares"><button id="replayNaPausa">Replay</button><button id="fotoNaPausa">Modo foto</button></div><button id="recomecar">Recomeçar a corrida</button><div class="pares"><button id="somMenu">Som: sim</button><button id="motorReal">Motor: gravado</button><button id="imagem">Imagem: completa</button><button id="borrao">Borrão: sim</button></div><button id="telacheia">Tela cheia</button><small id="placa"></small><button id="sair">Voltar ao menu</button></div>
-<div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small id="nomeDoTempo">Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="recorde"></div>
+<div class="tela" id="fim"><h1 id="resultado"></h1><div class="placar"><div><small id="nomeDoTempo">Seu tempo</small><div id="seuTempo"></div></div><div id="pontos"></div></div><div id="premio"></div><div id="recorde"></div>
 <table><tbody id="classificacao"></tbody></table><div id="suasVoltas"></div><p id="melhorar"><b style="color:#22d3ee">Para melhorar:</b> <span id="dica"></span></p>
 <button class="forte" id="denovo">Correr de novo</button><button id="verReplay">Ver o replay</button><button id="trocar">Voltar ao menu</button></div>
 <div id="replay"><div class="trilho"><div id="lances"></div><input type="range" id="linhaDoTempo" min="0" step="0.05" aria-label="Momento da corrida"></div><div class="botoes"><button id="tocar">Pausar</button><button id="voltar5">− 5 s</button><button id="pular5">+ 5 s</button><button id="ritmo">Velocidade</button><button id="proximoLance">Próximo lance</button><button id="cameraDoReplay">Câmera</button><button id="carroDoReplay">Carro</button><button id="fotoNoReplay">Foto</button><button id="sairDoReplay">Sair</button><span id="momento"></span></div></div>

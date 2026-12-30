@@ -125,6 +125,13 @@
 - **Painel:** quatro pneus coloridos (azul frio, verde bom, amarelo quente, vermelho demais) e a média em graus, também no painel de dentro. O replay guarda a temperatura.
 - **Sem placa de vídeo** (`semPlaca` em `nitidez.ts`): o menu avisa e a página já abre na versão leve. **Capa:** fica na tela até clicar em Iniciar; `capa.jpg` é a prévia do link e `capa-grande.jpg`, a tela.
 
+## Carreira e garagem
+- **Créditos** (`carreira.ts`): cada corrida paga pelo lugar, pelo nível dos adversários e pelas voltas limpas. A corrida longa paga 2,6 vezes; o campeonato tem prêmio no fim. Quem já tinha pontos começa com 5 créditos por ponto.
+- **Carros:** o Meteoro é o primeiro. O Perseu custa 14.000 e pede nível 2; o Andrômeda custa 28.000 e pede nível 4. "Experimentar" deixa correr com um carro que ainda não é seu, sem prêmio.
+- **Oficina:** motor, freio e pneu, três estágios cada; o último pede nível 5. Mudam a física do carro de verdade. Sem oficina, a direção continua a mesma de antes.
+- **Pintura:** 1.200 cada uma, comprada uma vez por carro.
+- **Palpite:** todos os preços e prêmios.
+
 ## Menu em quadros e pistas em órbita
 - **Entrada** (`menu.ts`, `teste.html`): quadros para as quatro provas, garagem, perfil e opções, com o carro em 3D ao lado. As fotos em `menu/` são do próprio jogo.
 - **Pistas em órbita:** a escolhida fica no centro. A pista em 3D só é montada 0,28 s depois de parar de girar. No campeonato a etapa vem travada.

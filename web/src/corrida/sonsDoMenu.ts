@@ -1,5 +1,5 @@
 // Toques curtos do menu, criados na hora. Têm volume próprio: o som da corrida fica calado no menu.
-export type ToqueDoMenu = 'passar' | 'entrar' | 'voltar' | 'trocar' | 'iniciar' | 'largar'
+export type ToqueDoMenu = 'passar' | 'entrar' | 'voltar' | 'trocar' | 'iniciar' | 'largar' | 'comprar'
 
 export function criarSonsDoMenu(ctx: AudioContext) {
   const saida = ctx.createGain()
@@ -50,6 +50,12 @@ export function criarSonsDoMenu(ctx: AudioContext) {
       nota('triangle', 520, 540, 0.24, 0.09)
       nota('triangle', 780, 800, 0.24, 0.16, 0.055)
       vento(700, 3600, 0.16, 0.24)
+    },
+    // Chave de impacto da oficina e duas notas de confirmação
+    comprar: () => {
+      for (let i = 0; i < 6; i++) vento(1800, 3400, 0.22, 0.035, i * 0.045)
+      nota('triangle', 660, 660, 0.24, 0.16, 0.3)
+      nota('triangle', 990, 990, 0.24, 0.3, 0.4)
     },
     voltar: () => {
       nota('triangle', 640, 420, 0.2, 0.12)

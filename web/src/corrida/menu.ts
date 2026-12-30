@@ -26,11 +26,15 @@ interface Ligacoes {
   noMenu: () => boolean
 }
 
+/** Corridas guardadas antes de existir perfil. */
+export const corridasAntigas = () =>
+  CIRCUITOS.flatMap((c) => ['', '-longa', ...(temClima(c) ? CLIMAS.map((k) => `-${k.id}`) : [])].flatMap((fim) => lerRecordes(c.id + fim).corridas))
+
 export function criarMenu(l: Ligacoes) {
   let parte: Parte = 'inicio'
   let espera = 0
   const quantas = CIRCUITOS.length
-  const meuPerfil = () => lerPerfil(() => CIRCUITOS.flatMap((c) => ['', '-longa', ...(temClima(c) ? CLIMAS.map((k) => `-${k.id}`) : [])].flatMap((fim) => lerRecordes(c.id + fim).corridas)))
+  const meuPerfil = () => lerPerfil(corridasAntigas)
 
   // ---------- Pistas em órbita
   const planetas = CIRCUITOS.map((c, i) => {
@@ -198,7 +202,7 @@ export function criarMenu(l: Ligacoes) {
     if (matchMedia('(pointer: coarse)').matches) return
     if (nova === 'pista') focar(el('largar'))
     else if (nova === 'inicio') focar(document.querySelector<HTMLElement>(`[data-abre="${de}"]`) ?? document.querySelector<HTMLElement>(`[data-modo="${l.escolha.modo}"]`))
-    else focar(document.querySelector<HTMLElement>(`#parte-${nova} .corpo button:not([hidden])`))
+    else focar([...document.querySelectorAll<HTMLElement>(`#parte-${nova} .corpo button`)].find((b) => b.offsetParent))
   }
   for (const b of document.querySelectorAll<HTMLElement>('[data-modo]')) b.addEventListener('click', () => {
     l.escolha.modo = Number(b.dataset['modo'])

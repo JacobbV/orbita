@@ -16,6 +16,8 @@ export interface Jeito {
   /** Quanto segura na curva e quanto freia (1 é o Perseu). */
   curva: number
   freio: number
+  /** Freio da oficina: quanto a freada passa do limite normal do pneu. Sem oficina, 1. */
+  mordida?: number
   /** Quanto a traseira escapa fácil no freio de mão e na chuva. */
   escapa: number
   /** Quanto gasta de pneu. */
@@ -253,9 +255,10 @@ function passo(c: Carro, k: Comandos, aderencia: number, dt: number) {
   const pinca = -sentido * freio * c.jeito.freio * (massa / MASSA) * (molhado ? FREIO[c.chuva] : 1) * (1 - 0.2 * presa)
   let freioFrente = pinca * 9500
   let freioTras = pinca * 4500
-  freioFrente = limitar(freioFrente, -maxFrente, maxFrente)
+  const mordida = c.jeito.mordida ?? 1
+  freioFrente = limitar(freioFrente, -maxFrente * mordida, maxFrente * mordida)
   if (k.freioDeMao) freioTras = -sentido * maxTras * 0.85
-  freioTras = limitar(freioTras, -maxTras, maxTras)
+  freioTras = limitar(freioTras, -maxTras * mordida, maxTras * mordida)
 
   let delta = -limitar(k.volante, -1, 1) * anguloMaximo(c.u) * gasto * curva * (molhado ? aderencia / ASFALTO : 1) * (1 - 0.7 * c.boia) * (1 - 0.6 * presa)
   // Contraesterço: escorregando, as rodas podem apontar para onde o carro está indo
