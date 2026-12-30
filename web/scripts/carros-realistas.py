@@ -115,6 +115,8 @@ GRUDADAS = {
     'prototipo': [((0.9, 0.43, 1.35), 0.41, 0), ((0.9, 0.42, -1.58), 0.415, 0)],
     'suv': [((0.87, 0.43, 1.42), 0.44, 14.7), ((0.85, 0.43, -1.37), 0.435, 0)],
 }
+# Carros com a divisa entre tinta e preto serrilhada na imagem, e o alcance do alisado (metros)
+DIVISA_LISA = {'suv': 0.026, 'prototipo': 0.014}
 P, N, U, F, T = ler(nome)
 # O carro e feito com uma metade espelhada: metade do arquivo e o dobro do detalhe. Lado escolhido: o mais nitido
 if LADO.get(nome, 1) < 0:
@@ -145,7 +147,7 @@ for (x, y, z), raio_, vira in GRUDADAS.get(nome, []):
         eixo_ = np.array([np.cos(np.radians(vira)), 0, lado * np.sin(np.radians(vira))])
         q = P[F].mean(1) - [x * lado, y, z]
         ao_longo = q @ eixo_
-        corpo &= ~((np.sqrt(np.maximum((q**2).sum(1) - ao_longo**2, 0)) < raio_ + (0.05 if nome == 'suv' else 0.02)) & (np.abs(ao_longo) < 0.34))
+        corpo &= ~((np.sqrt(np.maximum((q**2).sum(1) - ao_longo**2, 0)) < raio_ + (0.05 if nome == 'suv' else 0.02)) & (np.abs(ao_longo) < (0.52 if nome == 'suv' else 0.34)))
         rodas.append((-1, np.array([x * lado, y, z]), np.array([0.3, raio_ * 2, raio_ * 2])))
 print(nome, 'rodas', [(r[1].round(2).tolist(), r[2].round(2).tolist()) for r in rodas])
 # pedacos soltos dentro do cilindro das rodas (disco, parafuso) saem junto
@@ -449,6 +451,23 @@ def alisar(s4, pintou):
     return arv, q, campo, n, cor, liso, m
 
 
+def alisar_divisa(mask, ps, ns, ok, alcance):
+    """Media pela distancia de verdade, pixel a pixel: a divisa perde o serrilhado e as ondas."""
+    M = np.zeros(ok.shape, 'f4')
+    p = np.full(ok.shape + (3,), 99, 'f4')
+    n = np.zeros(ok.shape + (3,), 'f4')
+    M[ok], p[ok], n[ok] = mask, ps, ns
+    soma, peso = np.zeros_like(M), np.full_like(M, 1e-6)
+    for dy in range(-12, 13, 2):
+        for dx in range(-12, 13, 2):
+            v = lambda a: np.roll(a, (dy, dx), (0, 1))
+            d = ((v(p) - p) ** 2).sum(-1)
+            g = np.exp(-d / (2 * alcance**2)) * ((v(n) * n).sum(-1) > 0.3)
+            soma += v(M) * g
+            peso += g
+    return ((soma / peso - 0.5) * 2 + 0.5).clip(0, 1)[ok]
+
+
 def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
     F0 = F[sel]
     us, inv = np.unique(w[F0], return_inverse=True)
@@ -466,6 +485,10 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
         n[p[:, 0] < 1e-5, 0] = 0
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
     s4 = amostrar(P, N, U, F0, T, dens)
+    # Dentro da caixa da roda grudada e tudo preto: sobra de tinta ali apareceria pelo vao
+    for (x, y, z), raio_, _ in GRUDADAS.get(nome, []):
+        fundo = (np.hypot(s4[0][:, 1] - y, s4[0][:, 2] - z) < raio_ + 0.12) & (np.abs(s4[0][:, 0]) < x - 0.06)
+        s4[2][fundo] = 10
     arv = cKDTree(s4[0])
     if ehcorpo and nome in TINTA:
         pintou = e_tinta(s4[2])
@@ -552,6 +575,8 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
             pl = np.exp(-((dl / 0.008) ** 2)) * (np.einsum('nkj,nj->nk', aq[il], ns) > 0.2) + 1e-6
             certo = media((campo >= 0).astype('f4'), il, pl)
             mask = (mask * 0.35 + 0.65 * media(cru, il, pl)) * (1 - certo) + media(np.maximum(campo, 0), il, pl)
+            if nome in DIVISA_LISA:
+                mask = alisar_divisa(mask, ps, ns, ok, DIVISA_LISA[nome])
             wide = media(ac_, il, pl)
             preto = (wide.max(1) < 70)[:, None] & (cor[:, :1] >= 0)
             cor = np.where(preto, cor * 0.4 + wide * 0.6, cor)

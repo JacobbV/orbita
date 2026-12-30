@@ -3,7 +3,7 @@
 Uso: python -I scripts/motores-gravados.py <pasta com os mp3> <pasta de saída> [carro]
 Precisa de numpy, scipy e ffmpeg. Gravações e licenças em CREDITS.md; nomes esperados: f360 (241083),
 mus8 (205509), mustang85 (119449), mini (669623), lotus (113205),
-maserati (585215), camaro (369522), golf (268623) e m6 (478597).
+dyno (177185), camaro (369522) e bmw (345329).
 
 O motor acelera na gravação. O programa segue a subida do giro, estica o som
 para o giro ficar parado e recorta um trecho em cada altura pedida.
@@ -45,11 +45,11 @@ CARROS = {
         'giros': [2150, 2700, 3400, 4300, 5200, 6000],
     },
     'prototipo': {
-        'parado': ('maserati', 40, 4, [(5.0, 57.3), (7.75, 57.3)], [0], 1.2),
-        # O zumbido fixo de 86 Hz da gravação fica de fora
+        'parado': ('dyno', 30, 4, [(0.3, 66), (6.5, 66)]),
         'cheio': [
-            ('maserati', 115, 4, [(8.3, 125), (8.6, 145), (9.0, 178), (9.45, 213)], [2050], 0.35),
-            ('maserati', 115, 4, [(10.05, 166), (10.4, 180), (11, 198), (11.7, 210), (12.1, 208)], [2550, 2850, 3130], 0.5),
+            ('dyno', 45, 4, [(27.4, 165), (29.5, 200), (33, 208), (35, 214), (37.5, 236), (40.2, 288), (41.4, 289)], [2600, 3100, 3600, 4300], 0.75),
+            # Fim da puxada: o giro sobe depressa
+            ('dyno', 60, 2.5, [(84, 128), (85.3, 143), (86.5, 200), (87.7, 250)], [5000, 5900], 0.32),
         ],
         'giros': [],
     },
@@ -59,9 +59,9 @@ CARROS = {
         'giros': [1450, 1700, 2000, 2300, 2500],
     },
     'seda': {
-        'parado': ('m6', 35, 5, [(1.6, 97), (3.2, 106), (4.8, 109)], [0], 1.0),
-        'cheio': ('golf', 40, 2, [(41.6, 47), (43, 75), (44, 98), (45, 120), (46.4, 143)]),
-        'giros': [1700, 2200, 2800, 3400, 3900, 4200],
+        'parado': ('bmw', 28, 3, [(23.0, 42.5), (25.1, 42.5)], [0], 1.2),
+        'cheio': ('bmw', 40, 2, [(0.3, 58), (2.6, 70), (4.5, 68), (6.4, 71), (9.2, 86), (10.5, 84), (12, 88), (14, 98), (15.6, 109)]),
+        'giros': [1750, 2050, 2350, 2650, 2950, 3230],
     },
 }
 DURA, EMENDA = 0.75, 0.16
@@ -149,7 +149,7 @@ def recortar(x, ts, rpm, alvo, dura=DURA):
     if dura < 0.5:
         return embaralhar(y, ciclo)
     m = int(emenda * TAXA)
-    ciclos = round(dura * TAXA / ciclo)
+    ciclos = min(round(dura * TAXA / ciclo), int((len(y) - m - 1) / ciclo - 0.06))
     # Procura o ponto em que as duas pontas mais se parecem
     base = round(ciclos * ciclo)
     folga = int(ciclo * 0.06)

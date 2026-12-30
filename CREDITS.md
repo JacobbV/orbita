@@ -59,10 +59,9 @@ Gravações do Freesound, recortadas em trechos de giro constante por `web/scrip
 | `gt.mp3` (ponto morto) | Ford Mustang Engine (1985).wav | lmbubec | https://freesound.org/people/lmbubec/sounds/119449/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `hatch.mp3` | Car Engine Contact Recording-Mini Cooper S 2019_Gear Shift.wav | TheLittleCrow | https://freesound.org/people/TheLittleCrow/sounds/669623/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `hatch.mp3` (ponto morto) | Lotus Elise start rev idle.aif | victormalloy | https://freesound.org/people/victormalloy/sounds/113205/ | CC0 1.0 | Motor da corrida realista (página de teste) |
-| `prototipo.mp3` | Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch | myeclecticself | https://freesound.org/people/myeclecticself/sounds/585215/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `prototipo.mp3` | DR0000_0011DynoRunUp1250HPChevV8engine.mp3 | Ears68 | https://freesound.org/people/Ears68/sounds/177185/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `suv.mp3` | 1974 Camaro Engine Start and Takeoff | alelizama | https://freesound.org/people/alelizama/sounds/369522/ | CC0 1.0 | Motor da corrida realista (página de teste) |
-| `seda.mp3` | VW Golf GTI Pull Away (Zoom H2n M&S).wav | EverydaySounds | https://freesound.org/people/EverydaySounds/sounds/268623/ | CC0 1.0 | Motor da corrida realista (página de teste) |
-| `seda.mp3` (ponto morto) | Car, BMW M6, Start, Idle, Accelerate | Kinoton | https://freesound.org/people/Kinoton/sounds/478597/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `seda.mp3` | RFX_Aceleration Inside the Car.wav | willybilly1984 | https://freesound.org/people/willybilly1984/sounds/345329/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 
 ## Imagens geradas com IA
 

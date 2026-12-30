@@ -26,9 +26,9 @@ export const GRAVADOS: Record<NomeDoEstilo, Gravacao> = {
   esportivo: { som: somEsportivo, trechos: trechosEsportivo, giro: [1080, 5600] },
   gt: { som: somGt, trechos: trechosGt, giro: [713, 6700] },
   hatch: { som: somHatch, trechos: trechosHatch, giro: [974, 6900] },
-  suv: { som: somSuv, trechos: trechosSuv, giro: [729, 3250] },
-  seda: { som: somSeda, trechos: trechosSeda, giro: [1209, 5600] },
-  prototipo: { som: somPrototipo, trechos: trechosPrototipo, giro: [841, 4200] },
+  suv: { som: somSuv, trechos: trechosSuv, giro: [729, 2950] },
+  seda: { som: somSeda, trechos: trechosSeda, giro: [758, 3900] },
+  prototipo: { som: somPrototipo, trechos: trechosPrototipo, giro: [968, 6900] },
 }
 
 export interface Trecho {

@@ -142,7 +142,9 @@ export function criarAdesivos(nome: string, fabrica: Marca, carroceria: THREE.Bu
     if (!a || !b || !c || !d || !meio) return
     const n = new THREE.Vector3().crossVectors(d.clone().sub(a), c.clone().sub(b)).normalize()
     if (n.z * lado < 0) n.negate()
-    const saliente = Math.max(...[a, b, c, d].map((p) => p.clone().sub(meio).dot(n)), 0)
+    // Traseira curva: o ponto que passa do plano pode estar no meio do caminho, não nos cantos
+    const entre = [-0.4, -0.25, 0.25, 0.4].flatMap((i) => [-0.4, 0, 0.4].map((j) => tocar(x + i * largura, y + j * altura, lado))).filter((p) => !!p)
+    const saliente = Math.max(...[a, b, c, d, ...entre].map((p) => p.clone().sub(meio).dot(n)), 0)
     const m = new THREE.Mesh(new THREE.PlaneGeometry(largura, altura), material)
     m.position.copy(meio).addScaledVector(n, saliente + (largura > 0.4 ? 0.02 : 0.008))
     m.lookAt(m.position.clone().add(n))

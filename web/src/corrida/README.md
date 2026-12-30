@@ -128,7 +128,7 @@
 ## Kepler, Titã e Aurora
 - O Kepler anda bem mais que os outros, então quem corre com ele enfrenta cinco Keplers (`DA_GALAXIA` em `teste.ts`). Nas outras corridas a grade tem um carro de cada modelo.
 - Kepler e Titã vieram do 3D com as rodas grudadas: `GRUDADAS`, em `scripts/carros-realistas.py`, diz onde cortar. A imagem do Aurora era cinza e foi pintada de azul antes do 3D, para separar tinta de vidro e borracha.
-- Motores gravados: Kepler, Maserati GranTurismo V8; Titã, Camaro 1974 V8; Aurora, Golf GTI (ponto morto de BMW M6). As gravações vão até giro mais baixo que o do jogo, e acima disso o som é acelerado. Falta ouvir.
+- Motores gravados: Kepler, um V8 biturbo de 1.250 cv medido em dinamômetro, até 5.900 giros; Titã, Camaro 1974 V8; Aurora, BMW gravado por dentro. No limite de giro o jogo acelera o som no máximo 20%. Falta ouvir.
 
 ## Conta, amigos e ranking
 - **Duas versões:** `npm run teste:corrida` gera a página de teste, sem internet. `npm run nuvem:corrida` gera a do endereço próprio, com o Firebase (projeto `orbita-gp`, plano grátis). A ação `orbita-gp.yml` testa e publica essa.
