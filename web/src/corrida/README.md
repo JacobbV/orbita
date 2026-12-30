@@ -125,6 +125,15 @@
 - **Painel:** quatro pneus coloridos (azul frio, verde bom, amarelo quente, vermelho demais) e a média em graus, também no painel de dentro. O replay guarda a temperatura.
 - **Sem placa de vídeo** (`semPlaca` em `nitidez.ts`): o menu avisa e a página já abre na versão leve. **Capa:** fica na tela até clicar em Iniciar; `capa.jpg` é a prévia do link e `capa-grande.jpg`, a tela.
 
+## Conta, amigos e ranking
+- **Duas versões:** `npm run teste:corrida` gera a página de teste, sem internet. `npm run nuvem:corrida` gera a do endereço próprio, com o Firebase (projeto `orbita-gp`, plano grátis). A ação `orbita-gp.yml` testa e publica essa.
+- **Conta** (`conta.ts`, `nuvem.ts`): entra com o Google. O jogo salvo sobe 3 s depois de cada mudança.
+- **Dois aparelhos** (`salvo.ts`): cada gravação sobe uma versão, então um aparelho atrasado não apaga o outro. Se os dois mudaram, fica o que tem mais pontos.
+- **Amigos:** código de 6 letras e números. Só vira amizade quando o outro aceita. O ranking compara só amigos.
+- **O que os outros veem:** apelido, número, cor e resultados. O e-mail não é guardado no banco. "Apagar minha conta" apaga tudo.
+- **Regras** (`firebase/firestore.rules`), conferidas por `firebase/regras.mjs`.
+- **Limite conhecido:** os resultados são contados no aparelho, então quem entende de programação consegue inventar pontos.
+
 ## Carreira e garagem
 - **Créditos** (`carreira.ts`): cada corrida paga pelo lugar, pelo nível dos adversários e pelas voltas limpas. A corrida longa paga 2,6 vezes; o campeonato tem prêmio no fim. Quem já tinha pontos começa com 5 créditos por ponto.
 - **Carros:** o Meteoro é o primeiro. O Perseu custa 14.000 e pede nível 2; o Andrômeda custa 28.000 e pede nível 4. "Experimentar" deixa correr com um carro que ainda não é seu, sem prêmio.

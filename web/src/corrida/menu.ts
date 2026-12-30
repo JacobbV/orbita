@@ -5,7 +5,7 @@ import { lerRecordes } from './resultado'
 import { CORES_DO_PILOTO, guardarPerfil, lerPerfil, LETRAS_DO_NOME, nivelDe } from './perfil'
 import type { ToqueDoMenu } from './sonsDoMenu'
 
-export type Parte = 'inicio' | 'pista' | 'garagem' | 'opcoes' | 'perfil'
+export type Parte = 'inicio' | 'pista' | 'garagem' | 'opcoes' | 'perfil' | 'amigos'
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
 /** Lugar de cada pista na órbita, da escolhida (0) para os lados: esquerda e topo em %, tamanho. */

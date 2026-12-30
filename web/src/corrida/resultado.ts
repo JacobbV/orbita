@@ -1,5 +1,6 @@
 // Pontos, dica do fim da corrida e recordes guardados no aparelho.
 import type { Nivel } from './corrida'
+import { guardou } from './mudancas'
 
 export const AJUDAS = {
   iniciante: { nome: 'Iniciante', texto: 'Linha guia no chão e freio automático antes das curvas.', vale: 0.8, linha: true, freio: true },
@@ -55,6 +56,9 @@ export interface Recordes { volta: number | null; corridas: Corrida[] }
 const chave = (pista: string) => `corrida-realista:${pista}`
 const memoria: Record<string, Recordes> = {}
 
+/** O aparelho recebeu outro jogo salvo: lê de novo. */
+export const esquecerRecordes = () => Object.keys(memoria).forEach((k) => delete memoria[k])
+
 export function lerRecordes(pista: string): Recordes {
   try {
     const r = JSON.parse(localStorage.getItem(chave(pista)) ?? 'null') as Recordes | null
@@ -80,6 +84,7 @@ function gravar(pista: string, r: Recordes) {
   } catch {
     // Sem armazenamento: fica na memória
   }
+  guardou()
 }
 
 /** Guarda a corrida entre as cinco melhores e diz se houve recorde. */

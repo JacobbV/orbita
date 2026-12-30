@@ -41,8 +41,8 @@ const AMOSTRAS = 48
 const LARGURA_DA_FOTO = 2560
 
 /** Para onde o carro vai na tela em cada parte do menu, para não ficar atrás dos quadros. */
-const NO_MENU = { inicio: [-0.27, 0], pista: [0, -0.27], garagem: [-0.13, 0], opcoes: [-0.16, 0], perfil: [-0.16, 0] } as const
-const NO_MENU_EM_PE = { inicio: [0, 0.25], pista: [0, -0.2], garagem: [0, 0.2], opcoes: [0, 0.2], perfil: [0, 0.2] } as const
+const NO_MENU = { inicio: [-0.27, 0], pista: [0, -0.27], garagem: [-0.13, 0], opcoes: [-0.16, 0], perfil: [-0.16, 0], amigos: [-0.2, 0] } as const
+const NO_MENU_EM_PE = { inicio: [0, 0.25], pista: [0, -0.2], garagem: [0, 0.2], opcoes: [0, 0.2], perfil: [0, 0.2], amigos: [0, 0.2] } as const
 
 export function criarCena(tela: HTMLCanvasElement, celular: boolean) {
   const desenhista = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' })

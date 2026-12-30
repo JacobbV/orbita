@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "preview": "vite preview",
-    "teste:corrida": "node scripts/teste-corrida.mjs"
+    "teste:corrida": "node scripts/teste-corrida.mjs",
+    "nuvem:corrida": "node scripts/teste-corrida.mjs nuvem"
   },
   "dependencies": {
     "@codemirror/lang-html": "^6.4.11",
@@ -28,6 +29,7 @@
     "@fontsource/press-start-2p": "^5.3.0",
     "@supabase/supabase-js": "^2.119.2",
     "codemirror": "^6.0.2",
+    "firebase": "^13.5.1",
     "pdfjs-dist": "^4.10.38",
     "pyodide": "^0.28.3",
     "react": "^19.3.1",

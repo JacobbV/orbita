@@ -1,0 +1,66 @@
+rules_version = '2';
+// Regras do Órbita GP. Cada pessoa só mexe no que é dela.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() { return request.auth != null; }
+    function sou(uid) { return logado() && request.auth.uid == uid; }
+    function numero(n, max) { return n is number && n >= 0 && n <= max; }
+
+    // Jogo salvo: só o dono. A versão sobe de um em um, para um aparelho não apagar o outro.
+    match /salvos/{uid} {
+      function certo() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['versao', 'pontos', 'dados', 'quando'])
+          && d.versao is int && numero(d.pontos, 1000000000)
+          && d.dados is string && d.dados.size() < 60000
+          && d.quando == request.time;
+      }
+      allow get, delete: if sou(uid);
+      allow create: if sou(uid) && certo() && request.resource.data.versao == 1;
+      allow update: if sou(uid) && certo() && request.resource.data.versao == resource.data.versao + 1;
+    }
+
+    // Perfil que os amigos veem. Não dá para listar todo mundo.
+    match /pilotos/{uid} {
+      function certo() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['codigo', 'nome', 'numero', 'cor', 'pontos', 'corridas', 'vitorias', 'podios', 'titulos', 'voltas'])
+          && d.keys().hasAll(['codigo', 'nome', 'numero', 'cor', 'pontos', 'corridas', 'vitorias', 'podios', 'titulos', 'voltas'])
+          && d.nome is string && d.nome.size() <= 16
+          && numero(d.numero, 99) && numero(d.cor, 5)
+          && numero(d.pontos, 1000000000) && numero(d.corridas, 1000000)
+          && numero(d.vitorias, d.corridas) && numero(d.podios, d.corridas) && numero(d.titulos, d.corridas)
+          && d.voltas is map && d.voltas.size() <= 40
+          && getAfter(/databases/$(database)/documents/codigos/$(d.codigo)).data.uid == uid;
+      }
+      allow get: if logado();
+      allow create: if sou(uid) && certo();
+      allow update: if sou(uid) && certo() && request.resource.data.codigo == resource.data.codigo;
+      allow delete: if sou(uid);
+    }
+
+    // Código de amigo: quem sabe o código acha a pessoa; ninguém lista os códigos.
+    match /codigos/{codigo} {
+      allow get: if logado();
+      allow create: if logado() && codigo.matches('^[A-HJKMNP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/pilotos/$(request.auth.uid)).data.codigo == codigo;
+      allow delete: if logado() && resource.data.uid == request.auth.uid;
+    }
+
+    // Amizade: um pede, só o outro aceita, qualquer um desfaz.
+    match /amizades/{id} {
+      function membro(d) { return logado() && request.auth.uid in d.membros; }
+      allow read, delete: if membro(resource.data);
+      allow create: if membro(request.resource.data)
+        && request.resource.data.keys().hasOnly(['membros', 'de', 'aceita'])
+        && request.resource.data.membros is list && request.resource.data.membros.size() == 2
+        && request.resource.data.membros[0] < request.resource.data.membros[1]
+        && id == request.resource.data.membros[0] + '_' + request.resource.data.membros[1]
+        && request.resource.data.de == request.auth.uid && request.resource.data.aceita == false;
+      allow update: if membro(resource.data) && resource.data.de != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aceita'])
+        && request.resource.data.aceita == true;
+    }
+  }
+}

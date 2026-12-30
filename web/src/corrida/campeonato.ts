@@ -1,5 +1,6 @@
 // Campeonato: uma corrida em cada pista, com pontos somados e guardados no aparelho.
 import type { Nivel } from './corrida'
+import { guardou } from './mudancas'
 
 /** Pontos por lugar na chegada de cada etapa. */
 export const PONTOS_DA_ETAPA = [25, 18, 15, 12, 10, 8]
@@ -24,6 +25,9 @@ export function tabela({ etapas }: Campeonato, nomes: string[]) {
 const CHAVE = 'corrida-realista:campeonato'
 let memoria: Campeonato | null = null
 
+/** O aparelho recebeu outro jogo salvo: lê de novo. */
+export const esquecerCampeonato = () => void (memoria = null)
+
 export function lerCampeonato(): Campeonato | null {
   try {
     const c = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Campeonato | null
@@ -42,4 +46,5 @@ export function guardarCampeonato(c: Campeonato | null) {
   } catch {
     // Sem armazenamento: fica na memória
   }
+  guardou()
 }

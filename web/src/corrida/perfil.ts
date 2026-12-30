@@ -1,5 +1,7 @@
 // Perfil do piloto, guardado só no aparelho: apelido, número, cor e o que ele já fez.
 
+import { guardou } from './mudancas'
+
 export interface Perfil {
   /** Apelido. Vazio, o jogo chama de "Você". */
   nome: string
@@ -71,5 +73,8 @@ export function guardarPerfil(p: Perfil) {
   } catch {
     // Sem armazenamento: fica na memória
   }
+  guardou()
   return memoria
 }
+/** O aparelho recebeu outro jogo salvo: lê de novo. */
+export const esquecerPerfil = () => void (memoria = null)

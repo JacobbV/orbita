@@ -21,6 +21,9 @@ import { comCorrida, guardarPerfil, lerPerfil, nivelDe } from './perfil'
 import { criarSonsDoMenu, type ToqueDoMenu } from './sonsDoMenu'
 import { criarSom, type Outro, type Som } from './som'
 
+/** Verdadeiro só na versão com endereço próprio, que fala com o Firebase. */
+declare const COM_NUVEM: boolean
+
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
@@ -626,6 +629,7 @@ function iniciar() {
   el('sairDaFoto').addEventListener('click', sairDaFoto)
   el('fecharRevelada').addEventListener('click', () => (el('revelada').hidden = true))
   for (const id of ['pausar', 'continuar']) el(id).addEventListener('click', pausar)
+  let conta: { abrirAmigos(): void } | null = null
   let tocarNoMenu: ((qual: ToqueDoMenu) => void) | null = null
   // Antes do menu: ele também lê o perfil, que precisa das corridas antigas
   lerPerfil(corridasAntigas)
@@ -648,12 +652,28 @@ function iniciar() {
       if (qual === 'inicio') emTeste = false
       if (qual !== 'garagem' && !emTeste) usarOMeu()
       mostrarSaldo()
+      if (qual === 'amigos') conta?.abrirAmigos()
       cena.enquadrarMenu(qual)
     },
     tempo,
     noMenu: () => tela === 'menu',
   })
   menu.abrir('inicio')
+  if (COM_NUVEM) {
+    void import('./conta').then(({ criarConta }) => {
+      conta = criarConta({
+        tempo,
+        aoTrocar: () => {
+          // Chegou outro jogo salvo. No meio de uma corrida, o menu se acerta quando ela acabar
+          if (tela !== 'menu') return
+          escolha.estilo = -1
+          usarOMeu()
+          mostrarModo()
+          menu.abrir(menu.parte())
+        },
+      })
+    })
+  }
 
   // Som: o navegador só deixa começar depois de um toque ou de uma tecla
   let som: Som | null = null

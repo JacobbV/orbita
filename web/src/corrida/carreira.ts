@@ -2,6 +2,7 @@
 import type { NomeDoEstilo } from './carro3d'
 import type { Nivel } from './corrida'
 import type { Jeito } from './fisica'
+import { guardou } from './mudancas'
 
 /** Preço de cada carro e o nível do piloto que libera a compra. O de preço zero é o primeiro da carreira. */
 export const VENDA: Record<NomeDoEstilo, { preco: number; nivel: number }> = {
@@ -132,5 +133,8 @@ export function guardarCarreira(c: Carreira) {
   } catch {
     // Sem armazenamento: fica na memória
   }
+  guardou()
   return memoria
 }
+/** O aparelho recebeu outro jogo salvo: lê de novo. */
+export const esquecerCarreira = () => void (memoria = null)

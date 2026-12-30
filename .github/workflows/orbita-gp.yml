@@ -1,0 +1,65 @@
+# Órbita GP: confere e publica o jogo de corrida no endereço próprio, no Firebase.
+# Não mexe no site do Órbita nem no Supabase.
+#
+# Segredo usado (Settings > Secrets and variables > Actions):
+#   FIREBASE_ORBITA_GP  chave da conta de serviço do projeto orbita-gp (arquivo JSON inteiro)
+name: Órbita GP
+
+on:
+  push:
+    branches: [main, claude/project-thread-safrxu]
+    paths:
+      - 'web/src/corrida/**'
+      - 'web/firebase/**'
+      - 'web/scripts/teste-corrida.mjs'
+      - '.github/workflows/orbita-gp.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: orbita-gp
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FIREBASE_CLI: firebase-tools@14
+
+jobs:
+  jogo:
+    name: Testes e publicação
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run lint
+      - run: npx vitest run src/corrida
+      - name: Regras do banco no emulador
+        working-directory: web/firebase
+        run: npx --yes $FIREBASE_CLI emulators:exec --project orbita-gp --only firestore "node regras.mjs"
+      - run: npm run nuvem:corrida
+      - name: Publicar no Firebase
+        working-directory: web/firebase
+        env:
+          CHAVE: ${{ secrets.FIREBASE_ORBITA_GP }}
+        run: |
+          if [ -z "$CHAVE" ]; then
+            echo "::notice::Sem o segredo FIREBASE_ORBITA_GP: testado, mas não publicado."
+            exit 0
+          fi
+          trap 'rm -f "$RUNNER_TEMP/chave.json"' EXIT
+          printf '%s' "$CHAVE" > "$RUNNER_TEMP/chave.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/chave.json"
+          npx --yes $FIREBASE_CLI deploy --project orbita-gp --only firestore:rules,hosting --non-interactive
