@@ -1,27 +1,50 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Escolhas } from '../../arte/avatar'
 import { Avatar } from '../Avatar'
 import {
+  ATRIBUTOS,
   carroPorId,
   CARROS,
+  comMelhorias,
   formatarTempo,
+  IDS_DAS_PISTAS,
+  idDaPista,
   lugar,
+  NOME_DO_ATRIBUTO,
   novaCorrida,
   PASSO,
   passo,
   PISTAS,
+  PRECO_DA_MELHORIA,
   resultado,
   resumoDaCorrida,
   SEM_ENTRADA,
   voltaAtual,
   VOLTAS,
   type CarroDaCorrida,
-  type CorDoCarro,
+  type CarroId,
   type Entrada,
   type Estado,
+  type PistaId,
   type ResultadoDaCorrida,
 } from '../../lib/corrida'
-import { NIVEIS, NOME_DO_NIVEL, type NivelDoJogo, type Sorteio } from '../../lib/jogos'
+import {
+  carregarGaragem,
+  comprarNaGaragem,
+  GARAGEM_VAZIA,
+  itemDaMelhoria,
+  itemDoCarro,
+  melhoriasDe,
+  MOEDAS_POR_DIA,
+  nivelDoPiloto,
+  pistaAberta,
+  temCarro,
+  travaDoCarro,
+  type Garagem as DadosDaGaragem,
+} from '../../lib/corridaGaragem'
+import { criarSom, guardarSomDesligado, somDesligado, type SomDaCorrida } from '../../lib/corridaSom'
+import { mensagemDeErro } from '../../lib/erros'
+import { NOME_DO_NIVEL, type NivelDoJogo, type Sorteio } from '../../lib/jogos'
 import { criarArte, desenharCorrida, desenharMapa, desenharPlataforma, desenharPodio, desenharSalao, CORES_DO_CARRO, horizonteDe, MAPA, PLATAFORMA, PODIO, type ArteDaCorrida } from '../../lib/pixelArt/cenas/corrida'
 import './Corrida.css'
 
@@ -33,11 +56,29 @@ function carroGuardado(): CarroDaCorrida {
     return CARROS[0]!
   }
 }
-function guardarCarro(id: CorDoCarro) {
+function guardarCarro(id: CarroId) {
   try {
     localStorage.setItem(CHAVE_DO_CARRO, id)
   } catch {
     // sem armazenamento: a escolha vale só para esta partida
+  }
+}
+const CHAVE_DA_PISTA = 'orbita:corrida:pista'
+/** A última pista escolhida, se for do nível pedido; senão, a primeira do nível. */
+function pistaGuardada(nivel: NivelDoJogo): PistaId {
+  try {
+    const id = localStorage.getItem(CHAVE_DA_PISTA) as PistaId | null
+    if (id && PISTAS[id]?.nivel === nivel) return id
+  } catch {
+    // sem armazenamento
+  }
+  return idDaPista(nivel)
+}
+function guardarPista(id: PistaId) {
+  try {
+    localStorage.setItem(CHAVE_DA_PISTA, id)
+  } catch {
+    // sem armazenamento
   }
 }
 
@@ -68,12 +109,18 @@ interface Props {
   aoPausar?: () => void
   aoTerminar: (pontos: number, resumo: string, chegada: ResultadoDaCorrida) => void
   sorteio?: Sorteio
+  /** Aluno: a garagem é guardada no banco. Os outros testam com tudo liberado. */
+  guarda?: boolean
 }
 
 /** Corrida Orbital: garagem (carro e pista) e corrida de 3 voltas contra 5 rivais. */
-export function Corrida({ direto = false, aoGaragem, ...p }: Props) {
-  const [carro, setCarro] = useState(carroGuardado)
+export function Corrida({ direto = false, aoGaragem, guarda = false, ...p }: Props) {
+  const [escolhido, setEscolhido] = useState(carroGuardado)
   const [correndo, setCorrendo] = useState(direto)
+  const [dados, setDados] = useState<DadosDaGaragem | null>(guarda ? null : GARAGEM_VAZIA)
+  const [erro, setErro] = useState<string | null>(null)
+  const [comprando, setComprando] = useState(false)
+  const [, setPistaEscolhida] = useState<PistaId | null>(null)
   const avisar = useRef(aoGaragem)
   useEffect(() => {
     avisar.current = aoGaragem
@@ -82,46 +129,128 @@ export function Corrida({ direto = false, aoGaragem, ...p }: Props) {
     avisar.current?.(!correndo)
     return () => avisar.current?.(false)
   }, [correndo])
+  useEffect(() => {
+    if (!guarda) return
+    let ativo = true
+    carregarGaragem().then(
+      (g) => ativo && setDados(g),
+      (e: unknown) => {
+        if (!ativo) return
+        setErro(mensagemDeErro(e))
+        setDados(GARAGEM_VAZIA)
+      },
+    )
+    return () => {
+      ativo = false
+    }
+  }, [guarda])
 
-  if (correndo) return <Pista {...p} carro={carro} />
+  const tudoLiberado = !guarda
+  const garagem = dados ?? GARAGEM_VAZIA
+  const pista = pistaGuardada(p.nivel)
+  const podeUsar = tudoLiberado || temCarro(garagem, escolhido)
+  // Com as melhorias compradas. O objeto só muda quando o carro ou as compras mudam.
+  const carro = useMemo(() => comMelhorias(escolhido, melhoriasDe(garagem, escolhido.id)), [escolhido, garagem])
+
+  if (correndo) {
+    if (!dados) return <p className="jogos-nota">Abrindo a garagem…</p>
+    return <Pista {...p} pista={pista} carro={podeUsar ? carro : CARROS[0]!} />
+  }
+  const comprar = async (item: string) => {
+    setComprando(true)
+    setErro(null)
+    try {
+      setDados(await comprarNaGaragem(item))
+    } catch (e) {
+      setErro(mensagemDeErro(e))
+    } finally {
+      setComprando(false)
+    }
+  }
   return (
     <Garagem
-      nivel={p.nivel}
+      pista={pista}
+      escolhido={escolhido}
       carro={carro}
+      garagem={dados}
+      tudoLiberado={tudoLiberado}
+      comprando={comprando}
+      erro={erro}
       melhorDe={p.melhorDe}
-      aoMudarNivel={(n) => p.aoMudarNivel?.(n)}
+      aoMudarPista={(id) => {
+        guardarPista(id)
+        setPistaEscolhida(id)
+        p.aoMudarNivel?.(PISTAS[id].nivel)
+      }}
       aoMudarCarro={(c) => {
-        setCarro(c)
+        setEscolhido(c)
         guardarCarro(c.id)
       }}
+      aoComprar={(item) => void comprar(item)}
       aoCorrer={() => setCorrendo(true)}
     />
   )
 }
 
+const ORIGINAIS: readonly PistaId[] = ['saturno', 'cristais', 'asteroides']
+const NOME_DA_MEDALHA = ['Ouro', 'Prata', 'Bronze']
+
 function Garagem({
-  nivel,
+  pista,
+  escolhido,
   carro,
+  garagem,
+  tudoLiberado,
+  comprando,
+  erro,
   melhorDe,
-  aoMudarNivel,
+  aoMudarPista,
   aoMudarCarro,
+  aoComprar,
   aoCorrer,
 }: {
-  nivel: NivelDoJogo
+  pista: PistaId
+  escolhido: CarroDaCorrida
   carro: CarroDaCorrida
+  garagem: DadosDaGaragem | null
+  tudoLiberado: boolean
+  comprando: boolean
+  erro: string | null
   melhorDe: ((nivel: NivelDoJogo) => number | undefined) | undefined
-  aoMudarNivel: (n: NivelDoJogo) => void
+  aoMudarPista: (id: PistaId) => void
   aoMudarCarro: (c: CarroDaCorrida) => void
+  aoComprar: (item: string) => void
   aoCorrer: () => void
 }) {
-  const i = CARROS.indexOf(carro)
+  const i = CARROS.indexOf(escolhido)
   const trocar = (d: number) => aoMudarCarro(CARROS[(i + d + CARROS.length) % CARROS.length]!)
+  const g = garagem ?? GARAGEM_VAZIA
+  const meu = tudoLiberado || temCarro(g, escolhido)
+  const trava = tudoLiberado ? null : travaDoCarro(g, escolhido)
+  const melhorias = melhoriasDe(g, escolhido.id)
+  const piloto = nivelDoPiloto(g.pontos)
   return (
     <div className="corrida-garagem">
-      <Desenho className="corrida-salao" largura={480} altura={270} chave={nivel} pintar={(g) => desenharSalao(g, 480, 270, 120, nivel, 436)} />
+      <Desenho className="corrida-salao" largura={480} altura={270} chave={pista} pintar={(tela) => desenharSalao(tela, 480, 270, 120, pista, 436)} />
       <div className="corrida-abertura">
         <h2 className="pixel">Corrida Orbital</h2>
         <p>Escolha o carro e a pista. Três voltas contra cinco pilotos do computador.</p>
+        {!tudoLiberado && garagem && (
+          <p className="corrida-piloto">
+            <span>
+              Piloto nível <b>{piloto.nivel}</b>
+              {piloto.faltam !== null && <small> (faltam {piloto.faltam} pontos)</small>}
+            </span>
+            <span>
+              <b>{g.moedas}</b> moedinhas
+            </span>
+            <span>
+              Ganhas hoje na corrida: <b>{g.moedasHoje}</b>/{MOEDAS_POR_DIA}
+            </span>
+          </p>
+        )}
+        {tudoLiberado && <p className="jogos-nota">Nesta conta tudo está liberado e nada é guardado.</p>}
+        {erro && <p role="alert">{erro}</p>}
       </div>
       <section className="corrida-carro" aria-label="Seu carro">
         <h3 className="pixel">Seu carro</h3>
@@ -129,50 +258,74 @@ function Garagem({
           <button type="button" className="botao" aria-label="Carro anterior" onClick={() => trocar(-1)}>
             ‹
           </button>
-          <Desenho className="corrida-plataforma" largura={PLATAFORMA[0]} altura={PLATAFORMA[1]} chave={carro.id} pintar={(g) => desenharPlataforma(g, carro.id)} />
+          <Desenho className="corrida-plataforma" largura={PLATAFORMA[0]} altura={PLATAFORMA[1]} chave={escolhido.id} pintar={(tela) => desenharPlataforma(tela, escolhido.cor, escolhido.modelo)} />
           <button type="button" className="botao" aria-label="Próximo carro" onClick={() => trocar(1)}>
             ›
           </button>
         </div>
         <div className="corrida-ficha" aria-live="polite">
           <p>
-            <strong>{carro.nome}</strong> <small>carro {i + 1} de {CARROS.length}</small>
+            <strong>{escolhido.nome}</strong> <small>carro {i + 1} de {CARROS.length}</small>
+            <br />
+            <small>{escolhido.destaque}</small>
           </p>
-          {(
-            [
-              ['Velocidade', carro.velocidade],
-              ['Aceleração', carro.aceleracao],
-              ['Curva', carro.curva],
-            ] as const
-          ).map(([nome, valor]) => (
-            <div key={nome} className="corrida-atributo">
-              <span>{nome}</span>
-              <span className="corrida-barra" role="img" aria-label={`${valor} de 10`}>
-                {Array.from({ length: 10 }, (_, k) => (
-                  <i key={k} className={k < valor ? 'cheio' : ''} />
-                ))}
-              </span>
+          {ATRIBUTOS.map((a) => {
+            const valor = carro[a]
+            const degrau = melhorias[a] + 1
+            const preco = PRECO_DA_MELHORIA[melhorias[a]]
+            return (
+              <div key={a} className="corrida-atributo">
+                <span>{NOME_DO_ATRIBUTO[a]}</span>
+                <span className="corrida-barra" role="img" aria-label={`${valor} de 12`}>
+                  {Array.from({ length: 12 }, (_, k) => (
+                    <i key={k} className={k < valor ? 'cheio' : ''} />
+                  ))}
+                </span>
+                {!tudoLiberado && meu && (
+                  <button
+                    type="button"
+                    className="botao corrida-melhorar"
+                    disabled={preco === undefined || comprando || g.moedas < preco}
+                    aria-label={preco === undefined ? `${NOME_DO_ATRIBUTO[a]} no máximo` : `Melhorar ${NOME_DO_ATRIBUTO[a].toLowerCase()} por ${preco} moedinhas`}
+                    onClick={() => aoComprar(itemDaMelhoria(escolhido.id, a, degrau))}
+                  >
+                    {preco === undefined ? 'máx.' : `+ ${preco}`}
+                  </button>
+                )}
+              </div>
+            )
+          })}
+          {!meu && (
+            <div className="corrida-compra">
+              <span>{trava ?? `Custa ${escolhido.preco} moedinhas`}</span>
+              <button type="button" className="botao botao-primario" disabled={Boolean(trava) || comprando || g.moedas < escolhido.preco} onClick={() => aoComprar(itemDoCarro(escolhido.id))}>
+                Comprar por {escolhido.preco}
+              </button>
             </div>
-          ))}
+          )}
         </div>
       </section>
       <section className="corrida-pistas" aria-label="Pista">
         <h3 className="pixel">Pista</h3>
-        {NIVEIS.map((n) => {
-          const melhor = melhorDe?.(n)
+        {IDS_DAS_PISTAS.map((id) => {
+          const info = PISTAS[id]
+          const melhor = ORIGINAIS.includes(id) ? melhorDe?.(info.nivel) : undefined
+          const aberta = tudoLiberado || pistaAberta(g, id)
+          const medalha = g.medalhas[id]
           return (
-            <button key={n} type="button" className="corrida-pista" aria-pressed={n === nivel} onClick={() => aoMudarNivel(n)}>
-              <Desenho className="corrida-tracado" largura={MAPA[0]} altura={MAPA[1]} chave={n} pintar={(g) => desenharMapa(g, n, COR_DO_NIVEL[n])} />
+            <button key={id} type="button" className="corrida-pista" aria-pressed={id === pista} disabled={!aberta} onClick={() => aoMudarPista(id)}>
+              <Desenho className="corrida-tracado" largura={MAPA[0]} altura={MAPA[1]} chave={id} pintar={(tela) => desenharMapa(tela, id, COR_DO_NIVEL[info.nivel])} />
               <span>
-                <strong>{PISTAS[n].nome}</strong>
-                <b style={{ color: COR_DO_NIVEL[n] }}>{NOME_DO_NIVEL[n]}</b>
-                <span>{PISTAS[n].descricao}</span>
+                <strong>{info.nome}</strong>
+                <b style={{ color: COR_DO_NIVEL[info.nivel] }}>{NOME_DO_NIVEL[info.nivel]}</b>
+                <span>{aberta ? info.descricao : `Abre no nível de piloto ${info.nivelDePiloto}`}</span>
                 {melhor !== undefined && <small>Melhor: {melhor} pontos</small>}
+                {medalha !== undefined && <small>Medalha: {NOME_DA_MEDALHA[medalha - 1]}</small>}
               </span>
             </button>
           )
         })}
-        <button type="button" className="botao botao-primario pixel corrida-correr" onClick={aoCorrer}>
+        <button type="button" className="botao botao-primario pixel corrida-correr" disabled={!meu || !garagem || !(tudoLiberado || pistaAberta(g, pista))} onClick={aoCorrer}>
           Correr
         </button>
       </section>
@@ -214,15 +367,30 @@ function painelDe(e: Estado): Painel {
   }
 }
 
-function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = Math.random }: Props & { carro: CarroDaCorrida }) {
+function Pista({ pista, carro, pausado = false, aoPausar, aoTerminar, sorteio = Math.random }: Omit<Props, 'direto' | 'aoGaragem' | 'guarda'> & { pista: PistaId; carro: CarroDaCorrida }) {
   const tela = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const mapa = useRef<HTMLCanvasElement>(null)
   const etiqueta = useRef<HTMLSpanElement>(null)
-  const [inicial] = useState<Estado>(() => novaCorrida(nivel, carro, sorteio))
+  const [inicial] = useState<Estado>(() => novaCorrida(pista, carro, sorteio))
   const estado = useRef(inicial)
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA })
   const [painel, setPainel] = useState<Painel>(() => painelDe(inicial))
+  const som = useRef<SomDaCorrida | null>(null)
+  const [mudo, setMudo] = useState(somDesligado)
+  const semSom = useRef(mudo)
+  useEffect(() => {
+    semSom.current = mudo
+    if (mudo) som.current?.calar()
+  }, [mudo])
+  useEffect(() => {
+    const s = criarSom()
+    som.current = s
+    return () => {
+      s.fechar()
+      som.current = null
+    }
+  }, [])
   const avisos = useRef({ aoTerminar, aoPausar, pausado })
   useEffect(() => {
     avisos.current = { aoTerminar, aoPausar, pausado }
@@ -286,12 +454,29 @@ function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = 
         c.width = W
         c.height = H
         g.imageSmoothingEnabled = false
-        arte = criarArte(nivel, carro.id, horizonteDe(H))
+        arte = criarArte(pista, carro, horizonteDe(H))
       }
     }
     medir()
     const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
     if (tela.current) observador?.observe(tela.current)
+
+    // o que já tocou, para soar uma vez só
+    const antes = { contagem: Math.ceil(estado.current.contagem), moedas: estado.current.moedas, batidas: estado.current.batidas, impulso: estado.current.impulsoAte, voltas: estado.current.voltas.length }
+    const sonorizar = (e: Estado) => {
+      const s = som.current
+      const contagem = Math.ceil(e.contagem)
+      if (s && !semSom.current) {
+        if (contagem !== antes.contagem) s.tocar(contagem > 0 ? 'bip' : 'largada')
+        if (e.moedas > antes.moedas) s.tocar('moeda')
+        if (e.batidas > antes.batidas) s.tocar('batida')
+        if (e.impulsoAte > antes.impulso) s.tocar('impulso')
+        if (e.voltas.length > antes.voltas) s.tocar(e.fim ? 'chegada' : 'volta')
+        if (avisos.current.pausado || e.fim) s.calar()
+        else s.motor(Math.min(1, e.eu.v / 70), e.usandoTurbo)
+      }
+      Object.assign(antes, { contagem, moedas: e.moedas, batidas: e.batidas, impulso: e.impulsoAte, voltas: e.voltas.length })
+    }
 
     const ciclo = (agora: number) => {
       const e = estado.current
@@ -304,6 +489,7 @@ function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = 
           acumulado -= PASSO
         }
       }
+      sonorizar(e)
       if (g && arte && canvas.current) {
         const W = canvas.current.width
         const H = canvas.current.height
@@ -321,13 +507,14 @@ function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = 
       }
       if (gMapa && Math.abs(e.tempo - tempoDoMapa) > 0.1) {
         tempoDoMapa = e.tempo
-        desenharMapa(gMapa, nivel, '#9ca3c7', e)
+        desenharMapa(gMapa, pista, '#9ca3c7', e)
       }
       const novo = painelDe(e)
       setPainel((p) => ((Object.keys(novo) as Array<keyof Painel>).every((k) => p[k] === novo[k]) ? p : novo))
       if (e.fim && !terminou) {
         terminou = true
         const r = resultado(e)
+        // deixa a fanfarra terminar: o som fecha quando a pista sai da tela
         avisos.current.aoTerminar(r.pontos, resumoDaCorrida(r), r)
         return
       }
@@ -338,7 +525,7 @@ function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = 
       cancelAnimationFrame(quadro)
       observador?.disconnect()
     }
-  }, [nivel, carro, sorteio])
+  }, [pista, carro, sorteio])
 
   const botao = (k: keyof Entrada, rotulo: string, nome: string, classe = '') => {
     const segurar = (v: boolean) => () => {
@@ -366,7 +553,7 @@ function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = 
   return (
     <div className="corrida">
       <div className="corrida-tela" ref={tela}>
-        <canvas ref={canvas} width={480} height={270} role="img" aria-label={`Corrida Orbital na pista ${PISTAS[nivel].nome}, vista por trás do carro`} />
+        <canvas ref={canvas} width={480} height={270} role="img" aria-label={`Corrida Orbital na pista ${PISTAS[pista].nome}, vista por trás do carro`} />
         <span ref={etiqueta} className="corrida-etiqueta pixel" style={{ display: 'none' } as CSSProperties} aria-hidden="true" />
         <div className="corrida-hud corrida-hud-esquerda pixel" aria-hidden="true">
           <div>
@@ -391,6 +578,19 @@ function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = 
         <div className="corrida-hud corrida-hud-direita">
           <button type="button" className="corrida-pausa pixel" aria-label="Pausar" onClick={() => aoPausar?.()}>
             II
+          </button>
+          <button
+            type="button"
+            className="corrida-pausa pixel"
+            aria-label="Som"
+            aria-pressed={!mudo}
+            onClick={(ev) => {
+              guardarSomDesligado(!mudo)
+              setMudo(!mudo)
+              ev.currentTarget.blur() // o Espaço continua sendo o turbo
+            }}
+          >
+            {mudo ? '🔇' : '🔊'}
           </button>
           <div className="corrida-mapa" aria-hidden="true">
             <canvas ref={mapa} width={MAPA[0]} height={MAPA[1]} />
@@ -441,10 +641,10 @@ function Pista({ nivel, carro, pausado = false, aoPausar, aoTerminar, sorteio = 
 
 /** Pódio da chegada: os três primeiros carros e o boneco de quem jogou, se ficou entre eles. */
 export function PodioDaCorrida({ nivel, chegada, escolhas }: { nivel: NivelDoJogo; chegada: ResultadoDaCorrida; escolhas: Escolhas | null }) {
-  const tres = chegada.classificacao.slice(0, 3).map((l) => l.cor)
+  const tres = chegada.classificacao.slice(0, 3).map((l) => ({ cor: l.cor, modelo: l.modelo }))
   return (
     <div className="corrida-podio">
-      <Desenho className="corrida-podio-desenho" largura={PODIO[0]} altura={PODIO[1]} chave={`${nivel}|${tres.join()}`} pintar={(g) => desenharPodio(g, nivel, tres)} />
+      <Desenho className="corrida-podio-desenho" largura={PODIO[0]} altura={PODIO[1]} chave={`${chegada.pista ?? nivel}|${tres.map((t) => `${t.cor}:${t.modelo}`).join()}`} pintar={(g) => desenharPodio(g, chegada.pista ?? nivel, tres)} />
       <h2 className="pixel">Chegou em {chegada.lugar}º!</h2>
       {['1', '2', '3'].map((n) => (
         <span key={n} className={`corrida-degrau corrida-degrau-${n} pixel`} aria-hidden="true">

@@ -27,12 +27,12 @@ describe('Corrida Orbital (tela)', () => {
     expect(screen.getByText('Cometa')).toBeInTheDocument()
     expect(screen.getByText('Melhor: 1240 pontos')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Carro anterior' }))
-    expect(screen.getByText('Aurora')).toBeInTheDocument()
+    expect(screen.getByText('Bigfoot')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Vale dos Cristais/ }))
     expect(aoMudarNivel).toHaveBeenCalledWith('medio')
     unmount()
     render(<Corrida nivel="facil" aoTerminar={() => {}} />)
-    expect(screen.getByText('Aurora')).toBeInTheDocument()
+    expect(screen.getByText('Bigfoot')).toBeInTheDocument()
   })
 
   it('Correr abre a pista com os controles, e P pede a pausa', async () => {
@@ -47,6 +47,15 @@ describe('Corrida Orbital (tela)', () => {
     for (const nome of ['Virar para a esquerda', 'Virar para a direita', 'Freio', 'Turbo']) expect(screen.getByRole('button', { name: nome })).toBeInTheDocument()
     await userEvent.keyboard('p')
     expect(aoPausar).toHaveBeenCalledTimes(1)
+  })
+
+  it('o som pode ser desligado, e a escolha fica guardada', async () => {
+    render(<Corrida nivel="facil" direto aoTerminar={() => {}} />)
+    const botao = screen.getByRole('button', { name: 'Som' })
+    expect(botao).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(botao)
+    expect(botao).toHaveAttribute('aria-pressed', 'false')
+    expect(localStorage.getItem('orbita:corrida:mudo')).toBe('1')
   })
 
   it('jogar de novo vai direto para a pista', () => {

@@ -38,7 +38,8 @@ export function Loja() {
       </div>
       <p className="painel-intro">
         As moedinhas são separadas do XP. O aluno ganha 5 de boas-vindas, 10 por nota máxima na prova, 3 por aula e 5 por
-        unidade com todos os exercícios certos, e as que você der na sala. Também pode trocar 50 XP por 1 moeda.
+        unidade com todos os exercícios certos, 1 por pódio na Corrida Orbital (até 3 por dia) e as que você der na sala.
+        Também pode trocar 50 XP por 1 moeda.
       </p>
       <MoedasDaTurma />
       <Precos />

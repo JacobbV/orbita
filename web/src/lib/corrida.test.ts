@@ -1,4 +1,5 @@
-import { carroPorId, CARROS, curvaEm, formatarTempo, giroEm, lugar, novaCorrida, PASSO, passo, pistaDoNivel, pontosDaCorrida, resultado, SEM_ENTRADA, VOLTAS, type Entrada, type Estado } from './corrida'
+import { GARAGEM_VAZIA, melhoriasDe, nivelDoPiloto, pistaAberta, temCarro, travaDoCarro } from './corridaGaragem'
+import { carroPorId, CARROS, comMelhorias, curvaEm, formatarTempo, giroEm, lugar, novaCorrida, PASSO, passo, pistaDoNivel, pontosDaCorrida, resultado, SEM_ENTRADA, VOLTAS, type Entrada, type Estado } from './corrida'
 import { NIVEIS, sorteioComSemente, type NivelDoJogo } from './jogos'
 
 function largar(nivel: NivelDoJogo = 'facil', semente = 1) {
@@ -40,8 +41,8 @@ describe('Pistas da corrida', () => {
 })
 
 describe('Carros', () => {
-  it('nenhum carro é melhor que o outro: a soma é a mesma', () => {
-    expect(new Set(CARROS.map((c) => c.velocidade + c.aceleracao + c.curva)).size).toBe(1)
+  it('entre os de graça nenhum é melhor que o outro: a soma é a mesma', () => {
+    expect(new Set(CARROS.filter((c) => c.preco === 0).map((c) => c.velocidade + c.aceleracao + c.curva)).size).toBe(1)
   })
   it('carro desconhecido vira o primeiro', () => {
     expect(carroPorId('foguete')).toBe(CARROS[0])
@@ -137,5 +138,46 @@ describe('Pontos e tempo', () => {
     expect(formatarTempo(114.25)).toBe('01:54.2')
     expect(formatarTempo(9.99)).toBe('00:09.9')
     expect(formatarTempo(0)).toBe('00:00.0')
+  })
+})
+
+describe('Modelos, melhorias e pistas novas', () => {
+  it('o Bigfoot passa por cima das pedras e anda fora da pista', () => {
+    const sorteio = sorteioComSemente(2)
+    const e = novaCorrida('asteroides', carroPorId('bigfoot'), sorteio)
+    e.contagem = 0
+    e.rivais = []
+    const rocha = pistaDoNivel('asteroides').itens.find((i) => i.tipo === 'pedra')!
+    Object.assign(e.eu, { s: rocha.s - 1, faixa: rocha.faixa, v: 40 })
+    for (let i = 0; i < 5; i++) passo(e, SEM_ENTRADA, PASSO, sorteio)
+    expect(e.batidas).toBe(0)
+    Object.assign(e.eu, { faixa: 1.4, v: 40 })
+    for (let i = 0; i < 60; i++) passo(e, SEM_ENTRADA, PASSO, sorteio)
+    expect(e.eu.v).toBeGreaterThan(35)
+  })
+
+  it('melhoria soma no atributo, e a garagem lê os degraus em ordem', () => {
+    const g = { ...GARAGEM_VAZIA, comprados: ['melhoria:ciano:curva:1', 'melhoria:ciano:curva:2', 'melhoria:ciano:freio:1'] }
+    expect(melhoriasDe(g, 'ciano')).toEqual({ velocidade: 0, aceleracao: 0, curva: 2, frenagem: 0 })
+    expect(comMelhorias(carroPorId('ciano'), melhoriasDe(g, 'ciano')).curva).toBe(9)
+  })
+
+  it('nível de piloto abre pistas e libera a compra', () => {
+    expect(nivelDoPiloto(0)).toEqual({ nivel: 1, faltam: 3000 })
+    expect(nivelDoPiloto(8000).nivel).toBe(3)
+    expect(nivelDoPiloto(99999)).toEqual({ nivel: 6, faltam: null })
+    expect(pistaAberta(GARAGEM_VAZIA, 'orion')).toBe(false)
+    expect(temCarro(GARAGEM_VAZIA, carroPorId('hatch'))).toBe(false)
+    expect(travaDoCarro({ ...GARAGEM_VAZIA, pontos: 8000 }, carroPorId('bigfoot'))).toBe('Precisa de 3 medalhas de ouro')
+  })
+
+  it('cada carro termina a corrida em cada pista nova', () => {
+    for (const pista of ['orion', 'gelo', 'buraco'] as const)
+      for (const carro of CARROS) {
+        const sorteio = sorteioComSemente(5)
+        const e = novaCorrida(pista, carro, sorteio)
+        for (let i = 0; i < 60 * 500 && !e.fim; i++) passo(e, noMeio(e), PASSO, sorteio)
+        expect(e.fim, `${pista} ${carro.id}`).toBe(true)
+      }
   })
 })
