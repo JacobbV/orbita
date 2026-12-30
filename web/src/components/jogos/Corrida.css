@@ -638,3 +638,45 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Piloto, compras e melhorias */
+.corrida-abertura .corrida-piloto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin-top: 8px;
+}
+
+.corrida-piloto b {
+  color: var(--estrela);
+}
+
+.corrida-atributo {
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+}
+
+.corrida-melhorar {
+  min-width: 4.5rem;
+  min-height: 36px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
+.corrida-compra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.corrida-pista:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.corrida-pista:disabled:hover {
+  border-color: var(--borda);
+}

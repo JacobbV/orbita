@@ -16,21 +16,51 @@ export const RECUO_DA_CAMERA = 7.8
 // -----------------------------------------------------------------------------
 export type CorDoCarro = 'ciano' | 'plasma' | 'estrela' | 'nebulosa' | 'verde' | 'branco'
 
+export type ModeloDoCarro = 'esportivo' | 'hatch' | 'sedan' | 'baixo' | 'caminhao' | 'carreta' | 'bigfoot'
+export type CarroId = CorDoCarro | Exclude<ModeloDoCarro, 'esportivo'>
+
 export interface CarroDaCorrida {
-  id: CorDoCarro
+  id: CarroId
   nome: string
-  /** De 0 a 10. A soma é a mesma em todos: nenhum carro é melhor que o outro. */
+  modelo: ModeloDoCarro
+  cor: CorDoCarro
+  /** De 0 a 12 (com as melhorias). */
   velocidade: number
   aceleracao: number
   curva: number
+  frenagem: number
+  /** Largura em relação ao carro esportivo: mais largo, mais fácil encostar. */
+  largura: number
+  /** Em moedinhas. Zero: é de graça. */
+  preco: number
+  /** Nível de piloto para poder comprar. */
+  nivelMinimo: number
+  /** Medalhas de ouro (em pistas diferentes) para poder comprar. */
+  ouros: number
+  /** Pesado: perde pouco ao bater. */
+  pesado?: boolean
+  /** Passa por cima das pedras e anda bem fora da pista. */
+  todoTerreno?: boolean
+  destaque: string
 }
 
+const esportivo = (id: CorDoCarro, nome: string, velocidade: number, aceleracao: number, curva: number): CarroDaCorrida => ({
+  id, nome, modelo: 'esportivo', cor: id, velocidade, aceleracao, curva, frenagem: 5, largura: 1, preco: 0, nivelMinimo: 1, ouros: 0, destaque: 'Esportivo',
+})
+
+/** Os cinco primeiros são de graça e se equivalem; os outros se compram com moedinhas. */
 export const CARROS: readonly CarroDaCorrida[] = [
-  { id: 'ciano', nome: 'Cometa', velocidade: 8, aceleracao: 6, curva: 7 },
-  { id: 'plasma', nome: 'Supernova', velocidade: 9, aceleracao: 7, curva: 5 },
-  { id: 'estrela', nome: 'Meteoro', velocidade: 6, aceleracao: 9, curva: 6 },
-  { id: 'nebulosa', nome: 'Nebulosa', velocidade: 6, aceleracao: 6, curva: 9 },
-  { id: 'verde', nome: 'Aurora', velocidade: 7, aceleracao: 7, curva: 7 },
+  esportivo('ciano', 'Cometa', 8, 6, 7),
+  esportivo('plasma', 'Supernova', 9, 7, 5),
+  esportivo('estrela', 'Meteoro', 6, 9, 6),
+  esportivo('nebulosa', 'Nebulosa', 6, 6, 9),
+  esportivo('verde', 'Aurora', 7, 7, 7),
+  { id: 'hatch', nome: 'Pulsar', modelo: 'hatch', cor: 'verde', velocidade: 7, aceleracao: 8, curva: 8, frenagem: 6, largura: 0.92, preco: 15, nivelMinimo: 1, ouros: 0, destaque: 'Hatch: ágil e estreito' },
+  { id: 'sedan', nome: 'Quasar', modelo: 'sedan', cor: 'branco', velocidade: 8, aceleracao: 7, curva: 8, frenagem: 7, largura: 1, preco: 25, nivelMinimo: 1, ouros: 0, destaque: 'Sedã: equilibrado' },
+  { id: 'baixo', nome: 'Raio', modelo: 'baixo', cor: 'plasma', velocidade: 9, aceleracao: 8, curva: 8, frenagem: 6, largura: 1.05, preco: 60, nivelMinimo: 2, ouros: 0, destaque: 'Carro baixo: rápido' },
+  { id: 'caminhao', nome: 'Titã', modelo: 'caminhao', cor: 'ciano', velocidade: 8, aceleracao: 6, curva: 7, frenagem: 6, largura: 1.18, preco: 80, nivelMinimo: 2, ouros: 0, pesado: true, destaque: 'Caminhão: perde pouco ao bater' },
+  { id: 'carreta', nome: 'Colosso', modelo: 'carreta', cor: 'nebulosa', velocidade: 9, aceleracao: 5, curva: 6, frenagem: 5, largura: 1.25, preco: 120, nivelMinimo: 3, ouros: 0, pesado: true, destaque: 'Carreta: a mais veloz dos pesados' },
+  { id: 'bigfoot', nome: 'Bigfoot', modelo: 'bigfoot', cor: 'estrela', velocidade: 8, aceleracao: 8, curva: 7, frenagem: 7, largura: 1.25, preco: 200, nivelMinimo: 3, ouros: 3, pesado: true, todoTerreno: true, destaque: 'Passa por cima das pedras e anda fora da pista' },
 ]
 
 export function carroPorId(id: string | null | undefined): CarroDaCorrida {
@@ -38,11 +68,33 @@ export function carroPorId(id: string | null | undefined): CarroDaCorrida {
 }
 
 // -----------------------------------------------------------------------------
+// Melhorias: três degraus em cada atributo, por carro
+// -----------------------------------------------------------------------------
+export const ATRIBUTOS = ['velocidade', 'aceleracao', 'curva', 'frenagem'] as const
+export type Atributo = (typeof ATRIBUTOS)[number]
+export const NOME_DO_ATRIBUTO: Record<Atributo, string> = { velocidade: 'Velocidade', aceleracao: 'Aceleração', curva: 'Curva', frenagem: 'Freio' }
+export const PRECO_DA_MELHORIA = [10, 20, 30] as const
+export type Melhorias = Record<Atributo, number>
+
+export function comMelhorias(c: CarroDaCorrida, m: Melhorias): CarroDaCorrida {
+  return { ...c, velocidade: c.velocidade + m.velocidade, aceleracao: c.aceleracao + m.aceleracao, curva: c.curva + m.curva, frenagem: c.frenagem + m.frenagem }
+}
+
+// -----------------------------------------------------------------------------
 // Pistas: o desenho do minimapa é a própria pista; as curvas saem dele.
 // -----------------------------------------------------------------------------
 export type Ponto = readonly [number, number]
 
+export type PistaId = 'saturno' | 'cristais' | 'asteroides' | 'orion' | 'gelo' | 'buraco'
+
 interface InfoDaPista {
+  nivel: NivelDoJogo
+  /** Nível de piloto que abre a pista. */
+  nivelDePiloto: number
+  /** Tempo (s) a partir do qual não há bônus. */
+  tempoBase: number
+  /** Quanto a curva empurra: 1 é o normal; no gelo, mais. */
+  escorrega: number
   nome: string
   descricao: string
   metros: number
@@ -51,27 +103,54 @@ interface InfoDaPista {
   tracado: readonly Ponto[]
 }
 
-export const PISTAS: Record<NivelDoJogo, InfoDaPista> = {
-  facil: {
+export const PISTAS: Record<PistaId, InfoDaPista> = {
+  saturno: {
+    nivel: 'facil', nivelDePiloto: 1, tempoBase: 135, escorrega: 1,
     nome: 'Anel de Saturno',
     descricao: 'Curvas abertas, bom para começar',
     metros: 1900,
     curvaMaxima: 0.007,
     tracado: [[20, 50], [24, 20], [60, 10], [96, 20], [100, 50], [60, 60]],
   },
-  medio: {
+  cristais: {
+    nivel: 'medio', nivelDePiloto: 1, tempoBase: 145, escorrega: 1,
     nome: 'Vale dos Cristais',
     descricao: 'Curvas em S, para os dois lados',
     metros: 2100,
     curvaMaxima: 0.01,
     tracado: [[14, 54], [14, 16], [44, 10], [54, 34], [74, 40], [80, 12], [104, 14], [106, 54], [60, 62]],
   },
-  dificil: {
+  asteroides: {
+    nivel: 'dificil', nivelDePiloto: 1, tempoBase: 150, escorrega: 1,
     nome: 'Cinturão de Asteroides',
     descricao: 'Curvas fechadas e pedras na pista',
     metros: 2200,
     curvaMaxima: 0.0125,
     tracado: [[12, 56], [16, 12], [36, 12], [42, 38], [56, 40], [60, 12], [82, 10], [86, 30], [106, 34], [104, 60], [70, 52], [44, 64]],
+  },
+  orion: {
+    nivel: 'facil', nivelDePiloto: 2, tempoBase: 165, escorrega: 1,
+    nome: 'Nebulosa de Órion',
+    descricao: 'Mais longa, com uma curva depois da outra',
+    metros: 2400,
+    curvaMaxima: 0.009,
+    tracado: [[16, 40], [28, 12], [58, 20], [88, 8], [108, 30], [92, 46], [104, 62], [64, 58], [30, 64]],
+  },
+  gelo: {
+    nivel: 'medio', nivelDePiloto: 3, tempoBase: 162, escorrega: 1.22,
+    nome: 'Lua de Gelo',
+    descricao: 'O chão escorrega: freie antes da curva',
+    metros: 2300,
+    curvaMaxima: 0.0095,
+    tracado: [[18, 58], [10, 30], [30, 10], [52, 26], [78, 10], [108, 22], [98, 48], [74, 44], [58, 62]],
+  },
+  buraco: {
+    nivel: 'dificil', nivelDePiloto: 4, tempoBase: 178, escorrega: 1,
+    nome: 'Buraco Negro',
+    descricao: 'A mais longa e fechada, cheia de pedras',
+    metros: 2600,
+    curvaMaxima: 0.0135,
+    tracado: [[10, 36], [22, 8], [40, 30], [58, 8], [78, 30], [100, 8], [110, 40], [88, 44], [100, 64], [66, 56], [48, 66], [36, 44], [18, 62]],
   },
 }
 
@@ -81,6 +160,12 @@ export interface ItemDaPista {
   /** Metros desde a largada. */
   s: number
   faixa: number
+}
+
+export const IDS_DAS_PISTAS = Object.keys(PISTAS) as PistaId[]
+/** Aceita o nome da pista ou um nível (a primeira pista daquele nível). */
+export function idDaPista(x: PistaId | NivelDoJogo): PistaId {
+  return x === 'facil' ? 'saturno' : x === 'medio' ? 'cristais' : x === 'dificil' ? 'asteroides' : x
 }
 
 export interface Pista {
@@ -135,8 +220,9 @@ function redistribuir(p: Ponto[], quantos: number): Ponto[] {
   return o
 }
 
-function criarPista(nivel: NivelDoJogo): Pista {
-  const info = PISTAS[nivel]
+function criarPista(id: PistaId): Pista {
+  const info = PISTAS[id]
+  const { nivel } = info
   const n = Math.round(info.metros / TRECHO)
   const caminho = redistribuir(tracadoSuave(info.tracado), n)
   const viradas = caminho.map((p, i) => {
@@ -172,10 +258,11 @@ function criarPista(nivel: NivelDoJogo): Pista {
   return { nivel, metros: n * TRECHO, curvas, giro, caminho, itens }
 }
 
-const pistasProntas = new Map<NivelDoJogo, Pista>()
-export function pistaDoNivel(nivel: NivelDoJogo): Pista {
-  let p = pistasProntas.get(nivel)
-  if (!p) pistasProntas.set(nivel, (p = criarPista(nivel)))
+const pistasProntas = new Map<PistaId, Pista>()
+export function pistaDoNivel(x: PistaId | NivelDoJogo): Pista {
+  const id = idDaPista(x)
+  let p = pistasProntas.get(id)
+  if (!p) pistasProntas.set(id, (p = criarPista(id)))
   return p
 }
 
@@ -220,6 +307,7 @@ export interface Piloto {
 }
 
 export interface Estado {
+  pista: PistaId
   nivel: NivelDoJogo
   carro: CarroDaCorrida
   /** Contagem regressiva; a corrida começa em zero. */
@@ -252,8 +340,10 @@ const RITMO: Record<NivelDoJogo, readonly [number, number]> = {
   dificil: [52, 58],
 }
 
-export function novaCorrida(nivel: NivelDoJogo, carro: CarroDaCorrida, sorteio: Sorteio = Math.random): Estado {
-  const cores = CORES.filter((c) => c !== carro.id)
+export function novaCorrida(onde: PistaId | NivelDoJogo, carro: CarroDaCorrida, sorteio: Sorteio = Math.random): Estado {
+  const pista = idDaPista(onde)
+  const { nivel } = PISTAS[pista]
+  const cores = CORES.filter((c) => c !== carro.cor)
   const [lento, rapido] = RITMO[nivel]
   const piloto = (nome: string, cor: CorDoCarro, s: number, faixa: number, cruzeiro: number): Piloto => ({
     nome,
@@ -267,11 +357,12 @@ export function novaCorrida(nivel: NivelDoJogo, carro: CarroDaCorrida, sorteio: 
     chegada: null,
   })
   return {
+    pista,
     nivel,
     carro,
     contagem: CONTAGEM,
     tempo: 0,
-    eu: piloto('Você', carro.id, -44, 0.45, 0),
+    eu: piloto('Você', carro.cor, -44, 0.45, 0),
     // Nova larga na frente e é a mais rápida; a pessoa larga em último.
     rivais: RIVAIS.map((nome, i) => piloto(nome, cores[i]!, -4 - i * 8, i % 2 ? 0.45 : -0.45, rapido - ((rapido - lento) * i) / 4 + (sorteio() - 0.5))),
     turbo: 0.5,
@@ -292,7 +383,7 @@ export const velocidadeMaxima = (c: CarroDaCorrida) => 54 + c.velocidade * 0.6
 export const EXTRA_DO_TURBO = 13
 
 export const voltaAtual = (e: Estado, p: Piloto = e.eu): number =>
-  Math.min(VOLTAS, Math.max(1, Math.floor(p.s / pistaDoNivel(e.nivel).metros) + 1))
+  Math.min(VOLTAS, Math.max(1, Math.floor(p.s / pistaDoNivel(e.pista).metros) + 1))
 
 export function lugar(e: Estado): number {
   return 1 + e.rivais.filter((r) => (r.chegada !== null && e.eu.chegada !== null ? r.chegada < e.eu.chegada : r.s > e.eu.s)).length
@@ -304,6 +395,7 @@ function avisar(e: Estado, texto: string, segundos = 1.2) {
 }
 
 function bater(e: Estado, novaVelocidade: number) {
+  if (e.carro.pesado) novaVelocidade = Math.max(novaVelocidade * 1.5, e.eu.v * 0.8)
   e.eu.v = Math.min(e.eu.v, novaVelocidade)
   e.batidas++
   e.protegidoAte = e.tempo + 1.2
@@ -321,7 +413,7 @@ export function passo(e: Estado, ent: Entrada, dt: number, sorteio: Sorteio = Ma
     if (e.contagem === 0) avisar(e, 'JÁ!', 1)
     return
   }
-  const pista = pistaDoNivel(e.nivel)
+  const pista = pistaDoNivel(e.pista)
   e.tempo += dt
   if (e.aviso && e.tempo > e.avisoAte) e.aviso = ''
   andarComJogador(e, ent, dt, pista)
@@ -339,9 +431,9 @@ function andarComJogador(e: Estado, ent: Entrada, dt: number, pista: Pista) {
   else e.turbo = Math.min(1, e.turbo + dt * 0.025)
   const impulso = e.usandoTurbo || e.tempo < e.impulsoAte
   let limite = velocidadeMaxima(carro) + (impulso ? EXTRA_DO_TURBO : 0)
-  if (fora) limite = 24
-  if (ent.freio) eu.v = Math.max(8, eu.v - 42 * dt)
-  else if (eu.v > limite) eu.v = Math.max(limite, eu.v - (fora ? 48 : 16) * dt)
+  if (fora) limite = carro.todoTerreno ? 44 : 24
+  if (ent.freio) eu.v = Math.max(8, eu.v - (30 + carro.frenagem * 2.5) * dt)
+  else if (eu.v > limite) eu.v = Math.max(limite, eu.v - (fora && !carro.todoTerreno ? 48 : 16) * dt)
   else {
     // perto do máximo o carro ganha velocidade mais devagar
     const forca = (9 + carro.aceleracao * 1.3 + (impulso ? 12 : 0)) * (1.15 - 0.9 * (eu.v / limite))
@@ -353,7 +445,7 @@ function andarComJogador(e: Estado, ent: Entrada, dt: number, pista: Pista) {
   const volante = (ent.direita ? 1 : 0) - (ent.esquerda ? 1 : 0)
   eu.faixa += volante * (1.45 + carro.curva * 0.05) * ritmo * dt
   // A curva empurra o carro para fora; quem tem mais "curva" segura melhor.
-  eu.faixa -= curvaEm(pista, eu.s) * eu.v * eu.v * (0.036 - carro.curva * 0.0012) * dt
+  eu.faixa -= curvaEm(pista, eu.s) * eu.v * eu.v * (0.036 - carro.curva * 0.0012) * PISTAS[e.pista].escorrega * dt
   eu.faixa = Math.max(-1.6, Math.min(1.6, eu.faixa))
 
   const volta = Math.floor(eu.s / pista.metros)
@@ -370,7 +462,7 @@ function andarComJogador(e: Estado, ent: Entrada, dt: number, pista: Pista) {
     } else if (it.tipo === 'turbo' && perto < 0.4) {
       e.impulsoAte = e.tempo + 1.3
       avisar(e, 'IMPULSO!', 0.9)
-    } else if (it.tipo === 'pedra' && perto < 0.38 && e.tempo > e.protegidoAte) {
+    } else if (it.tipo === 'pedra' && !carro.todoTerreno && perto < 0.38 * ((1 + carro.largura) / 2) && e.tempo > e.protegidoAte) {
       bater(e, 18)
     }
   })
@@ -409,7 +501,7 @@ function encostar(e: Estado) {
   const { eu } = e
   for (const r of e.rivais) {
     const d = r.s - eu.s
-    if (Math.abs(d) > 4 || Math.abs(r.faixa - eu.faixa) > 0.42) continue
+    if (Math.abs(d) > 4 || Math.abs(r.faixa - eu.faixa) > 0.42 * ((1 + e.carro.largura) / 2)) continue
     if (d >= 0 && eu.v > r.v) {
       if (e.tempo > e.protegidoAte) bater(e, r.v * 0.72)
       else eu.v = Math.min(eu.v, r.v)
@@ -440,11 +532,13 @@ export interface LinhaDaChegada {
   lugar: number
   nome: string
   cor: CorDoCarro
+  modelo?: ModeloDoCarro
   tempo: number
   ehVoce: boolean
 }
 
 export interface ResultadoDaCorrida {
+  pista?: PistaId
   lugar: number
   pontos: number
   tempo: number
@@ -455,28 +549,27 @@ export interface ResultadoDaCorrida {
 }
 
 const PONTOS_DO_LUGAR = [1000, 800, 650, 500, 400, 300]
-/** Tempo (s) a partir do qual não há bônus. Cada segundo mais rápido vale 10 pontos. */
-const TEMPO_BASE: Record<NivelDoJogo, number> = { facil: 135, medio: 145, dificil: 150 }
-
-export function pontosDaCorrida(nivel: NivelDoJogo, posicao: number, tempo: number, moedas: number, batidas: number): number {
+/** Cada segundo abaixo do tempo base da pista vale 10 pontos. */
+export function pontosDaCorrida(onde: PistaId | NivelDoJogo, posicao: number, tempo: number, moedas: number, batidas: number): number {
   const base = PONTOS_DO_LUGAR[posicao - 1] ?? 300
-  const bonus = Math.max(0, Math.round((TEMPO_BASE[nivel] - tempo) * 10))
+  const bonus = Math.max(0, Math.round((PISTAS[idDaPista(onde)].tempoBase - tempo) * 10))
   return Math.max(50, Math.min(10000, base + bonus + moedas * 5 - batidas * 10))
 }
 
 export function resultado(e: Estado): ResultadoDaCorrida {
-  const total = pistaDoNivel(e.nivel).metros * VOLTAS
+  const total = pistaDoNivel(e.pista).metros * VOLTAS
   const tempo = e.eu.chegada ?? e.tempo
   const linhas = [
-    { nome: 'Você', cor: e.eu.cor, tempo, ehVoce: true },
+    { nome: 'Você', cor: e.eu.cor, modelo: e.carro.modelo, tempo, ehVoce: true },
     // Quem ainda não chegou recebe o tempo que faria no ritmo dele.
     ...e.rivais.map((r) => ({ nome: r.nome, cor: r.cor, tempo: r.chegada ?? Math.max(tempo + 0.1, e.tempo + (total - r.s) / (r.cruzeiro * 0.96)), ehVoce: false })),
   ].sort((a, b) => a.tempo - b.tempo)
   const classificacao = linhas.map((l, i) => ({ ...l, lugar: i + 1 }))
   const posicao = classificacao.find((l) => l.ehVoce)?.lugar ?? 6
   return {
+    pista: e.pista,
     lugar: posicao,
-    pontos: pontosDaCorrida(e.nivel, posicao, tempo, e.moedas, e.batidas),
+    pontos: pontosDaCorrida(e.pista, posicao, tempo, e.moedas, e.batidas),
     tempo,
     melhorVolta: Math.min(...(e.voltas.length ? e.voltas : [tempo])),
     batidas: e.batidas,

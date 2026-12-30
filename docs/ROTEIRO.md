@@ -175,6 +175,7 @@ Desafio final de cada unidade: um exercício de código maior. Quem acerta todos
 - [x] Tela `/jogos` em tela cheia, com cards, estatísticas, ranking e menu de fim de partida.
 - [x] Xadrez, Forca, Caça-palavras, Memória, Caça-bugs (5 cenários, plataformas e escadas reais, chefão), Castelo do Código, Futebol espacial e Impostor na nave (mapa de 11 salas com câmera).
 - [x] Corrida Orbital (28/12): corrida de carro vista por trás, 5 carros, 3 pistas (uma por nível), 3 voltas contra 5 pilotos do computador, turbo, moedas, pódio e ranking. Não salva a partida (dura cerca de 2 minutos).
+- [x] Corrida Orbital, ampliação (30/12): som por código com botão de desligar; 6 modelos novos (hatch, sedã, carro baixo, caminhão, carreta e Bigfoot); compra com as moedinhas da lojinha (pódio rende 1, até 3 por dia); melhorias de velocidade, aceleração, curva e freio; 3 pistas novas e nível de piloto.
 - [ ] Testar a Corrida Orbital num celular de verdade e ajustar a dificuldade.
 - [x] Partidas ao vivo com canal próprio por partida (PRs #69 e #74); xadrez ao vivo com reenvio dos lances e aviso de conexão (PR #76).
 - [ ] Futebol ao vivo mais liso (último PR da série, em andamento).

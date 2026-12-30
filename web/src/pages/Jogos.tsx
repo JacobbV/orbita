@@ -14,6 +14,7 @@ import { Impostor } from '../components/jogos/Impostor'
 import { Xadrez } from '../components/jogos/Xadrez'
 import { XadrezAoVivo } from '../components/jogos/XadrezAoVivo'
 import type { ResultadoDaCorrida } from '../lib/corrida'
+import { registrarCorrida } from '../lib/corridaGaragem'
 import { lerCombinado } from '../lib/ao-vivo'
 import { FutebolAoVivo } from '../components/jogos/FutebolAoVivo'
 import { Forca } from '../components/jogos/Forca'
@@ -82,6 +83,8 @@ interface Fim {
   erro: string | null
   /** Corrida: classificação, tempos e batidas. */
   chegada?: ResultadoDaCorrida | undefined
+  /** Corrida: ganhou uma moedinha nesta chegada. */
+  moeda?: boolean | undefined
 }
 
 const ARTE = (id: string) => `${import.meta.env.BASE_URL}sprites/jogos/${id}.webp`
@@ -248,6 +251,10 @@ export function Jogos() {
         const salvo = await salvarPontuacao(p.jogo, p.nivel, pontos)
         setFim({ ...base, salvo })
         recarregar()
+        if (chegada?.pista) {
+          const { ganhouMoeda } = await registrarCorrida(chegada.pista, chegada.lugar, pontos)
+          setFim({ ...base, salvo, moeda: ganhouMoeda })
+        }
       } catch (e) {
         setFim({ ...base, erro: mensagemDeErro(e) })
       }
@@ -364,7 +371,7 @@ export function Jogos() {
         <section className={`cartao mj-palco${partida.jogo === 'corrida' ? ' mj-palco-corrida' : ''}`} aria-label={nomeDoJogo(partida.jogo)}>
           {!fim?.chegada && (
           <div className="mj-jogo" inert={fim !== null || menu}>
-            <Jogo key={partida.numero} pausado={menu} melhorDe={melhorDe} aoMudarNivel={(nivel) => setPartida((p) => p && { ...p, nivel })} aoGaragem={setNaGaragem} aoPausar={() => setMenu(true)} cenario={params.get('jogo') === 'impostor' ? 'escola' : 'nave'} partida={partida} escolhas={avatar} apelido={souProfessor ? nomeNosJogos : perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo, chegada) => terminar(partida, pontos, resumo, chegada)} aoMudar={aoMudarPartida} />
+            <Jogo key={partida.numero} pausado={menu} melhorDe={melhorDe} aoMudarNivel={(nivel) => setPartida((p) => p && { ...p, nivel })} aoGaragem={setNaGaragem} aoPausar={() => setMenu(true)} guarda={guarda} cenario={params.get('jogo') === 'impostor' ? 'escola' : 'nave'} partida={partida} escolhas={avatar} apelido={souProfessor ? nomeNosJogos : perfil?.apelido ?? 'Você'} aoTerminar={(pontos, resumo, chegada) => terminar(partida, pontos, resumo, chegada)} aoMudar={aoMudarPartida} />
           </div>
           )}
           {menu && !fim && (
@@ -611,7 +618,9 @@ function Jogo({
   aoMudarNivel,
   aoGaragem,
   aoPausar,
+  guarda,
 }: {
+  guarda: boolean
   cenario: 'nave' | 'escola'
   partida: Partida
   aoTerminar: (pontos: number, resumo: string, chegada?: ResultadoDaCorrida) => void
@@ -640,6 +649,7 @@ function Jogo({
         aoGaragem={aoGaragem}
         aoPausar={aoPausar}
         aoTerminar={aoTerminar}
+        guarda={guarda}
       />
     )
   if (partida.jogo === 'castelo') return <Castelo nivel={partida.nivel} aoTerminar={aoTerminar} salvo={lerCastelo(s)} aoMudar={mudou} />
@@ -685,6 +695,7 @@ function Resultado({
         </Aviso>
       )}
       {!guarda && <p className="jogos-nota">Nesta conta a pontuação não é guardada.</p>}
+      {fim.moeda && <p className="jogos-recorde">Você ganhou 1 moedinha!</p>}
       {fim.chegada && <ClassificacaoDaCorrida chegada={fim.chegada} />}
       <div className="mj-acoes">
         <button type="button" className="botao botao-primario" onClick={aoJogarDeNovo}>

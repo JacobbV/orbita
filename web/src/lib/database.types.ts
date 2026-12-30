@@ -1060,6 +1060,15 @@ isOneToOne: false
 "comecar_prova":
 { Args: { "p_prova_id": number }; Returns: string
                            },
+"corrida_comprar":
+{ Args: { "p_item": string }; Returns: Json
+                           },
+"corrida_garagem":
+{ Args: never; Returns: Json
+                           },
+"corrida_terminar":
+{ Args: { "p_lugar": number,"p_pista": string,"p_pontos": number }; Returns: Json
+                           },
 "comprar_peca":
 { Args: { "p_peca_id": string }; Returns: Json
                            },

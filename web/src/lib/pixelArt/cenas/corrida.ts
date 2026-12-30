@@ -1,66 +1,29 @@
 // Arte da Corrida Orbital, toda desenhada por código (veja LICENCA-ARTE.md).
 // Pista em perspectiva: cada linha da tela abaixo do horizonte é uma distância.
-import { CARROS, curvaEm, giroEm, pistaDoNivel, pontoDoMapa, RECUO_DA_CAMERA, type CorDoCarro, type Estado, type Pista } from '../../corrida'
+import { CARROS, curvaEm, giroEm, idDaPista, pistaDoNivel, pontoDoMapa, RECUO_DA_CAMERA, type CarroDaCorrida, type CorDoCarro, type Estado, type ModeloDoCarro, type Pista, type PistaId } from '../../corrida'
 import { sorteioComSemente, type NivelDoJogo } from '../../jogos'
 
-type G = CanvasRenderingContext2D
-type P = readonly [number, number]
+import { CONTORNO, CORES_DO_CARRO, linha, poligono, ret, tela, type G } from './corridaPincel'
+import { ladoDoModelo, trasDoModelo } from './corridaVeiculos'
 
-const CONTORNO = '#080a18'
-/** Claro, médio, escuro e sombra de cada cor. */
-export const CORES_DO_CARRO: Record<CorDoCarro, readonly [string, string, string, string]> = {
-  ciano: ['#7de8f8', '#22d3ee', '#1493b8', '#0c5673'],
-  plasma: ['#fbb6d9', '#f472b6', '#b83c83', '#6d1f52'],
-  estrela: ['#fde68a', '#fbbf24', '#c27d0e', '#6f430a'],
-  nebulosa: ['#d5c6ff', '#a78bfa', '#6d4fc9', '#3d2a80'],
-  verde: ['#a7f3d0', '#34d399', '#178a63', '#0c4a3a'],
-  branco: ['#ffffff', '#cfd4ea', '#8a91b8', '#4a5079'],
-}
-
-function tela(w: number, h: number, pintar: (g: G) => void): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  const g = c.getContext('2d')
-  if (g) pintar(g)
-  return c
-}
-
-function ret(g: G, cor: string, x: number, y: number, w: number, h: number) {
-  g.fillStyle = cor
-  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
-}
-
-/** Polígono preenchido linha a linha, sem suavizar as bordas. */
-function poligono(g: G, cor: string, pontos: readonly P[]) {
-  const ys = pontos.map((p) => p[1])
-  g.fillStyle = cor
-  for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
-    const meio = y + 0.5
-    const xs: number[] = []
-    pontos.forEach(([x1, y1], i) => {
-      const [x2, y2] = pontos[(i + 1) % pontos.length]!
-      if (y1 <= meio !== y2 <= meio) xs.push(x1 + ((meio - y1) * (x2 - x1)) / (y2 - y1))
-    })
-    xs.sort((a, b) => a - b)
-    for (let i = 0; i + 1 < xs.length; i += 2) {
-      const a = Math.round(xs[i]!)
-      g.fillRect(a, y, Math.round(xs[i + 1]!) - a, 1)
-    }
-  }
-}
-
-function linha(g: G, cor: string, x0: number, y0: number, x1: number, y1: number) {
-  const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))))
-  for (let i = 0; i <= n; i++) ret(g, cor, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 1, 1)
-}
+export { CORES_DO_CARRO }
 
 // -----------------------------------------------------------------------------
 // Carros
 // -----------------------------------------------------------------------------
-export function carroDeTras(cor: CorDoCarro, fogo = false, inclina = 0): HTMLCanvasElement {
+export function carroDeTras(cor: CorDoCarro, fogo = false, inclina = 0, modelo: ModeloDoCarro = 'esportivo'): HTMLCanvasElement {
+  const base = modelo === 'esportivo' ? esportivoDeTras(cor, fogo) : trasDoModelo(modelo, cor, fogo)
+  if (!inclina) return base
+  // Na curva a parte de cima do carro pende para o lado.
+  const alto = base.height
+  return tela(64, alto, (g) => {
+    for (let y = 0; y < alto; y++) g.drawImage(base, 0, y, 64, 1, y < alto / 6 ? inclina * 3 : y < alto * 0.3 ? inclina * 2 : y < alto * 0.42 ? inclina : 0, y, 64, 1)
+  })
+}
+
+function esportivoDeTras(cor: CorDoCarro, fogo: boolean): HTMLCanvasElement {
   const [l, m, d, k] = CORES_DO_CARRO[cor]
-  const base = tela(64, 48, (g) => {
+  return tela(64, 48, (g) => {
     poligono(g, CONTORNO, [[17, 7], [47, 7], [53, 18], [61, 21], [63, 34], [1, 34], [3, 21], [11, 18]])
     ret(g, CONTORNO, 4, 2, 56, 5)
     for (const x of [10, 49]) ret(g, CONTORNO, x, 6, 5, 10)
@@ -103,14 +66,10 @@ export function carroDeTras(cor: CorDoCarro, fogo = false, inclina = 0): HTMLCan
       }
     }
   })
-  if (!inclina) return base
-  // Na curva a parte de cima do carro pende para o lado.
-  return tela(64, 48, (g) => {
-    for (let y = 0; y < 48; y++) g.drawImage(base, 0, y, 64, 1, y < 8 ? inclina * 3 : y < 14 ? inclina * 2 : y < 20 ? inclina : 0, y, 64, 1)
-  })
 }
 
-export function carroDeLado(cor: CorDoCarro): HTMLCanvasElement {
+export function carroDeLado(cor: CorDoCarro, modelo: ModeloDoCarro = 'esportivo'): HTMLCanvasElement {
+  if (modelo !== 'esportivo') return ladoDoModelo(modelo, cor)
   const [l, m, d, k] = CORES_DO_CARRO[cor]
   return tela(100, 36, (g) => {
     poligono(g, CONTORNO, [[1, 12], [4, 3], [14, 3], [15, 10], [28, 9], [40, 1], [60, 1], [73, 11], [92, 15], [99, 21], [98, 29], [2, 29]])
@@ -151,27 +110,48 @@ interface Tema {
   cristais: readonly CorDoCarro[]
 }
 const ROSA = ['#fbd0e4', '#f472b6', '#cf519a', '#9c3a86', '#642a6c', '#3a1c50']
-export const TEMAS: Record<NivelDoJogo, Tema> = {
-  facil: {
+export const TEMAS: Record<PistaId, Tema> = {
+  saturno: {
     ceu: ['#070918', '#0b0e24', '#120f33', '#1c1445', '#2a1a5a', '#3f226b', '#5c2b78', '#7d357f'],
     planeta: ROSA,
     chao: ['#2b1b56', '#241649'],
     horizonte: 'cidade',
     cristais: ['nebulosa', 'ciano', 'plasma'],
   },
-  medio: {
+  cristais: {
     ceu: ['#060a18', '#081326', '#0b1c36', '#0e2947', '#123a59', '#174d68', '#1f6474', '#2b7c7c'],
     planeta: ['#e9e0ff', '#c4b0ff', '#a78bfa', '#7c5fd6', '#523a9e', '#30215f'],
     chao: ['#14304a', '#11283f'],
     horizonte: 'cristais',
     cristais: ['ciano', 'verde', 'nebulosa'],
   },
-  dificil: {
+  asteroides: {
     ceu: ['#0a0714', '#150a1f', '#22102b', '#331634', '#4a1d3b', '#66273f', '#863540', '#a34a42'],
     planeta: ['#fff0c2', '#fbd05a', '#e89a2c', '#b8661f', '#7a3a22', '#46201f'],
     chao: ['#3b2036', '#321a2e'],
     horizonte: 'rochas',
     cristais: ['estrela', 'plasma', 'branco'],
+  },
+  orion: {
+    ceu: ['#08061a', '#100b2e', '#1b1147', '#2b1761', '#41207a', '#5b2c8c', '#7a3d98', '#9d55a0'],
+    planeta: ['#d8f8ff', '#7de8f8', '#22d3ee', '#1493b8', '#0c5673', '#08344a'],
+    chao: ['#32195e', '#291350'],
+    horizonte: 'cristais',
+    cristais: ['plasma', 'nebulosa', 'ciano'],
+  },
+  gelo: {
+    ceu: ['#050a18', '#0a1630', '#102649', '#193a64', '#27527f', '#3b6e99', '#5a8fb2', '#86b4ca'],
+    planeta: ['#ffffff', '#e5e7f5', '#cfd4ea', '#8a91b8', '#4a5079', '#2b3050'],
+    chao: ['#b7cfe6', '#a3bedb'],
+    horizonte: 'rochas',
+    cristais: ['ciano', 'branco', 'ciano'],
+  },
+  buraco: {
+    ceu: ['#000000', '#05030a', '#0b0614', '#140a1f', '#1f0d2a', '#2e0f33', '#43113a', '#5c1640'],
+    planeta: ['#3a1c50', '#241033', '#12081c', '#08040d', '#000000', '#000000'],
+    chao: ['#1d1030', '#170c27'],
+    horizonte: 'rochas',
+    cristais: ['plasma', 'nebulosa', 'estrela'],
   },
 }
 
@@ -217,8 +197,8 @@ function pedra(g: G, x: number, y: number, r: number) {
 }
 
 /** Faixa do céu com o horizonte, `alto` pixels de altura. */
-function criarFundo(nivel: NivelDoJogo, alto: number): HTMLCanvasElement {
-  const t = TEMAS[nivel]
+function criarFundo(onde: PistaId | NivelDoJogo, alto: number): HTMLCanvasElement {
+  const t = TEMAS[idDaPista(onde)]
   const s = sorteioComSemente(11)
   return tela(FUNDO, alto, (g) => {
     for (let y = 0; y < alto; y++) {
@@ -273,7 +253,7 @@ function criarFundo(nivel: NivelDoJogo, alto: number): HTMLCanvasElement {
 // Cena da corrida
 // -----------------------------------------------------------------------------
 export interface ArteDaCorrida {
-  nivel: NivelDoJogo
+  pista: PistaId
   fundo: HTMLCanvasElement
   carros: Record<CorDoCarro, HTMLCanvasElement>
   meu: Record<'reto' | 'esquerda' | 'direita', readonly [HTMLCanvasElement, HTMLCanvasElement]>
@@ -297,16 +277,16 @@ function placa(dir: 1 | -1) {
   })
 }
 
-export function criarArte(nivel: NivelDoJogo, meuCarro: CorDoCarro, horizonte: number): ArteDaCorrida {
+export function criarArte(pista: PistaId, meu: CarroDaCorrida, horizonte: number): ArteDaCorrida {
   const carros = {} as Record<CorDoCarro, HTMLCanvasElement>
   for (const c of Object.keys(CORES_DO_CARRO) as CorDoCarro[]) carros[c] = carroDeTras(c)
-  const par = (i: number) => [carroDeTras(meuCarro, false, i), carroDeTras(meuCarro, true, i)] as const
+  const par = (i: number) => [carroDeTras(meu.cor, false, i, meu.modelo), carroDeTras(meu.cor, true, i, meu.modelo)] as const
   return {
-    nivel,
-    fundo: criarFundo(nivel, horizonte),
+    pista,
+    fundo: criarFundo(pista, horizonte),
     carros,
     meu: { reto: par(0), esquerda: par(-1), direita: par(1) },
-    cristais: TEMAS[nivel].cristais.map((c) => tela(32, 44, (g) => cristal(g, 13, 42, 2, c))),
+    cristais: TEMAS[pista].cristais.map((c) => tela(32, 44, (g) => cristal(g, 13, 42, 2, c))),
     pedra: tela(28, 24, (g) => pedra(g, 14, 22, 12)),
     pedraDoLado: tela(44, 36, (g) => pedra(g, 22, 34, 20)),
     moeda: tela(11, 11, (g) => {
@@ -333,8 +313,8 @@ export interface PosicaoNaTela {
 
 /** Desenha o quadro e devolve onde fica o rival da frente (para o nome dele). */
 export function desenharCorrida(g: G, W: number, H: number, e: Estado, arte: ArteDaCorrida, op: { volante: number; parado: boolean }): { nome: string; em: PosicaoNaTela } | null {
-  const pista = pistaDoNivel(e.nivel)
-  const tema = TEMAS[e.nivel]
+  const pista = pistaDoNivel(e.pista)
+  const tema = TEMAS[e.pista]
   const hz = horizonteDe(H)
   const foco = Math.max(150, Math.min(250, W * 0.5))
   const chao = (H - hz) * PERTO // foco × altura da câmera
@@ -443,7 +423,7 @@ export function desenharCorrida(g: G, W: number, H: number, e: Estado, arte: Art
     pintar: () => {
       const y = chaoEm(RECUO_DA_CAMERA)
       const x = lado(RECUO_DA_CAMERA, e.eu.faixa)
-      const w = (foco * 2.85) / RECUO_DA_CAMERA
+      const w = (foco * 2.85 * e.carro.largura) / RECUO_DA_CAMERA
       const machucado = e.tempo < e.protegidoAte
       if (machucado && !op.parado && Math.floor(e.tempo * 14) % 2) return
       sombra(g, x, y, w)
@@ -490,7 +470,7 @@ function desviosDaPista(p: Pista, camera: number): number[] {
 }
 
 function carroNaPista(g: G, img: HTMLCanvasElement, x: number, y: number, w: number) {
-  const h = w * 0.75
+  const h = (w * img.height) / img.width
   g.drawImage(img, Math.round(x - w / 2), Math.round(y - h * 0.85), Math.max(2, Math.round(w)), Math.max(2, Math.round(h)))
 }
 
@@ -523,8 +503,8 @@ function portico(g: G, x: number, w: number, y: number) {
 // -----------------------------------------------------------------------------
 export const MAPA = [120, 72] as const
 
-export function desenharMapa(g: G, nivel: NivelDoJogo, cor: string, e?: Estado) {
-  const p = pistaDoNivel(nivel)
+export function desenharMapa(g: G, onde: PistaId | NivelDoJogo, cor: string, e?: Estado) {
+  const p = pistaDoNivel(onde)
   g.clearRect(0, 0, MAPA[0], MAPA[1])
   for (const [x, y] of p.caminho) ret(g, cor, x - 2, y - 2, 5, 5)
   for (const [x, y] of p.caminho) ret(g, '#262b4d', x - 1, y - 1, 3, 3)
@@ -540,18 +520,18 @@ export function desenharMapa(g: G, nivel: NivelDoJogo, cor: string, e?: Estado) 
 }
 
 /** Chão em grade com o céu da pista: fundo da garagem e do pódio. */
-export function desenharSalao(g: G, W: number, H: number, hz: number, nivel: NivelDoJogo, planetaX: number) {
-  const fundo = criarFundo(nivel, hz)
+export function desenharSalao(g: G, W: number, H: number, hz: number, onde: PistaId | NivelDoJogo, planetaX: number) {
+  const fundo = criarFundo(onde, hz)
   // o planeta grande fica em x = 330 no fundo
   for (const x of [planetaX - 330, planetaX - 330 - FUNDO]) g.drawImage(fundo, x, 0)
-  const [claro, escuro] = TEMAS[nivel].chao
+  const [claro, escuro] = TEMAS[idDaPista(onde)].chao
   ret(g, escuro, 0, hz, W, H - hz)
   for (let y = hz; y < H; y += 1 + Math.floor((y - hz) / 6)) ret(g, claro, 0, y, W, 1)
   for (let i = -20; i <= 20; i++) linha(g, claro, W / 2 + i * 12, hz, W / 2 + i * 70, H)
 }
 
 export const PLATAFORMA = [220, 104] as const
-export function desenharPlataforma(g: G, cor: CorDoCarro) {
+export function desenharPlataforma(g: G, cor: CorDoCarro, modelo: ModeloDoCarro = 'esportivo') {
   const [W, H] = PLATAFORMA
   g.clearRect(0, 0, W, H)
   const elipse = (ry: number, rx: number, cy: number, c: string) => {
@@ -563,15 +543,17 @@ export function desenharPlataforma(g: G, cor: CorDoCarro) {
   elipse(18, 106, 82, '#22d3ee')
   elipse(16, 103, 82, '#1a2044')
   elipse(10, 82, 83, '#10142e')
-  g.drawImage(carroDeLado(cor), W / 2 - 85, 22, 170, 61)
+  const img = carroDeLado(cor, modelo)
+  const alto = (170 * img.height) / img.width
+  g.drawImage(img, W / 2 - 85, 83 - alto, 170, alto)
 }
 
 export const PODIO = [276, 270] as const
-export function desenharPodio(g: G, nivel: NivelDoJogo, tres: readonly CorDoCarro[]) {
+export function desenharPodio(g: G, onde: PistaId | NivelDoJogo, tres: readonly { cor: CorDoCarro; modelo?: ModeloDoCarro | undefined }[]) {
   const [W, H] = PODIO
-  desenharSalao(g, W, H, 140, nivel, 212)
+  desenharSalao(g, W, H, 140, onde, 212)
   const s = sorteioComSemente(33)
-  for (let i = 0; i < 90; i++) ret(g, CORES_DO_CARRO[CARROS[i % 5]!.id][1], s() * W, s() * 150, 2, 1 + (i % 2) * 2)
+  for (let i = 0; i < 90; i++) ret(g, CORES_DO_CARRO[CARROS[i % 5]!.cor][1], s() * W, s() * 150, 2, 1 + (i % 2) * 2)
   const degrau = (x: number, w: number, y: number, cor: CorDoCarro) => {
     const [l, m, d] = CORES_DO_CARRO[cor]
     ret(g, CONTORNO, x - 1, y - 1, w + 2, 262 - y)
@@ -582,9 +564,13 @@ export function desenharPodio(g: G, nivel: NivelDoJogo, tres: readonly CorDoCarr
   degrau(16, 74, 196, 'branco')
   degrau(90, 90, 170, 'estrela')
   degrau(180, 76, 210, 'nebulosa')
-  if (tres[1]) g.drawImage(carroDeLado(tres[1]), 9, 168, 80, 29)
-  if (tres[2]) g.drawImage(carroDeLado(tres[2]), 181, 182, 80, 29)
-  if (tres[0]) g.drawImage(carroDeLado(tres[0]), 85, 137)
+  const parado = (quem: (typeof tres)[number] | undefined, x: number, base: number, w: number) => {
+    if (!quem) return
+    const img = carroDeLado(quem.cor, quem.modelo)
+    const h = (w * img.height) / img.width
+    g.drawImage(img, x, base - h, w, h)
+  }
+  parado(tres[1], 9, 197, 80)
+  parado(tres[2], 181, 211, 80)
+  parado(tres[0], 85, 173, 100)
 }
-
-
