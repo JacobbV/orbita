@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { textura } from './texturas'
 
-export type Marca = 'Orbe' | 'Bravanti' | 'Nokari'
+export type Marca = 'Orbe' | 'Bravanti' | 'Nokari' | 'Dromak' | 'Valtorre'
 
 /** Funções usadas pelos desenhos abaixo: retângulo com borda suave. */
 export const FUNCOES = `
@@ -11,7 +11,7 @@ float dentro(float d) { return 1.0 - smoothstep(-0.5, 0.5, d / max(fwidth(d), 0.
 `
 
 const VOLTA = Math.PI * 2
-/** Emblemas: Orbe é um planeta com a órbita em volta, Bravanti são dois chifres e Nokari é uma onda. */
+/** Emblemas: Orbe é um planeta com a órbita em volta, Bravanti são dois chifres, Nokari é uma onda, Dromak são duas montanhas e Valtorre é uma torre em V. */
 const emblema = (marca: Marca) =>
   textura(128, 128, (g) => {
     g.translate(64, 64)
@@ -33,6 +33,34 @@ const emblema = (marca: Marca) =>
       g.moveTo(-15, 14)
       g.lineTo(0, 36)
       g.lineTo(15, 14)
+      g.stroke()
+      return
+    }
+    if (marca === 'Dromak') {
+      g.fillStyle = '#f59e0b'
+      for (const [x, y, l] of [[-12, -30, 30], [18, -10, 22]] as const) {
+        g.beginPath()
+        g.moveTo(x, y)
+        g.lineTo(x + l, 28)
+        g.lineTo(x - l, 28)
+        g.fill()
+        g.fillStyle = '#dfe5f2'
+      }
+      return
+    }
+    if (marca === 'Valtorre') {
+      g.strokeStyle = '#a78bfa'
+      g.lineWidth = 11
+      g.beginPath()
+      g.moveTo(-32, -26)
+      g.lineTo(0, 34)
+      g.lineTo(32, -26)
+      g.stroke()
+      g.strokeStyle = '#dfe5f2'
+      g.lineWidth = 9
+      g.beginPath()
+      g.moveTo(0, -34)
+      g.lineTo(0, 8)
       g.stroke()
       return
     }

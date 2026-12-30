@@ -47,7 +47,7 @@
 - À noite, todos os carros têm farol e lanterna (`farois.ts`): só o do jogador é luz de verdade, os outros são desenho somado, bem mais leve.
 
 ## Carros
-- Marca própria "Orbe" (planeta com órbita). Prontos: Perseu (Esportivo), Andrômeda (GT) e Meteoro (Hatch). Faltam Protótipo, SUV e Sedã. Nomes são sugestão. Trocar a cor não troca o modelo nem o jeito de dirigir.
+- Marca própria "Orbe" (planeta com órbita). Os seis estão prontos: Perseu (Esportivo), Andrômeda (GT), Meteoro (Hatch), Kepler (Protótipo), Titã (SUV) e Aurora (Sedã). Trocar a cor não troca o modelo nem o jeito de dirigir.
 - Cada carro nasceu de uma imagem aprovada (`etapa-6/ideias-de-carros.png` na pasta do projeto), virou 3D com o TRELLIS.2 Turbo e foi preparado por `scripts/carros-realistas.py`, com uma versão detalhada (perto) e uma simples (longe). Cerca de 0,7 MB por carro, em `carros/`.
 - Medidas de placas, emblemas, faróis e lanternas de cada um em `carro3d.ts`; marca e placas em `identidade.ts`.
 - No menu e na chegada, arrastar com o mouse ou o dedo gira o carro; a roda do mouse aproxima.
@@ -117,13 +117,18 @@
 - **Asfalto molhado:** fora da poça o reflexo é borrado e liso, sem grão; o espelho ganhou suavização contra o pisca-pisca.
 - **Gotas na lataria** (`GOTAS` em `carro3d.ts`): nascem, crescem e escorrem; só no computador e de perto.
 - **Traçado** (`tracado.ts`): caminho de menor curva que cabe na pista, com velocidade segura calculada de trás para a frente. A linha guia mostra setas com cor gradual. Os adversários ainda usam a linha antiga (`linhaIdeal`), para não mudar a dificuldade.
-- **Mundo Órbita GP** (nomes aprovados em 29/12): Orbe (Perseu), Bravanti (Andrômeda), Nokari (Meteoro); pneus Aderon; classes Estelar e Cometa; cada pista tem sua terra; pilotos com sobrenome nas tabelas.
+- **Mundo Órbita GP** (nomes aprovados em 29/12): Orbe (Perseu e Kepler), Bravanti (Andrômeda), Nokari (Meteoro), Dromak (Titã), Valtorre (Aurora); pneus Aderon; classes Galáxia (Kepler), Estelar, Cometa e Colosso (Titã); cada pista tem sua terra; pilotos com sobrenome nas tabelas.
 
 ## Pneu quente e suspensão por roda (combo 14)
 - **Temperatura** (`pneu.ts`): cada pneu tem a sua, em °C. Curva esquenta o lado de fora, freada esquenta a frente, escorregar esquenta muito; vento e chuva esfriam. Faixa boa de 72 a 108 °C (pneu de chuva: 42 a 78). Frio perde até 7% da aderência e fervendo até 10%; o volante alivia junto, para o carro abrir a curva em vez de rodar. Larga a 45 °C e chega à faixa boa na primeira volta. Vale também para os adversários. Os números são palpite.
 - **Suspensão** (`sentir.ts`): uma mola por roda. A carroceria é o plano apoiado nas quatro, cada roda sobe e desce com o chão embaixo dela e a de trás sente o calombo depois da frente. Só desenho; o peso que passa para o lado de fora entra na conta do pneu.
 - **Painel:** quatro pneus coloridos (azul frio, verde bom, amarelo quente, vermelho demais) e a média em graus, também no painel de dentro. O replay guarda a temperatura.
 - **Sem placa de vídeo** (`semPlaca` em `nitidez.ts`): o menu avisa e a página já abre na versão leve. **Capa:** fica na tela até clicar em Iniciar; `capa.jpg` é a prévia do link e `capa-grande.jpg`, a tela.
+
+## Kepler, Titã e Aurora
+- O Kepler anda bem mais que os outros, então quem corre com ele enfrenta cinco Keplers (`DA_GALAXIA` em `teste.ts`). Nas outras corridas a grade tem um carro de cada modelo.
+- Kepler e Titã vieram do 3D com as rodas grudadas: `GRUDADAS`, em `scripts/carros-realistas.py`, diz onde cortar. A imagem do Aurora era cinza e foi pintada de azul antes do 3D, para separar tinta de vidro e borracha.
+- Motores gravados: Kepler, Maserati GranTurismo V8; Titã, Camaro 1974 V8; Aurora, Golf GTI (ponto morto de BMW M6). As gravações vão até giro mais baixo que o do jogo, e acima disso o som é acelerado. Falta ouvir.
 
 ## Conta, amigos e ranking
 - **Duas versões:** `npm run teste:corrida` gera a página de teste, sem internet. `npm run nuvem:corrida` gera a do endereço próprio, com o Firebase (projeto `orbita-gp`, plano grátis). A ação `orbita-gp.yml` testa e publica essa.
@@ -136,7 +141,7 @@
 
 ## Carreira e garagem
 - **Créditos** (`carreira.ts`): cada corrida paga pelo lugar, pelo nível dos adversários e pelas voltas limpas. A corrida longa paga 2,6 vezes; o campeonato tem prêmio no fim. Quem já tinha pontos começa com 5 créditos por ponto.
-- **Carros:** o Meteoro é o primeiro. O Perseu custa 14.000 e pede nível 2; o Andrômeda custa 28.000 e pede nível 4. "Experimentar" deixa correr com um carro que ainda não é seu, sem prêmio.
+- **Carros:** o Meteoro é o primeiro. Titã 9.000 e Perseu 14.000 pedem nível 2; Aurora 20.000, nível 3; Andrômeda 28.000, nível 4; Kepler 60.000, nível 6 (preços são palpite). "Experimentar" deixa correr com um carro que ainda não é seu, sem prêmio.
 - **Oficina:** motor, freio e pneu, três estágios cada; o último pede nível 5. Mudam a física do carro de verdade. Sem oficina, a direção continua a mesma de antes.
 - **Pintura:** 1.200 cada uma, comprada uma vez por carro.
 - **Palpite:** todos os preços e prêmios.

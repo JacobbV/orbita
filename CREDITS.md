@@ -50,7 +50,7 @@ Hospedadas no próprio site (pacotes Fontsource), sem CDN.
 
 ## Sons
 
-Gravações do Freesound, recortadas em trechos de giro constante por `web/scripts/motores-gravados.py`. Consultadas em 29/12/2026.
+Gravações do Freesound, recortadas em trechos de giro constante por `web/scripts/motores-gravados.py`. Consultadas em 29 e 30/12/2026.
 
 | Arquivo em `web/src/corrida/motores/` | Gravação | Autor | Fonte | Licença | Uso |
 | --- | --- | --- | --- | --- | --- |
@@ -59,6 +59,10 @@ Gravações do Freesound, recortadas em trechos de giro constante por `web/scrip
 | `gt.mp3` (ponto morto) | Ford Mustang Engine (1985).wav | lmbubec | https://freesound.org/people/lmbubec/sounds/119449/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `hatch.mp3` | Car Engine Contact Recording-Mini Cooper S 2019_Gear Shift.wav | TheLittleCrow | https://freesound.org/people/TheLittleCrow/sounds/669623/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 | `hatch.mp3` (ponto morto) | Lotus Elise start rev idle.aif | victormalloy | https://freesound.org/people/victormalloy/sounds/113205/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `prototipo.mp3` | Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch | myeclecticself | https://freesound.org/people/myeclecticself/sounds/585215/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `suv.mp3` | 1974 Camaro Engine Start and Takeoff | alelizama | https://freesound.org/people/alelizama/sounds/369522/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `seda.mp3` | VW Golf GTI Pull Away (Zoom H2n M&S).wav | EverydaySounds | https://freesound.org/people/EverydaySounds/sounds/268623/ | CC0 1.0 | Motor da corrida realista (página de teste) |
+| `seda.mp3` (ponto morto) | Car, BMW M6, Start, Idle, Accelerate | Kinoton | https://freesound.org/people/Kinoton/sounds/478597/ | CC0 1.0 | Motor da corrida realista (página de teste) |
 
 ## Imagens geradas com IA
 
@@ -74,7 +78,7 @@ Termos consultados em 11/12/2026.
 | `web/public/sprites/cacabugs/fundo.png` e `fase.png` (masmorra espacial) | Gemini (aplicativo do Google) | Caça-bugs, em /jogos | Termos de Serviço do Google (vigência 30/07/2026): "Google won't claim ownership over that content" (o Google não reivindica a propriedade do conteúdo gerado); proibido fazer passar conteúdo de IA por criação humana. Política de uso proibido de IA generativa (17/12/2024), item 4.5: proibido dizer que o conteúdo foi feito só por pessoa, para enganar. Sem exigência de crédito. https://policies.google.com/terms e https://policies.google.com/terms/generative-ai/use-policy | Uso permitido pelos termos, desde que identificada como imagem de IA (feito nesta página) |
 | `web/public/sprites/cacabugs/masmorra/`, `caverna/`, `espaco/`, `gelo/` e `selva/` (camadas fundo, meio, frente e mundo de cada cenário) | Gemini (aplicativo do Google) | Caça-bugs, em /jogos (masmorra, caverna e espaço nos níveis; gelo e selva nas fases extras) | Os mesmos termos do Gemini acima | Uso permitido pelos termos, desde que identificada como imagem de IA |
 | `web/public/sprites/futebol/campo.webp` (campo com moldura, gols, propulsores, nebulosa e planeta; reduzido para 1920×1080) | Gemini, com etapa no Canva | Futebol espacial (treino e ao vivo), em /jogos | Gemini: os termos acima. Canva, termos de produtos de IA (atualizados em 30/11/2026), itens 2b e 2d: quem gera é dono da imagem, salvo se ela usar conteúdo da biblioteca do Canva, e pode usá-la para qualquer fim lícito; item 1b: proibido remover informações de procedência (metadados de IA) da imagem. https://www.canva.com/policies/ai-product-terms/ | Uso permitido pelos termos do Gemini, desde que identificada como imagem de IA. Uso de elementos da biblioteca do Canva não confirmado (ver abaixo) |
-| `web/src/corrida/carros/*.bin` (carros 3D da corrida realista, ainda fora do site) | Imagens geradas no Canva; transformadas em 3D com o TRELLIS.2 Turbo (Voyager), versão do TRELLIS.2 da Microsoft, na página do Hugging Face `hugging-apps/trellis-2-turbo`, em 29/12/2026 | Corrida realista (página de teste) | Canva: os termos de produtos de IA citados acima. TRELLIS.2 e TRELLIS.2 Turbo: licença MIT, https://huggingface.co/microsoft/TRELLIS.2-4B e https://huggingface.co/voyager-so/TRELLIS.2-Turbo | Uso permitido pelos termos, desde que identificados como feitos com IA |
+| `web/src/corrida/carros/*.bin` (carros 3D da corrida realista, ainda fora do site) | Imagens geradas no Canva; transformadas em 3D com o TRELLIS.2 Turbo (Voyager), versão do TRELLIS.2 da Microsoft, na página do Hugging Face `hugging-apps/trellis-2-turbo`, em 29 e 30/12/2026 | Corrida realista (página de teste) | Canva: os termos de produtos de IA citados acima. TRELLIS.2 e TRELLIS.2 Turbo: licença MIT, https://huggingface.co/microsoft/TRELLIS.2-4B e https://huggingface.co/voyager-so/TRELLIS.2-Turbo | Uso permitido pelos termos, desde que identificados como feitos com IA |
 
 Jogadores, bola, nomes, placar, HUD, luzes, câmera e regras de todos os jogos são desenhados por código.
 

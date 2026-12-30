@@ -167,10 +167,12 @@ describe('cada carro com seu jeito', () => {
   it('nenhum carro é imbatível: a volta fica a menos de 4% da do Perseu', () => {
     for (const { pista } of CIRCUITOS) {
       const base = volta('esportivo', pista)
-      const outros = [volta('gt', pista) / base, volta('hatch', pista) / base]
+      const outros = (['gt', 'hatch', 'suv', 'seda'] as const).map((qual) => volta(qual, pista) / base)
       for (const o of outros) expect(Math.abs(o - 1)).toBeLessThan(0.04)
+      // O protótipo é de outra classe
+      expect(volta('prototipo', pista) / base).toBeLessThan(0.97)
     }
-  })
+  }, 30_000)
 
   it('o GT chega mais rápido no fim da reta e o hatch freia em menos metros', () => {
     const reta = (qual: keyof typeof JEITOS) => {

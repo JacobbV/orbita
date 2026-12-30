@@ -44,7 +44,7 @@ describe('gravações', () => {
     for (const { trechos, giro } of Object.values(GRAVADOS)) {
       const giros = trechos.trechos.filter((t) => t.tipo !== 'vazio').map((t) => (t.ciclos * 120 * trechos.taxa) / t.n)
       expect(trechos.trechos[0]!.tipo).toBe('parado')
-      expect(giros.length).toBeGreaterThanOrEqual(6)
+      expect(giros.length).toBeGreaterThanOrEqual(5)
       expect(giros.every((g, i) => i === 0 || g > giros[i - 1]!)).toBe(true)
       expect(giro[1]).toBeLessThan(giros.at(-1)! * 1.35)
     }

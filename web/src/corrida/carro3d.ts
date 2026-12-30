@@ -4,6 +4,9 @@ import * as THREE from 'three'
 import dadosEsportivo from './carros/esportivo.bin?url&inline'
 import dadosGt from './carros/gt.bin?url&inline'
 import dadosHatch from './carros/hatch.bin?url&inline'
+import dadosPrototipo from './carros/prototipo.bin?url&inline'
+import dadosSeda from './carros/seda.bin?url&inline'
+import dadosSuv from './carros/suv.bin?url&inline'
 import { MAXIMO, PECAS, type Estrago, type Peca } from './estrago'
 import { criarFarois, profundidade } from './farois'
 import { criarFogo } from './fogo'
@@ -32,6 +35,12 @@ export interface Estilo {
   jeito: string
   /** Cor da imagem que deu origem ao carro. */
   cor: number
+  /** Segunda cor e desenho de fábrica, para quem não sai de uma cor só. */
+  fabrica?: Omit<Pintura, 'cor'>
+  /** Altura do teto, quando há antena, barra ou barbatana acima dele. */
+  teto?: number
+  /** Altura em que começam as janelas. */
+  vidro: number
   /** Altura dos emblemas, das placas e do nome. */
   alturas: Alturas
   /** Faróis e lanternas, em metros: distância do meio, altura, metade da largura, metade da altura e quanto sobe para fora. */
@@ -64,7 +73,7 @@ const GOTAS = `
 
 export const ESTILOS = {
   esportivo: {
-    nome: 'Perseu', marca: 'Orbe', classe: 'Estelar', tipo: 'Esportivo', jeito: 'Equilibrado: bom em tudo.', cor: 0x0a4fd0, dados: dadosEsportivo,
+    nome: 'Perseu', marca: 'Orbe', classe: 'Estelar', tipo: 'Esportivo', jeito: 'Equilibrado: bom em tudo.', cor: 0x0a4fd0, vidro: 0.9, dados: dadosEsportivo,
     alturas: { frente: 0.64, tras: 0.89, placa: 0.58, placaFrente: 0.45, nome: 0.73 },
     luzes: { farol: [0.655, 0.6, 0.18, 0.032, 0.22], freio: [0.6, 0.79, 0.19, 0.02, 0] },
     escape: [0.55, 0.31],
@@ -72,7 +81,7 @@ export const ESTILOS = {
     roda: { raios: 5, desenho: [[-0.14, -0.2, 0.026, 0.026], [0.14, 0.2, 0.026, 0.026]], cor: 0xc9ccd1, aspereza: 0.3, metal: 0.9, pinca: 0xc4161c },
   },
   gt: {
-    nome: 'Andrômeda', marca: 'Bravanti', classe: 'Estelar', tipo: 'GT', jeito: 'Forte e pesado: voa na reta, freie mais cedo.', cor: 0x9c0f16, dados: dadosGt,
+    nome: 'Andrômeda', marca: 'Bravanti', classe: 'Estelar', tipo: 'GT', jeito: 'Forte e pesado: voa na reta, freie mais cedo.', cor: 0x9c0f16, vidro: 1, dados: dadosGt,
     alturas: { frente: 0.8, tras: 0.85, placa: 0.62, placaFrente: 0.4, nome: 0.64 },
     luzes: { farol: [0.73, 0.678, 0.2, 0.03, 0.1], freio: [0.7, 0.885, 0.16, 0.022, 0] },
     escape: [0.55, 0.32],
@@ -80,15 +89,44 @@ export const ESTILOS = {
     roda: { raios: 5, desenho: [[-0.1, -0.28, 0.02, 0.013], [0.1, 0.28, 0.02, 0.013]], cor: 0x4a4c52, aspereza: 0.3, metal: 0.9, pinca: 0xe0a010 },
   },
   hatch: {
-    nome: 'Meteoro', marca: 'Nokari', classe: 'Cometa', tipo: 'Hatch', jeito: 'Leve: perde na reta, ganha na curva e na freada.', cor: 0xf0c808, dados: dadosHatch,
+    nome: 'Meteoro', marca: 'Nokari', classe: 'Cometa', tipo: 'Hatch', jeito: 'Leve: perde na reta, ganha na curva e na freada.', cor: 0xf0c808, vidro: 1, dados: dadosHatch,
     alturas: { frente: 0.68, tras: 0.96, placa: 0.79, placaFrente: 0.48, nome: 0.68 },
     luzes: { farol: [0.65, 0.69, 0.13, 0.034, 0.1], freio: [0.62, 0.87, 0.2, 0.045, 0] },
     escape: [0.52, 0.3],
     pecas: { frente: [1.69, 0.58], tras: [1.77, 0.72], espelho: [0.84, 0.93, 0.34, 0.6] },
     roda: { raios: 5, desenho: [[0, 0, 0.05, 0.042]], cor: 0xe9e9e6, aspereza: 0.28, metal: 0.15, pinca: 0x1b1c20 },
   },
+  suv: {
+    nome: 'Titã', marca: 'Dromak', classe: 'Colosso', tipo: 'SUV', jeito: 'Alto e pesado: arranca forte, mas pede calma na curva.', cor: 0xd8590b, teto: 1.76, vidro: 1.27, dados: dadosSuv,
+    alturas: { frente: 1.02, tras: 1.22, placa: 1.06, placaFrente: 0.735, nome: 0.92 },
+    luzes: { farol: [0.71, 1.06, 0.18, 0.04, 0.05], freio: [0.7, 1.165, 0.19, 0.05, 0] },
+    escape: [0.5, 0.42],
+    pecas: { frente: [1.95, 0.85], tras: [1.9, 0.8], espelho: [0.9, 1.2, 0.38, 0.68] },
+    roda: { raios: 6, desenho: [[0, 0, 0.034, 0.042]], cor: 0x26272b, aspereza: 0.45, metal: 0.6, pinca: 0x1b1c20 },
+  },
+  seda: {
+    nome: 'Aurora', marca: 'Valtorre', classe: 'Estelar', tipo: 'Sedã', jeito: 'Longo e firme: rápido na reta e gasta pouco pneu.', cor: 0x2f343c, teto: 1.42, vidro: 0.97, dados: dadosSeda,
+    alturas: { frente: 0.73, tras: 0.98, placa: 0.8, placaFrente: 0.43, nome: 0.68 },
+    luzes: { farol: [0.69, 0.72, 0.18, 0.032, 0.1], freio: [0.6, 0.88, 0.24, 0.05, 0.03] },
+    escape: [0.55, 0.28],
+    pecas: { frente: [1.85, 0.5], tras: [1.85, 0.55], espelho: [0.88, 0.9, 0.45, 0.74] },
+    roda: { raios: 5, desenho: [[-0.08, -0.2, 0.017, 0.014], [0.08, 0.2, 0.017, 0.014]], cor: 0x8f6d47, aspereza: 0.32, metal: 0.9, pinca: 0xb5160f },
+  },
+  prototipo: {
+    nome: 'Kepler', marca: 'Orbe', classe: 'Galáxia', tipo: 'Protótipo', jeito: 'Feito só para a pista: o mais rápido de todos.', cor: 0xeeeeea, fabrica: { cor2: 0x0b6b34, desenho: 2 }, teto: 1.12, vidro: 0.66, dados: dadosPrototipo,
+    // Carro de pista não leva placa: altura fora do carro
+    alturas: { frente: 0.5, tras: 0.62, placa: -1, placaFrente: -1, nome: 0.7 },
+    luzes: { farol: [0.82, 0.46, 0.2, 0.028, 0.03], freio: [0.87, 0.63, 0.13, 0.022, 0] },
+    escape: [0.3, 0.36],
+    pecas: { frente: [1.95, 0.4], tras: [1.98, 0.5], espelho: [9, 9, 0, 0] },
+    roda: { raios: 10, desenho: [[0, 0, 0.034, 0.07]], cor: 0x1c1d21, aspereza: 0.4, metal: 0.5, pinca: 0xd8590b },
+  },
 } satisfies Record<string, Estilo>
 export type NomeDoEstilo = keyof typeof ESTILOS
+export const deFabrica = (estilo: NomeDoEstilo): Pintura => {
+  const { cor, fabrica }: Estilo = ESTILOS[estilo]
+  return { cor, ...(fabrica ?? { cor2: 0, desenho: 0 }) }
+}
 
 /** Pintura: cor principal, cor da faixa e desenho (0 lisa, 1 faixas no meio, 2 parte de baixo, 3 frente). */
 export interface Pintura { cor: number; cor2: number; desenho: 0 | 1 | 2 | 3 }
@@ -168,9 +206,6 @@ const RELEVO = THREE.ShaderChunk.normal_fragment_maps.replace(
   'vec3(texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0, 0.0);\n\tmapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy)));',
 )
 const comum = (n: Nivel) => ({ map: n.cor, roughnessMap: n.mat, metalnessMap: n.mat, normalMap: n.rel, roughness: 1, metalness: 1 })
-
-/** Altura em que começam as janelas de cada carro. */
-const alturaDoVidro: Record<NomeDoEstilo, number> = { esportivo: 0.9, gt: 1, hatch: 1 }
 
 const peca = ([x, y, l, a, sobe]: Luz) => `naPeca(vec2(${x.toFixed(3)}, ${y.toFixed(3)}), vec2(${l.toFixed(3)}, ${a.toFixed(3)}), ${sobe.toFixed(3)})`
 
@@ -266,7 +301,7 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
     'step(vLugar.y, 0.55 + 0.06 * vLugar.z)',
     'step(1.05, vLugar.z - 0.5 * abs(vLugar.x))',
   ][desenho]!
-  const { luzes, pecas }: Estilo = ESTILOS[estilo]
+  const { luzes, pecas, vidro: janela }: Estilo = ESTILOS[estilo]
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { primeira: { value: new THREE.Color(cor) }, segunda: { value: new THREE.Color(cor2) }, freio: { value: freio }, re: { value: re }, oco }, marcas, perto ? EM_VOLTA : {})
     s.vertexShader = s.vertexShader
@@ -349,7 +384,7 @@ function materialDoCorpo(estilo: NomeDoEstilo, nivel: Nivel, { cor, cor2, desenh
         float branco = atras * dentro(ret(t, vec2(-0.72, 0.0), vec2(0.18, 0.5), 0.05));
         float vermelho = atras * (1.0 - branco);
         // Vidro: o que é escuro, sem pintura e fica na altura das janelas
-        float vidro = (1.0 - pintado) * (1.0 - max(lente, atras)) * smoothstep(${(alturaDoVidro[estilo] - 0.03).toFixed(2)}, ${(alturaDoVidro[estilo] + 0.03).toFixed(2)}, vLugar.y) * step(abs(vLugar.z), 1.75)
+        float vidro = (1.0 - pintado) * (1.0 - max(lente, atras)) * smoothstep(${(janela - 0.03).toFixed(2)}, ${(janela + 0.03).toFixed(2)}, vLugar.y) * step(abs(vLugar.z), 1.75)
           * smoothstep(0.2, 0.06, max(original.r, max(original.g, original.b)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.145, 0.165), vidro);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), lente);
@@ -538,7 +573,7 @@ export function criarCarro(estilo: NomeDoEstilo, pintura: Pintura) {
     rodas,
     raio: feito.raio,
     marca: ESTILOS[estilo].marca,
-    teto: feito.corpo[0]!.forma.boundingBox!.max.y,
+    teto: (ESTILOS[estilo] as Estilo).teto ?? feito.corpo[0]!.forma.boundingBox!.max.y,
     calor,
     oco,
     fogo,

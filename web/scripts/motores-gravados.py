@@ -2,7 +2,8 @@
 
 Uso: python -I scripts/motores-gravados.py <pasta com os mp3> <pasta de saída> [carro]
 Precisa de numpy, scipy e ffmpeg. Gravações e licenças em CREDITS.md; nomes esperados: f360 (241083),
-mus8 (205509), mustang85 (119449), mini (669623) e lotus (113205).
+mus8 (205509), mustang85 (119449), mini (669623), lotus (113205),
+maserati (585215), camaro (369522), golf (268623) e m6 (478597).
 
 O motor acelera na gravação. O programa segue a subida do giro, estica o som
 para o giro ficar parado e recorta um trecho em cada altura pedida.
@@ -42,6 +43,25 @@ CARROS = {
         'cheio': ('mini', 40, 2, [(3.9, 68), (5.5, 100), (7.0, 145), (9.0, 211)]),
         'vazio': ('mini', 40, 2, [(44.4, 151), (47, 126), (50.6, 88)]),
         'giros': [2150, 2700, 3400, 4300, 5200, 6000],
+    },
+    'prototipo': {
+        'parado': ('maserati', 40, 4, [(5.0, 57.3), (7.75, 57.3)], [0], 1.2),
+        # O zumbido fixo de 86 Hz da gravação fica de fora
+        'cheio': [
+            ('maserati', 115, 4, [(8.3, 125), (8.6, 145), (9.0, 178), (9.45, 213)], [2050], 0.35),
+            ('maserati', 115, 4, [(10.05, 166), (10.4, 180), (11, 198), (11.7, 210), (12.1, 208)], [2550, 2850, 3130], 0.5),
+        ],
+        'giros': [],
+    },
+    'suv': {
+        'parado': ('camaro', 30, 4, [(16.35, 48), (17.6, 48)], [0], 0.9),
+        'cheio': ('camaro', 40, 4, [(23.8, 92), (24.5, 103), (25.3, 125), (26.2, 148), (27.45, 168)]),
+        'giros': [1450, 1700, 2000, 2300, 2500],
+    },
+    'seda': {
+        'parado': ('m6', 35, 5, [(1.6, 97), (3.2, 106), (4.8, 109)], [0], 1.0),
+        'cheio': ('golf', 40, 2, [(41.6, 47), (43, 75), (44, 98), (45, 120), (46.4, 143)]),
+        'giros': [1700, 2200, 2800, 3400, 3900, 4200],
     },
 }
 DURA, EMENDA = 0.75, 0.16

@@ -44,6 +44,27 @@ export const MOTORES: Record<NomeDoEstilo, Motor> = {
     corpo: [[160, 0.9, 2], [390, 1.1, 3], [900, 0.8, 3], [2100, 0.3, 2.5]],
     estalo: 0.0019, sopro: 0.34, aspero: 0.6, turbina: 1, estouros: 0.35,
   },
+  // Oito cilindros grandes e lentos: ronco bem grave
+  suv: {
+    explosoes: [[0, 0], [90, 1], [180, 0], [270, 0], [360, 1], [450, 0], [540, 1], [630, 1]],
+    giro: [700, 5400], canos: [1.6, 2],
+    corpo: [[80, 1.4, 1.6], [180, 1, 2], [420, 0.6, 2.2], [1100, 0.25, 2]],
+    estalo: 0.003, sopro: 0.22, aspero: 0.6, turbina: 0, estouros: 0.4,
+  },
+  // Quatro cilindros mais cheio e mais calmo que o do hatch
+  seda: {
+    explosoes: [[0, 0], [180, 1], [360, 0], [540, 1]],
+    giro: [900, 6600], canos: [1.15, 1.25],
+    corpo: [[130, 1, 2], [330, 1, 2.6], [780, 0.7, 3], [1900, 0.25, 2.5]],
+    estalo: 0.0021, sopro: 0.26, aspero: 0.45, turbina: 0.6, estouros: 0.3,
+  },
+  // Oito cilindros de corrida, explosões iguais: grito cheio
+  prototipo: {
+    explosoes: Array.from({ length: 8 }, (_, i) => [i * 90, (i % 2) as 0 | 1]),
+    giro: [1300, 8200], canos: [0.55, 0.6],
+    corpo: [[210, 0.8, 2], [640, 1.1, 2.5], [1500, 0.8, 3], [2900, 0.4, 3]],
+    estalo: 0.0012, sopro: 0.28, aspero: 0.7, turbina: 0, estouros: 0.9,
+  },
 }
 
 /** Sorteio repetível, para o motor soar sempre igual. */

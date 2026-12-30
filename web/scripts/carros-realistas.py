@@ -103,12 +103,21 @@ TINTA = {
     'esportivo': (220, 30, 0.45, 0.3),
     'gt': (355, 24, 0.22, 0.05),
     'hatch': (52, 20, 0.38, 0.16),
-    'suv': (26, 16, 0.45, 0.35),
+    'suv': (0, 18, 0.5, 0.3),
+    # A imagem do seda era cinza: a lataria foi pintada de azul antes de virar 3D, para dar para separar a tinta
+    'seda': (218, 24, 0.45, 0.25),
+    # Branco e verde ao mesmo tempo: o jogo refaz a pintura
+    'prototipo': (130, 40, 0.4, 0.12),
 }
 LADO = {'esportivo': -1, 'gt': -1, 'hatch': -1}
+# Rodas que vieram grudadas no carro: centro, raio e quanto estao viradas (graus)
+GRUDADAS = {
+    'prototipo': [((0.9, 0.43, 1.35), 0.41, 0), ((0.9, 0.42, -1.58), 0.415, 0)],
+    'suv': [((0.87, 0.43, 1.42), 0.44, 14.7), ((0.85, 0.43, -1.37), 0.435, 0)],
+}
 P, N, U, F, T = ler(nome)
 # O carro e feito com uma metade espelhada: metade do arquivo e o dobro do detalhe. Lado escolhido: o mais nitido
-if LADO[nome] < 0:
+if LADO.get(nome, 1) < 0:
     P[:, 0] *= -1
     N[:, 0] *= -1
     F = F[:, ::-1].copy()
@@ -131,6 +140,13 @@ for c in np.argsort(-ct)[:14]:
     if 0.55 < d[1] < 1 and a[1] < 0.08 and d[0] < 0.65 and 0.55 < d[2] < 1:
         rodas.append((c, (a + b) / 2, d))
         corpo &= LF != c
+for (x, y, z), raio_, vira in GRUDADAS.get(nome, []):
+    for lado in (1, -1):
+        eixo_ = np.array([np.cos(np.radians(vira)), 0, lado * np.sin(np.radians(vira))])
+        q = P[F].mean(1) - [x * lado, y, z]
+        ao_longo = q @ eixo_
+        corpo &= ~((np.sqrt(np.maximum((q**2).sum(1) - ao_longo**2, 0)) < raio_ + (0.05 if nome == 'suv' else 0.02)) & (np.abs(ao_longo) < 0.34))
+        rodas.append((-1, np.array([x * lado, y, z]), np.array([0.3, raio_ * 2, raio_ * 2])))
 print(nome, 'rodas', [(r[1].round(2).tolist(), r[2].round(2).tolist()) for r in rodas])
 # pedacos soltos dentro do cilindro das rodas (disco, parafuso) saem junto
 for c in np.argsort(-ct):
@@ -202,6 +218,13 @@ def tinta(c):
         * 60
     )
     return h, s, M
+
+
+def e_tinta(c):
+    H, tol, sm, bm = TINTA[nome]
+    h, s, M = tinta(c)
+    pt = (np.abs((h - H + 180) % 360 - 180) < tol) & (s > sm) & (M > bm)
+    return pt | ((s < 0.2) & (M > 0.55)) if nome == 'prototipo' else pt
 
 
 def rasterizar(uv, tri, tam):
@@ -445,9 +468,7 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
     s4 = amostrar(P, N, U, F0, T, dens)
     arv = cKDTree(s4[0])
     if ehcorpo and nome in TINTA:
-        H, tol, sm, bm = TINTA[nome]
-        h, s, M = tinta(s4[2])
-        pintou = (np.abs((h - H + 180) % 360 - 180) < tol) & (s > sm) & (M > bm)
+        pintou = e_tinta(s4[2])
         liso = alisar(s4, pintou)
     res = []
     # cor por vertice: a simplificacao respeita as divisas de cor
@@ -516,14 +537,11 @@ def preparar(sel, P, meta, tam, dens, ehcorpo, centro=None):
         mask = np.zeros(len(cor))
         kk = np.ones(len(cor))
         if ehcorpo and nome in TINTA:
-            H, tol, sm, bm = TINTA[nome]
-            h, s, M = tinta(s4[2][ix].reshape(-1, 3))
-            dh = np.abs((h - H + 180) % 360 - 180)
-            pt = ((dh < tol) & (s > sm) & (M > bm)).reshape(ix.shape)
+            pt = e_tinta(s4[2][ix].reshape(-1, 3)).reshape(ix.shape)
             mask = (pt[..., None] * peso).sum(1)[:, 0]
             lum = (s4[2][ix] * pt[..., None] * peso).sum(1) @ [0.3, 0.59, 0.11] / np.maximum(mask, 1e-3)
             md = np.median(lum[mask > 0.9])
-            kk = np.where(mask > 0.02, np.clip((lum / md - 0.25) / 0.45, 0.75, 1), 1)
+            kk = np.where((mask > 0.02) & (nome != 'prototipo'), np.clip((lum / md - 0.25) / 0.45, 0.75, 1), 1)
             # a cor sem pintura vem so das amostras sem pintura
             pn = np.where(pt[..., None], 0, peso)
             sn_ = pn.sum(1)

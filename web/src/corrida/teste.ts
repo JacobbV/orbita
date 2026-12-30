@@ -1,6 +1,6 @@
 // Página de teste da corrida: controles, painel e laço do jogo.
 import { guardarCampeonato, lerCampeonato, novoCampeonato, PONTOS_DA_ETAPA, tabela } from './campeonato'
-import { ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
+import { deFabrica, ESTILOS, type NomeDoEstilo, type Pintura } from './carro3d'
 import { CAMERAS, criarCena, DENTRO, TV } from './cena'
 import { BOXES, foraDoAsfalto, naFaixa, perto, TROCA } from './boxes'
 import { CIRCUITOS, comClima } from './circuitos'
@@ -45,10 +45,18 @@ const CORES: Pintura[] = [
 const DELES: { estilo: NomeDoEstilo; pintura: Pintura }[] = [
   { estilo: 'hatch', pintura: { cor: 0xf0c808, cor2: 0x15161a, desenho: 0 } },
   { estilo: 'esportivo', pintura: { cor: 0x1f7a45, cor2: 0xe0a010, desenho: 0 } },
-  { estilo: 'gt', pintura: { cor: 0x23262c, cor2: 0xe8e8e8, desenho: 0 } },
-  { estilo: 'hatch', pintura: { cor: 0xd9dbe0, cor2: 0xb5160f, desenho: 0 } },
+  { estilo: 'seda', pintura: { cor: 0x23262c, cor2: 0xe8e8e8, desenho: 0 } },
+  { estilo: 'suv', pintura: { cor: 0xd9dbe0, cor2: 0xb5160f, desenho: 0 } },
   { estilo: 'gt', pintura: { cor: 0x9c0f16, cor2: 0xe8e8e8, desenho: 0 } },
 ]
+/** Quem corre de protótipo enfrenta só protótipos: os outros carros ficariam para trás. */
+const DA_GALAXIA: typeof DELES = [
+  { cor: 0xf0c808, cor2: 0x15161a, desenho: 2 },
+  { cor: 0x1f7a45, cor2: 0xe0a010, desenho: 1 },
+  { cor: 0x23262c, cor2: 0x22a7d8, desenho: 2 },
+  { cor: 0xd9dbe0, cor2: 0xb5160f, desenho: 1 },
+  { cor: 0x9c0f16, cor2: 0xe8e8e8, desenho: 2 },
+].map((p) => ({ estilo: 'prototipo', pintura: p as Pintura }))
 const MODOS = [
   { nome: 'Corrida rápida', texto: 'Três voltas, largando em último.' },
   { nome: 'Com classificação', texto: 'Uma volta sozinho na pista. O seu tempo define a largada.' },
@@ -83,6 +91,7 @@ function iniciar() {
   document.body.classList.toggle('toque', toque)
   const escolha = { modo: 0, pista: 0, clima: 2, estilo: 0, cor: 0, nivel: 1, ajuda: 1, camera: 0, cambio: lerCambio() }
   const estilos = Object.keys(VENDA) as NomeDoEstilo[]
+  const deles = () => (estilos[escolha.estilo] === 'prototipo' ? DA_GALAXIA : DELES)
   const niveis = Object.keys(NIVEIS) as Nivel[]
   const ajudas = Object.keys(AJUDAS) as Ajuda[]
   /** Volta de teste com um carro que ainda não é seu: anda igual, mas não paga prêmio. */
@@ -157,7 +166,7 @@ function iniciar() {
 
   function recomecar() {
     diario = novoDiario()
-    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: (escolha.modo === 1 || escolha.modo === CAMPEONATO) && !grade && tela !== 'menu', longa: escolha.modo === LONGA, jeitos: [...DELES.map((d) => JEITOS[d.estilo]), meuJeito()] })
+    corrida = criarCorrida(circuito.pista, niveis[escolha.nivel]!, Math.random, { grade, classificando: (escolha.modo === 1 || escolha.modo === CAMPEONATO) && !grade && tela !== 'menu', longa: escolha.modo === LONGA, jeitos: [...deles().map((d) => JEITOS[d.estilo]), meuJeito()] })
     gravacao = criarGravacao(corrida.participantes.length)
     volante = 0
     voltas.recomecar()
@@ -230,8 +239,9 @@ function iniciar() {
 
   function mostrarEscolha() {
     const estilo = estilos[escolha.estilo]!
-    const pintura: Pintura = CORES[escolha.cor - 1] ?? { cor: ESTILOS[estilo].cor, cor2: 0, desenho: 0 }
-    cena.montarCarros([...DELES, { estilo, pintura }])
+    const pintura: Pintura = CORES[escolha.cor - 1] ?? deFabrica(estilo)
+    cena.montarCarros([...deles(), { estilo, pintura }])
+    document.querySelectorAll('#mapa circle').forEach((c, i) => deles()[i] && c.setAttribute('fill', hexa(deles()[i]!.pintura.cor)))
     el('estilo').textContent = ESTILOS[estilo].nome
     el('qualCarro').textContent = `${escolha.estilo + 1} de ${estilos.length}`
     el('tipo').textContent = `${ESTILOS[estilo].marca} · ${ESTILOS[estilo].tipo} · classe ${ESTILOS[estilo].classe}`
@@ -526,7 +536,7 @@ function iniciar() {
   const pontos = corrida.participantes.map((p, i) => {
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
     c.setAttribute('r', p === corrida.jogador ? '34' : '24')
-    c.setAttribute('fill', p === corrida.jogador ? '#22d3ee' : hexa(DELES[i]!.pintura.cor))
+    c.setAttribute('fill', p === corrida.jogador ? '#22d3ee' : hexa(deles()[i]!.pintura.cor))
     mapa.append(c)
     return c
   })
@@ -766,7 +776,7 @@ function iniciar() {
     const precisa = p.carro.desgaste > 0.6 || (corrida.longa && p.paradas === 0 && p.andou > pista.volta * 0.5)
     return precisa && falta > -20 && falta < 260 && p.andou < pista.volta * (corrida.voltas - 0.2) ? 'Boxes à direita, no começo da reta' : ''
   }
-  const estiloDe = (i: number) => DELES[i]?.estilo ?? estilos[escolha.estilo]!
+  const estiloDe = (i: number) => deles()[i]?.estilo ?? estilos[escolha.estilo]!
   let contou = 0
   let ultimaBatida = 0
 

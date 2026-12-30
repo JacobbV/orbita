@@ -104,6 +104,12 @@ export const JEITOS = {
   gt: { massa: 1540, potencia: 309_000, marchas: [17, 28, 39, 49, 58, 66], curva: 0.97, freio: 0.93, escapa: 1.35, gasto: 1.25 },
   /** Leve e ágil: perde na reta e ganha na curva e na freada. 255 cv. */
   hatch: { massa: 1080, potencia: 188_000, marchas: [15, 24, 33, 42, 50, 57.5], curva: 1.045, freio: 1.07, escapa: 0.7, gasto: 0.8 },
+  /** Alto e pesado: força de sobra na saída, menos curva e freada mais longa. 410 cv. */
+  suv: { massa: 1750, potencia: 302_000, marchas: [16, 27, 37, 46, 54, 61], curva: 0.965, freio: 0.93, escapa: 0.8, gasto: 1.2 },
+  /** Entre o esportivo e o GT, e o que melhor cuida do pneu. 375 cv. */
+  seda: { massa: 1480, potencia: 276_000, marchas: [16.5, 27, 38, 47.5, 56, 64], curva: 0.985, freio: 0.98, escapa: 1.1, gasto: 0.75 },
+  /** Carro só de pista, de outra classe: corre contra iguais. 545 cv. */
+  prototipo: { massa: 1030, potencia: 400_000, marchas: [19, 31, 43, 53, 62, 71], curva: 1.1, freio: 1.12, escapa: 0.9, gasto: 1.2 },
 } satisfies Record<string, Jeito>
 /** Pneu arrastando de lado segura bem menos que pneu rodando. */
 const ARRASTANDO = { frente: 0.95, tras: 0.75 }

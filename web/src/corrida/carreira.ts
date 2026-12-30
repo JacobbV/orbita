@@ -7,8 +7,11 @@ import { guardou } from './mudancas'
 /** Preço de cada carro e o nível do piloto que libera a compra. O de preço zero é o primeiro da carreira. */
 export const VENDA: Record<NomeDoEstilo, { preco: number; nivel: number }> = {
   hatch: { preco: 0, nivel: 1 },
+  suv: { preco: 9000, nivel: 2 },
   esportivo: { preco: 14_000, nivel: 2 },
+  seda: { preco: 20_000, nivel: 3 },
   gt: { preco: 28_000, nivel: 4 },
+  prototipo: { preco: 60_000, nivel: 6 },
 }
 const PRIMEIRO: NomeDoEstilo = 'hatch'
 

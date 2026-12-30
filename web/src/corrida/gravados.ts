@@ -7,6 +7,12 @@ import somGt from './motores/gt.mp3?url&inline'
 import trechosGt from './motores/gt.json'
 import somHatch from './motores/hatch.mp3?url&inline'
 import trechosHatch from './motores/hatch.json'
+import somPrototipo from './motores/prototipo.mp3?url&inline'
+import trechosPrototipo from './motores/prototipo.json'
+import somSeda from './motores/seda.mp3?url&inline'
+import trechosSeda from './motores/seda.json'
+import somSuv from './motores/suv.mp3?url&inline'
+import trechosSuv from './motores/suv.json'
 
 interface Gravacao {
   som: string
@@ -20,6 +26,9 @@ export const GRAVADOS: Record<NomeDoEstilo, Gravacao> = {
   esportivo: { som: somEsportivo, trechos: trechosEsportivo, giro: [1080, 5600] },
   gt: { som: somGt, trechos: trechosGt, giro: [713, 6700] },
   hatch: { som: somHatch, trechos: trechosHatch, giro: [974, 6900] },
+  suv: { som: somSuv, trechos: trechosSuv, giro: [729, 3250] },
+  seda: { som: somSeda, trechos: trechosSeda, giro: [1209, 5600] },
+  prototipo: { som: somPrototipo, trechos: trechosPrototipo, giro: [841, 4200] },
 }
 
 export interface Trecho {
